@@ -1,6 +1,6 @@
 // Service Worker for "Ăn gì?" PWA
 const CACHE_NAME = "an-gi-v1";
-const OFFLINE_URLS = ["/", "/tai-nguyen", "/tai-lieu", "/logos/favicon.png", "/logos/main-logo.png"];
+const OFFLINE_URLS = ["/", "/tai-nguyen", "/logos/favicon.png", "/logos/main-logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

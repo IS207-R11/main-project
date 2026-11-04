@@ -128,6 +128,11 @@ export const MonNgonHome: React.FC = () => {
     setActiveCategory(nextCat);
   };
 
+  const handleDismissDish = (dishId: number) => {
+    setDishes((prev) => prev.filter((d) => d.id !== dishId));
+    setTotalDishes((prev) => Math.max(0, prev - 1));
+  };
+
   // Trending dishes: Top 4 by favourite_count
   const trendingDishes = [...dishes].sort((a, b) => b.favourite_count - a.favourite_count).slice(0, 4);
 
@@ -236,7 +241,7 @@ export const MonNgonHome: React.FC = () => {
                 key={dish.id}
                 dish={dish}
                 userId={userId}
-                onInteractionChange={() => fetchDishes()}
+                onDismiss={handleDismissDish}
               />
             ))}
           </div>
@@ -282,7 +287,7 @@ export const MonNgonHome: React.FC = () => {
                   key={dish.id}
                   dish={dish}
                   userId={userId}
-                  onInteractionChange={() => fetchDishes()}
+                    onDismiss={handleDismissDish}
                 />
               ))}
             </div>

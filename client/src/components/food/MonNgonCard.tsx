@@ -44,13 +44,15 @@ interface MonNgonCardProps {
   dish: MonNgonDish;
   userId?: number;
   onInteractionChange?: () => void;
+  onDismiss?: (dishId: number) => void;
 }
 
-export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onInteractionChange }) => {
+export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onInteractionChange, onDismiss }) => {
   const [isFavourited, setIsFavourited] = useState<boolean>(!!dish.is_favourited);
   const [favCount, setFavCount] = useState<number>(dish.favourite_count || 0);
   const [allergyModalOpen, setAllergyModalOpen] = useState(false);
   const [isDisliked, setIsDisliked] = useState<boolean>(!!dish.is_disliked);
+  const [isDismissed, setIsDismissed] = useState<boolean>(false);
 
   const parsed = dish.parsed_instructions || {};
   const servings = String(parsed.servings || 4).includes('người') ? String(parsed.servings) : (parsed.servings || 4) + ' người';
@@ -95,6 +97,11 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
     e.preventDefault();
     e.stopPropagation();
 
+    // Ẩn món ngay lập tức khỏi giao diện (Optimistic UI)
+    setIsDismissed(true);
+    onDismiss?.(dish.id);
+    toast.info(`Đã ẩn món "${dish.title}" khỏi gợi ý của bạn.`);
+
     try {
       const res = await fetch('/api/system-dishes/interact', {
         method: 'POST',
@@ -106,23 +113,23 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
         }),
       });
       const data = await res.json();
-      if (data.status === 'success') {
-        setIsDisliked(data.active);
-        toast.info(
-          data.active
-            ? `Đã ẩn món "${dish.title}" khỏi gợi ý của bạn.`
-            : `Đã bỏ trạng thái Không thích với món "${dish.title}".`
-        );
-        onInteractionChange?.();
+      if (data.status !== 'success') {
+        setIsDismissed(false);
+        toast.error('Không thể lưu trạng thái không thích.');
       }
     } catch {
-      toast.error('Lỗi kết nối.');
+      setIsDismissed(false);
+      toast.error('Lỗi kết nối máy chủ.');
     }
   };
 
+  if (isDismissed) {
+    return null;
+  }
+
   return (
     <>
-      <div className="group relative flex flex-col bg-card rounded-2xl border border-border/80 shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden hover:-translate-y-1">
+      <div className="group relative flex flex-col bg-card rounded-2xl border border-border/80 shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden hover:-translate-y-1 animate-in fade-out-0 zoom-out-95 duration-200">
         {/* Dish Thumbnail */}
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
           <img
@@ -240,7 +247,8 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
         dish={dish}
         userId={userId}
         onConfirmSuccess={() => {
-          onInteractionChange?.();
+          setIsDismissed(true);
+          onDismiss?.(dish.id);
         }}
       />
     </>

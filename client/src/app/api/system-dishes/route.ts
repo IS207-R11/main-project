@@ -6,19 +6,23 @@ import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const cacheKey = request.nextUrl.search || 'default';
-    const cachedPayload = getCachedDishes(cacheKey);
-    if (cachedPayload) {
-      return NextResponse.json(cachedPayload, {
-        headers: {
-          'X-Cache': 'HIT',
-          'Cache-Control': 'public, max-age=180',
-        },
-      });
+    const userId = searchParams.get('user_id');
+
+    // Only use memory cache for anonymous queries without user_id
+    if (!userId) {
+      const cacheKey = request.nextUrl.search || 'default';
+      const cachedPayload = getCachedDishes(cacheKey);
+      if (cachedPayload) {
+        return NextResponse.json(cachedPayload, {
+          headers: {
+            'X-Cache': 'HIT',
+            'Cache-Control': 'no-cache, must-revalidate',
+          },
+        });
+      }
     }
 
     const pool = getDbPool();
-    const userId = searchParams.get('user_id');
     const search = searchParams.get('search') || searchParams.get('q') || '';
     const category = searchParams.get('category') || '';
     const limit = parseInt(searchParams.get('limit') || '20', 10);
@@ -146,12 +150,14 @@ export async function GET(request: NextRequest) {
       total,
       data: dishes,
     };
-    setCachedDishes(cacheKey, payload);
+    if (!userId) {
+      const cacheKey = request.nextUrl.search || 'default';
+      setCachedDishes(cacheKey, payload);
+    }
 
     return NextResponse.json(payload, {
       headers: {
-        'X-Cache': 'MISS',
-        'Cache-Control': 'public, max-age=180',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
       },
     });
   } catch (error: any) {

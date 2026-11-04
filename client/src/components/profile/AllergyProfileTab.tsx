@@ -129,7 +129,7 @@ export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) 
           <div className="space-y-1">
             <h3 className="text-lg font-black text-foreground flex items-center gap-2">
               <FontAwesomeIcon icon={faShieldHeart} className="text-amber-500" />
-              Bộ Lọc Nguyên Liệu Dị Ứng (FR-SYS-04)
+              Bộ Lọc Nguyên Liệu Dị Ứng
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Các món ăn chứa bất kỳ nguyên liệu nào dưới đây sẽ bị loại bỏ <strong>100%</strong> khỏi kết quả tìm kiếm và các Mini-games.

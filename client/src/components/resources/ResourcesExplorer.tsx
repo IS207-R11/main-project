@@ -457,7 +457,10 @@ export const ResourcesExplorer: React.FC = () => {
                     key={dish.id}
                     dish={dish}
                     userId={user?.user_id || 1}
-                    onInteractionChange={fetchSystemDishes}
+                    onDismiss={(id) => {
+                      setSystemDishes((prev) => prev.filter((d) => d.id !== id));
+                      setSystemTotal((prev) => Math.max(0, prev - 1));
+                    }}
                   />
                 ))}
               </div>

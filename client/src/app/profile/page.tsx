@@ -775,7 +775,7 @@ export default function ProfilePage() {
                 },
                 {
                   value: 'allergies',
-                  label: 'Bộ Lọc Dị Ứng (FR-SYS-04)',
+                  label: 'Bộ Lọc Dị Ứng',
                   icon: <FontAwesomeIcon icon={faShieldHeart} className="text-amber-500" />,
                 },
                 {
@@ -802,7 +802,7 @@ export default function ProfilePage() {
             />
           </div>
 
-          {/* TAB 0: BỘ LỌC DỊ ỨNG & TƯƠNG TÁC (FR-SYS-04) */}
+          {/* TAB 0: BỘ LỌC DỊ ỨNG & TƯƠNG TÁC */}
           <TabsContent value="allergies" className="w-full">
             <AllergyProfileTab userId={user.user_id || (user as any).id || 1} />
           </TabsContent>

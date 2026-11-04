@@ -7,7 +7,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogDescription,
-  AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -113,7 +112,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               {options.description}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="mt-5 flex-row items-center justify-end gap-2.5 pt-3 border-t border-border">
+          <div className="mt-6 flex items-center justify-end gap-3">
             <Button
               type="button"
               variant="outline"
@@ -136,7 +135,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             >
               {options.confirmText}
             </Button>
-          </AlertDialogFooter>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
     </ConfirmContext.Provider>
