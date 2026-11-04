@@ -134,7 +134,7 @@ export const MonNgonHome: React.FC = () => {
   return (
     <div className="w-full space-y-16 pb-20">
       {/* ================= 1. HERO BANNER & SEARCH (MON NGON STYLE) ================= */}
-      <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-rose-900 via-rose-800 to-amber-900 text-white shadow-xl">
+      <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#4a1305] via-[#da4d2e] to-[#f2ac09] text-white shadow-xl">
         {/* Ambient culinary background texture */}
         <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
         
@@ -148,16 +148,16 @@ export const MonNgonHome: React.FC = () => {
             Hơn {totalDishes > 0 ? totalDishes.toLocaleString('vi-VN') : '2.500'} Công Thức Món Ngon & Dễ Làm
           </h1>
 
-          <p className="text-sm sm:text-base text-rose-100 max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-amber-50 max-w-xl mx-auto leading-relaxed">
             Khám phá thực đơn chuẩn vị mỗi ngày, tính toán dinh dưỡng chi tiết và tự động loại trừ nguyên liệu dị ứng của bạn.
           </p>
 
           {/* Search Box */}
           <form
             onSubmit={handleSearchSubmit}
-            className="flex items-center max-w-2xl mx-auto bg-white dark:bg-stone-900 rounded-full p-2 shadow-2xl border border-white/50 dark:border-stone-700 focus-within:ring-2 focus-within:ring-rose-400/50 transition-all"
+            className="flex items-center max-w-2xl mx-auto bg-white dark:bg-stone-900 rounded-full p-2 shadow-2xl border border-white/50 dark:border-stone-700 focus-within:ring-2 focus-within:ring-[#da4d2e]/50 transition-all"
           >
-            <div className="pl-4 pr-2 text-rose-500 shrink-0">
+            <div className="pl-4 pr-2 text-[#da4d2e] shrink-0">
               <FontAwesomeIcon icon={faMagnifyingGlass} className="text-base" />
             </div>
             <input
@@ -165,7 +165,7 @@ export const MonNgonHome: React.FC = () => {
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               placeholder="Nhập món ngon đang tìm kiếm (VD: Sườn xào, Canh chua, Bò...)"
-              className="w-full bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-400 text-sm sm:text-base font-semibold focus:outline-none px-2 caret-rose-600"
+              className="w-full bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-400 text-sm sm:text-base font-semibold focus:outline-none px-2 caret-[#da4d2e]"
             />
             {searchKeyword && (
               <button
@@ -179,7 +179,7 @@ export const MonNgonHome: React.FC = () => {
             )}
             <Button
               type="submit"
-              className="bg-primary hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-full shrink-0 shadow-md transition-all active:scale-95 cursor-pointer"
+              className="bg-primary hover:bg-[#c23e22] text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-full shrink-0 shadow-md transition-all active:scale-95 cursor-pointer"
             >
               Tìm Kiếm
             </Button>
@@ -187,7 +187,7 @@ export const MonNgonHome: React.FC = () => {
 
           {/* Quick Tag Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-            <span className="text-xs text-rose-200 font-semibold mr-1">Tìm kiếm phổ biến:</span>
+            <span className="text-xs text-amber-100 font-semibold mr-1">Tìm kiếm phổ biến:</span>
             {QUICK_TAGS.map((tag) => (
               <button
                 key={tag}
@@ -206,8 +206,8 @@ export const MonNgonHome: React.FC = () => {
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/80 pb-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-rose-600 font-black text-xs uppercase tracking-wider">
-              <FontAwesomeIcon icon={faHeart} className="text-rose-500 animate-pulse" />
+            <div className="flex items-center gap-2 text-primary font-black text-xs uppercase tracking-wider">
+              <FontAwesomeIcon icon={faHeart} className="text-primary animate-pulse" />
               <span>Được yêu thích nhất</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground flex items-center gap-2">
@@ -216,7 +216,7 @@ export const MonNgonHome: React.FC = () => {
           </div>
           <Link
             href="/tai-nguyen"
-            className="text-xs font-bold text-primary hover:text-rose-700 flex items-center gap-1.5 transition-colors group"
+            className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1.5 transition-colors group"
           >
             <span>Xem thêm tất cả công thức</span>
             <FontAwesomeIcon icon={faArrowRight} className="text-[10px] group-hover:translate-x-1 transition-transform" />
@@ -340,7 +340,7 @@ export const MonNgonHome: React.FC = () => {
       {/* ================= 5. THỰC ĐƠN DINH DƯỠNG (VIỆN DINH DƯỠNG QUỐC GIA) ================= */}
       <section className="space-y-6">
         <div className="text-center max-w-xl mx-auto space-y-2">
-          <div className="flex items-center justify-center gap-2 text-rose-600 font-black text-xs uppercase tracking-wider">
+          <div className="flex items-center justify-center gap-2 text-primary font-black text-xs uppercase tracking-wider">
             <FontAwesomeIcon icon={faShieldHeart} className="text-rose-500" />
             <span>Tiêu chuẩn Viện Dinh Dưỡng</span>
           </div>

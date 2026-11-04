@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
+import { getCachedDishes, setCachedDishes, invalidateDishCache } from '@/lib/dishCache';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 export async function GET(request: NextRequest) {
   try {
-    const pool = getDbPool();
     const searchParams = request.nextUrl.searchParams;
+    const cacheKey = request.nextUrl.search || 'default';
+    const cachedPayload = getCachedDishes(cacheKey);
+    if (cachedPayload) {
+      return NextResponse.json(cachedPayload, {
+        headers: {
+          'X-Cache': 'HIT',
+          'Cache-Control': 'public, max-age=180',
+        },
+      });
+    }
+
+    const pool = getDbPool();
     const userId = searchParams.get('user_id');
     const search = searchParams.get('search') || searchParams.get('q') || '';
     const category = searchParams.get('category') || '';
@@ -129,10 +141,18 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({
+    const payload = {
       status: 'success',
       total,
       data: dishes,
+    };
+    setCachedDishes(cacheKey, payload);
+
+    return NextResponse.json(payload, {
+      headers: {
+        'X-Cache': 'MISS',
+        'Cache-Control': 'public, max-age=180',
+      },
     });
   } catch (error: any) {
     console.error('Error fetching dishes:', error);
@@ -142,6 +162,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    invalidateDishCache();
     const body = await request.json();
     const { title, image_url, instructions, source_url, ingredients } = body;
 

@@ -9,6 +9,8 @@ export type TimePeriod = "morning" | "night";
 
 export type DietaryFilter = "all" | "veg" | "meat";
 
+export type PriceFilter = "all" | "under_30k" | "30k_50k" | "50k_100k" | "over_100k";
+
 export type SessionFilter = "all" | "auto" | MealSession;
 
 export interface FoodItem {
@@ -36,4 +38,3 @@ export interface FoodItem {
   sessions?: string[];
   veg?: boolean;
 }
-

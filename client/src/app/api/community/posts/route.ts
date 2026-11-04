@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     const [res] = await pool.query<ResultSetHeader>(
       `INSERT INTO community_posts 
         (topic_id, author_id, title, story, servings, cook_time, ingredients_json, steps_json, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED')`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')`,
       [
         topic_id,
         author_id,
@@ -100,12 +100,9 @@ export async function POST(request: NextRequest) {
       ]
     );
 
-    // Increment post count in topic
-    await pool.query('UPDATE community_topics SET post_count = post_count + 1 WHERE id = ?', [topic_id]);
-
     return NextResponse.json({
       status: 'success',
-      data: { id: res.insertId, title, topic_id, author_id },
+      data: { id: res.insertId, title, topic_id, author_id, status: 'PENDING' },
     }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ status: 'error', message: error.message }, { status: 500 });

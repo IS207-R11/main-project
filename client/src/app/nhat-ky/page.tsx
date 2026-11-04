@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/context/AuthContext';
+import { useConfirm } from '@/context/ConfirmContext';
 import { foodsApi } from '@/api';
 import { EatenFood, FoodOption } from '@/api/types';
 import {
@@ -34,6 +35,7 @@ import {
 
 export default function DiaryPage() {
   const { user, isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
+  const { confirm } = useConfirm();
 
   const [eatenList, setEatenList] = useState<EatenFood[]>([]);
   const [loading, setLoading] = useState(false);
@@ -153,7 +155,7 @@ export default function DiaryPage() {
   };
 
   const handleDeleteEaten = async (eatenId: number) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa bản ghi này?')) return;
+    const ok = await confirm({ title: 'Xóa bữa ăn', description: 'Bạn có chắc chắn muốn xóa bản ghi bữa ăn này khỏi nhật ký?', confirmText: 'Xóa bản ghi', variant: 'destructive' }); if (!ok) return;
     setActionEatenId(eatenId);
     try {
       await foodsApi.deleteEaten(eatenId);

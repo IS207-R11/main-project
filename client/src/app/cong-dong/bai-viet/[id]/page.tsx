@@ -217,6 +217,17 @@ export default function PostDetailPage() {
             </div>
           </div>
 
+          {/* Featured Dish Cover Image */}
+          {post.steps?.find((s: any) => Boolean(s?.image))?.image && (
+            <div className="relative aspect-[16/9] w-full rounded-3xl overflow-hidden border border-border shadow-md">
+              <img
+                src={post.steps.find((s: any) => Boolean(s?.image)).image}
+                alt={post.title}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+
           {/* Story */}
           {post.story && (
             <p className="text-sm text-foreground/80 leading-relaxed italic bg-muted/30 p-4 rounded-2xl border border-border/60">

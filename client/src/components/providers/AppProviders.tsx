@@ -8,15 +8,17 @@ import { GameSettingsProvider } from "@/context/GameSettingsContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { AuthDialog } from "@/components/auth/AuthDialog";
 import { StarryNightBackground } from "@/components/theme/StarryNightBackground";
+import { ConfirmProvider } from "@/context/ConfirmContext";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <TimeThemeProvider>
         <GameSettingsProvider>
-          <StarryNightBackground />
-          {children}
-          <AuthDialog />
+          <ConfirmProvider>
+            <StarryNightBackground />
+            {children}
+            <AuthDialog />
             <ToastContainer
               position="top-center"
               autoClose={5000}
@@ -30,8 +32,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               theme="light"
               transition={Flip}
             />
-          </GameSettingsProvider>
-        </TimeThemeProvider>
-      </AuthProvider>
-    );
-  }
+          </ConfirmProvider>
+        </GameSettingsProvider>
+      </TimeThemeProvider>
+    </AuthProvider>
+  );
+}

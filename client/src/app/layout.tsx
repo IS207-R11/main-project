@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
+import "@fortawesome/fontawesome-svg-core/styles.css";
+import { config } from "@fortawesome/fontawesome-svg-core";
+config.autoAddCss = false;
+
 import "@/index.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { Navbar } from "@/components/layout/Navbar";
@@ -10,12 +14,13 @@ const montserrat = Montserrat({
   variable: "--font-sans",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "sans-serif"],
+  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff3d6" },
-    { media: "(prefers-color-scheme: dark)", color: "#2e0f0c" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF5EE" },
+    { media: "(prefers-color-scheme: dark)", color: "#4a1305" },
   ],
   width: "device-width",
   initialScale: 1,

@@ -4,9 +4,19 @@
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+/* =========================================================================
+   BRAND TYPOGRAPHY (Montserrat - 100% Vietnamese Diacritics Support)
+   ========================================================================= */
+
 @theme inline {
   --font-sans: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif;
-  --font-heading: var(--font-heading), 'Montserrat', system-ui, sans-serif;
+  --font-heading: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif;
+
+  /* Official Brand Color Palette (AnGi Guidelines) */
+  --color-brand-brown: #4a1305;
+  --color-brand-orange: #da4d2e;
+  --color-brand-yellow: #f2ac09;
+  --color-brand-green: #95e738;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -38,47 +48,49 @@
 }
 
 /* =========================================================================
-   AUTHENTIC CULINARY PALETTE (Mon Ngon Moi Ngay & Cookpad)
-   Warm Red: #E52D27 / #D32F2F (Mon Ngon branding & highlights)
-   Warm Orange: #FA8C16 / #F97316 (Cookpad community action & warmth)
-   Light Canvas: #FAF8F5 / #FFFFFF (Fresh clean culinary feel)
+   OFFICIAL BRAND THEMES (AnGi Brand Guidelines)
+   Palette:
+     - Nâu đậm:  #4a1305
+     - Cam đỏ:   #da4d2e
+     - Vàng cam: #f2ac09
+     - Xanh cốm: #95e738
    ========================================================================= */
 
 :root,
 [data-theme="light"],
 [data-time-theme="morning"] {
-  --theme-bg-start: #FAF8F5;
-  --theme-bg-end: #F5EFEB;
-  --theme-text: #26211E;
-  --theme-secondary: #FA8C16;
-  --theme-cta: #D32F2F;
+  --theme-bg-start: #FAF5EE;
+  --theme-bg-end: #F4EAD9;
+  --theme-text: #4a1305;
+  --theme-secondary: #f2ac09;
+  --theme-cta: #da4d2e;
   --theme-cta-text: #ffffff;
-  --theme-nav: rgba(255, 255, 255, 0.94);
-  --theme-border: rgba(38, 33, 30, 0.08);
+  --theme-nav: rgba(250, 245, 238, 0.94);
+  --theme-border: rgba(74, 19, 5, 0.08);
 
-  --background: #FAF8F5;
-  --foreground: #26211E;
+  --background: #FAF5EE;
+  --foreground: #4a1305;
   --card: #FFFFFF;
-  --card-foreground: #26211E;
+  --card-foreground: #4a1305;
   --popover: #FFFFFF;
-  --popover-foreground: #26211E;
-  --primary: #D32F2F;
+  --popover-foreground: #4a1305;
+  --primary: #da4d2e;
   --primary-foreground: #FFFFFF;
-  --secondary: #FA8C16;
-  --secondary-foreground: #FFFFFF;
-  --muted: #F2ECE7;
-  --muted-foreground: #736862;
-  --accent: #FDF3E7;
-  --accent-foreground: #D32F2F;
-  --destructive: #DC2626;
+  --secondary: #f2ac09;
+  --secondary-foreground: #4a1305;
+  --muted: #F2E7D8;
+  --muted-foreground: #7E6356;
+  --accent: #FDF1DE;
+  --accent-foreground: #da4d2e;
+  --destructive: #da4d2e;
   --destructive-foreground: #FFFFFF;
-  --border: #E8E2DC;
-  --input: #E4DDD6;
-  --ring: #D32F2F;
+  --border: #E8D9C5;
+  --input: #E4D2BD;
+  --ring: #da4d2e;
   --radius: 0.75rem;
 
-  --badge-glow: rgba(211, 47, 47, 0.15);
-  --card-shadow: 0 4px 16px -2px rgba(38, 33, 30, 0.06), 0 2px 6px -1px rgba(38, 33, 30, 0.03);
+  --badge-glow: rgba(218, 77, 46, 0.18);
+  --card-shadow: 0 4px 16px -2px rgba(74, 19, 5, 0.07), 0 2px 6px -1px rgba(74, 19, 5, 0.04);
 }
 
 .dark,
@@ -118,7 +130,6 @@
   --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
 }
 
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -140,11 +151,11 @@
   [data-slot="dialog-content"],
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: rgba(74, 44, 26, 0.3) transparent;
+    scrollbar-color: rgba(74, 19, 5, 0.3) transparent;
   }
   .dark [data-slot="dialog-content"],
   .dark .custom-scrollbar {
-    scrollbar-color: rgba(255, 247, 237, 0.3) transparent;
+    scrollbar-color: rgba(250, 140, 22, 0.35) transparent;
   }
   [data-slot="dialog-content"]::-webkit-scrollbar,
   .custom-scrollbar::-webkit-scrollbar {
@@ -158,19 +169,20 @@
   }
   [data-slot="dialog-content"]::-webkit-scrollbar-thumb,
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(74, 44, 26, 0.3);
+    background: rgba(74, 19, 5, 0.3);
     border-radius: 9999px;
   }
   .dark [data-slot="dialog-content"]::-webkit-scrollbar-thumb,
   .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 247, 237, 0.3);
+    background: rgba(250, 140, 22, 0.35);
   }
   [data-slot="dialog-content"]::-webkit-scrollbar-thumb:hover,
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: var(--primary);
   }
   h1, h2, h3, h4, h5, h6, .font-heading {
-    font-family: var(--font-heading), 'Montserrat', sans-serif;
+    font-family: var(--font-heading), 'Montserrat', system-ui, sans-serif;
+    letter-spacing: -0.015em;
   }
   h1 {
     font-weight: 800;
@@ -301,12 +313,12 @@
   0%, 100% {
     opacity: 0.65;
     transform: scale(0.96);
-    filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.45)) drop-shadow(0 0 50px rgba(168, 85, 247, 0.35));
+    filter: drop-shadow(0 0 25px rgba(242, 172, 9, 0.45)) drop-shadow(0 0 50px rgba(218, 77, 46, 0.35));
   }
   50% {
     opacity: 1;
     transform: scale(1.06);
-    filter: drop-shadow(0 0 45px rgba(245, 158, 11, 0.85)) drop-shadow(0 0 80px rgba(14, 165, 233, 0.65));
+    filter: drop-shadow(0 0 45px rgba(242, 172, 9, 0.85)) drop-shadow(0 0 80px rgba(218, 77, 46, 0.65));
   }
 }
 
@@ -357,4 +369,4 @@
   font-weight: 600 !important;
   line-height: 1.45 !important;
   letter-spacing: -0.01em !important;
-}
+}

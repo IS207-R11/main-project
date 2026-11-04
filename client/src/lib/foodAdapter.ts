@@ -51,7 +51,7 @@ export function mapSystemDishToFoodItem(dish: any): FoodItem {
   else if (favCount >= 70) rarity = 'SR';
   else if (favCount >= 30) rarity = 'UC';
 
-  let instructionsDesc = '';
+  let instructionsDesc: string;
   try {
     const parsed = typeof dish.instructions === 'string' ? JSON.parse(dish.instructions) : dish.instructions;
     instructionsDesc = parsed?.description || parsed?.so_che || '';

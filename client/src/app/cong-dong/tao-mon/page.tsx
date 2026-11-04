@@ -119,8 +119,8 @@ export default function CreateRecipePage() {
       });
       const data = await res.json();
       if (data.status === 'success') {
-        toast.success('Đã đăng công thức mới thành công!');
-        router.push(`/cong-dong/bai-viet/${data.data.id}`);
+        toast.success('Đã gửi công thức thành công! Món của bạn đang chờ Admin duyệt để hiển thị.');
+        router.push(`/cong-dong`);
       } else {
         toast.error(data.message || 'Lỗi khi đăng bài.');
       }
@@ -150,7 +150,7 @@ export default function CreateRecipePage() {
           <div className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-5">
             <div className="flex items-center gap-2 text-primary font-black text-xs uppercase tracking-wider">
               <FontAwesomeIcon icon={faUtensils} />
-              <span>Viết Món Mới Cùng Cookpad</span>
+              <span>Đăng Công Thức Lên Cộng Đồng Bếp Việt</span>
             </div>
 
             {/* Title */}

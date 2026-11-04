@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
+import { useConfirm } from '@/context/ConfirmContext';
 import { foodsApi, usersApi, reportsApi, authApi } from '@/api';
 import {
   FoodCard,
@@ -60,6 +61,7 @@ import { ModerationManager } from '@/components/admin/ModerationManager';
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
+  const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useState<
     'system_dishes' | 'moderation' | 'users' | 'foods' | 'reports'
   >('system_dishes');
@@ -196,7 +198,7 @@ export default function AdminPage() {
   };
 
   const handleFoodDelete = async (foodId: number) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa món ăn này khỏi hệ thống?')) return;
+    const ok = await confirm({ title: 'Xóa món ăn', description: 'Bạn có chắc chắn muốn xóa món ăn này khỏi hệ thống?', confirmText: 'Xóa món', variant: 'destructive' }); if (!ok) return;
     setActionFoodId(foodId);
     try {
       await foodsApi.delete(foodId);
@@ -272,7 +274,7 @@ export default function AdminPage() {
 
   // User handlers
   const handleUserRoleChange = async (userId: number, newRole: UserRole) => {
-    if (!confirm(`Xác nhận đổi vai trò của người dùng này thành ${newRole}?`)) return;
+    const ok = await confirm({ title: 'Đổi quyền người dùng', description: `Xác nhận đổi vai trò của người dùng này thành ${newRole}?`, confirmText: 'Đổi vai trò', variant: 'default' }); if (!ok) return;
     setActionUserId(userId);
     try {
       await usersApi.changeRole(userId, { role: newRole });
@@ -334,7 +336,7 @@ export default function AdminPage() {
   };
 
   const handleUserDelete = async (userId: number) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa tài khoản này? Hành động không thể hoàn tác!')) return;
+    const ok = await confirm({ title: 'Xóa tài khoản người dùng', description: 'Bạn có chắc chắn muốn xóa tài khoản này? Hành động không thể hoàn tác!', confirmText: 'Xóa tài khoản', variant: 'destructive' }); if (!ok) return;
     setActionUserId(userId);
     try {
       await usersApi.delete(userId);
@@ -403,7 +405,7 @@ export default function AdminPage() {
                 },
                 {
                   value: 'moderation',
-                  label: 'Kiểm Duyệt Cookpad',
+                  label: 'Kiểm Duyệt Cộng Đồng',
                   icon: <FontAwesomeIcon icon={faShieldHalved} />,
                 },
                 {

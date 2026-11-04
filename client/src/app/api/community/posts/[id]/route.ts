@@ -15,7 +15,7 @@ export async function GET(
        FROM community_posts p
        LEFT JOIN users u ON p.author_id = u.id
        LEFT JOIN community_topics t ON p.topic_id = t.id
-       WHERE p.id = ? AND p.status = 'PUBLISHED'`,
+       WHERE p.id = ? AND p.status != 'DELETED'`,
       [id]
     );
 

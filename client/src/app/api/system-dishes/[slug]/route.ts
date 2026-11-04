@@ -62,8 +62,8 @@ export async function GET(
         dish.ingredients = rawList.map((item: string, idx: number) => {
           const cleaned = item.replace(/[\t\r\n]+/g, ' - ').trim();
           const gramMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:g|gram|kg|lạng)/i);
-          let weight = 50;
-          let quantityDisplay = '';
+          let weight: number;
+          let quantityDisplay: string;
 
           if (gramMatch) {
             const val = parseFloat(gramMatch[1]);

@@ -53,7 +53,7 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
   const [isDisliked, setIsDisliked] = useState<boolean>(!!dish.is_disliked);
 
   const parsed = dish.parsed_instructions || {};
-  const servings = parsed.servings || 4;
+  const servings = String(parsed.servings || 4).includes('người') ? String(parsed.servings) : (parsed.servings || 4) + ' người';
   const cookTime = parsed.cook_time || '15 phút';
   const difficulty = parsed.difficulty || 'Dễ';
 
@@ -151,12 +151,12 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
           {/* Favourite Button (Top Right) */}
           <button
             onClick={handleFavourite}
-            className="absolute top-2.5 right-2.5 size-8.5 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-md flex items-center justify-center text-rose-500 shadow-md hover:scale-110 active:scale-95 transition-all cursor-pointer"
+            className="absolute top-2.5 right-2.5 size-8.5 rounded-full bg-white/90 dark:bg-stone-900/90 backdrop-blur-md flex items-center justify-center text-primary shadow-md hover:scale-110 active:scale-95 transition-all cursor-pointer"
             title="Lưu vào món yêu thích"
           >
             <FontAwesomeIcon
               icon={isFavourited ? faHeartSolid : faHeartRegular}
-              className={`text-sm ${isFavourited ? 'text-rose-500' : 'text-stone-400 hover:text-rose-500'}`}
+              className={`text-sm ${isFavourited ? 'text-primary' : 'text-stone-400 hover:text-primary'}`}
             />
           </button>
         </div>
@@ -174,11 +174,9 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-2 font-medium">
               <span className="flex items-center gap-1">
                 <FontAwesomeIcon icon={faUsers} className="text-[10px] text-secondary" />
-                {servings} người
+                {servings}
               </span>
-              <span>•</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{difficulty}</span>
-              <span>•</span>
               <span className="flex items-center gap-1">
                 <FontAwesomeIcon icon={faClock} className="text-[10px] text-amber-500" />
                 {cookTime}
@@ -195,7 +193,7 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
                 onClick={handleDislike}
                 className={`size-7.5 rounded-xl border flex items-center justify-center text-xs transition-colors cursor-pointer ${
                   isDisliked
-                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-500'
+                    ? 'bg-primary/15 border-primary/40 text-primary'
                     : 'border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground'
                 }`}
                 title="Không thích món này (Riêng tư)"

@@ -296,7 +296,9 @@ export default function CommunityPage() {
             ) : (
               <div className="space-y-4">
                 {posts.map((post) => {
-                  const cover = post.steps?.[0]?.image || post.steps?.[2]?.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80';
+                  const cover =
+                    post.steps?.find((s: any) => Boolean(s?.image))?.image ||
+                    'https://monngonmoingay.com/wp-content/uploads/2015/08/Canh-chua-ca-loc-540-360.jpg';
                   const ingredientsSnippet = Array.isArray(post.ingredients) ? post.ingredients.slice(0, 4).join(', ') : '';
 
                   return (

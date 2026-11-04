@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,93 +14,76 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $table = 'users';
+    protected $table = 'USERS';
+
+    protected $primaryKey = 'user_id';
+
+    public $timestamps = false;
 
     protected $fillable = [
         'email',
-        'password_hash',
-        'display_name',
-        'avatar_url',
+        'username',
+        'address',
         'role',
         'status',
+        'hashed_password',
     ];
 
     protected $hidden = [
-        'password_hash',
+        'hashed_password',
     ];
 
+    /**
+     * Get the password for the user.
+     */
     public function getAuthPassword(): string
     {
-        return $this->password_hash;
+        return $this->hashed_password;
     }
 
-    public function allergyIngredients(): BelongsToMany
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
     {
-        return $this->belongsToMany(
-            NutritionIngredient::class,
-            'user_allergy_ingredients',
-            'user_id',
-            'ingredient_id'
-        );
+        return [
+            'role' => UserRole::class,
+            'status' => UserStatus::class,
+            'created_at' => 'datetime',
+        ];
     }
 
-    public function dishInteractions(): HasMany
+    public function favoriteFoods(): BelongsToMany
     {
-        return $this->hasMany(UserDishInteraction::class, 'user_id', 'id');
+        return $this->belongsToMany(Food::class, 'FAVORITE_FOODS', 'user_id', 'food_id')
+            ->withPivot('note');
     }
 
-    public function favouriteDishes(): BelongsToMany
+    public function hatedFoods(): BelongsToMany
     {
-        return $this->belongsToMany(
-            SystemDish::class,
-            'user_dish_interactions',
-            'user_id',
-            'dish_id'
-        )->wherePivot('interaction_type', 'FAVOURITE');
+        return $this->belongsToMany(Food::class, 'HATED_FOODS', 'user_id', 'food_id')
+            ->withPivot('note');
     }
 
-    public function dislikedDishes(): BelongsToMany
+    public function eatenFoods(): HasMany
     {
-        return $this->belongsToMany(
-            SystemDish::class,
-            'user_dish_interactions',
-            'user_id',
-            'dish_id'
-        )->wherePivot('interaction_type', 'DISLIKE');
+        return $this->hasMany(EatenFood::class, 'user_id', 'user_id');
     }
 
-    public function allergicDishes(): BelongsToMany
+    public function gachaFoods(): HasMany
     {
-        return $this->belongsToMany(
-            SystemDish::class,
-            'user_dish_interactions',
-            'user_id',
-            'dish_id'
-        )->wherePivot('interaction_type', 'ALLERGY');
+        return $this->hasMany(GachaFood::class, 'user_id', 'user_id');
     }
 
-    public function communityTopics(): HasMany
+    public function reports(): HasMany
     {
-        return $this->hasMany(CommunityTopic::class, 'created_by', 'id');
+        return $this->hasMany(Report::class, 'author_id', 'user_id');
     }
 
-    public function communityPosts(): HasMany
+    public function contributedFoods(): HasMany
     {
-        return $this->hasMany(CommunityPost::class, 'author_id', 'id');
-    }
-
-    public function communityComments(): HasMany
-    {
-        return $this->hasMany(CommunityComment::class, 'user_id', 'id');
-    }
-
-    public function submittedReports(): HasMany
-    {
-        return $this->hasMany(ModerationReport::class, 'reporter_id', 'id');
-    }
-
-    public function isAdmin(): bool
-    {
-        return $this->role === 'ADMIN';
+        return $this->hasMany(Food::class, 'contributor_id', 'user_id');
     }
 }

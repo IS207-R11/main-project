@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useConfirm } from '@/context/ConfirmContext';
 import { Image } from '@/components/ui/image';
 import {
   Dialog,
@@ -59,6 +60,7 @@ interface SelectedIngredientRow {
 }
 
 export const SystemDishesManager: React.FC = () => {
+  const { confirm } = useConfirm();
   const [dishes, setDishes] = useState<SystemDishItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -227,7 +229,13 @@ export const SystemDishesManager: React.FC = () => {
 
   // Delete Dish
   const handleDeleteDish = async (dish: SystemDishItem) => {
-    if (!confirm(`Bạn có chắc chắn muốn xóa món chuẩn vị "${dish.title}" khỏi hệ thống?`)) return;
+    const ok = await confirm({
+      title: 'Xóa món chuẩn vị hệ thống',
+      description: `Bạn có chắc chắn muốn xóa món chuẩn vị "${dish.title}" khỏi hệ thống?`,
+      confirmText: 'Xóa món',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     try {
       const res = await fetch(`/api/system-dishes/${dish.id}`, { method: 'DELETE' });
       const data = await res.json();
@@ -316,7 +324,6 @@ export const SystemDishesManager: React.FC = () => {
                   <th className="p-3">Tên món ăn</th>
                   <th className="p-3">Năng lượng chuẩn</th>
                   <th className="p-3">Yêu thích</th>
-                  <th className="p-3">Nguồn tham khảo</th>
                   <th className="p-3 text-right whitespace-nowrap min-w-[150px]">Hành động</th>
                 </tr>
               </thead>
@@ -348,21 +355,6 @@ export const SystemDishesManager: React.FC = () => {
                         <FontAwesomeIcon icon={faHeart} className="text-primary text-[11px]" />
                         {dish.favourite_count}
                       </span>
-                    </td>
-                    <td className="p-3">
-                      {dish.source_url ? (
-                        <a
-                          href={dish.source_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-primary hover:underline flex items-center gap-1 text-[11px] truncate max-w-[140px]"
-                        >
-                          <span>Món Ngon Mỗi Ngày</span>
-                          <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-[9px]" />
-                        </a>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
                     </td>
                     <td className="p-3 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">

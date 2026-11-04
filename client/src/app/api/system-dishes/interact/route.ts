@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
+import { invalidateDishCache } from '@/lib/dishCache';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 export async function POST(request: NextRequest) {
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
       }
 
       await conn.commit();
+      invalidateDishCache(user_id);
 
       return NextResponse.json({
         status: 'success',

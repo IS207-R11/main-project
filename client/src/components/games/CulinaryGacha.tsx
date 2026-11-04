@@ -101,7 +101,7 @@ export const CulinaryGacha: React.FC = () => {
           if (r === 'SSR') {
             topRarity = 'SSR';
             break;
-          } else if (r === 'SR' && topRarity !== 'SSR') {
+          } else if (r === 'SR') {
             topRarity = 'SR';
           } else if (r === 'UC' && topRarity === 'C') {
             topRarity = 'UC';

@@ -124,7 +124,7 @@ export const Navbar: React.FC = () => {
             {/* Cookpad CTA: Đăng Món Mới */}
             <Link
               href="/cong-dong/tao-mon"
-              className="inline-flex items-center gap-1 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-xs hover:shadow transition-all duration-200 active:scale-95 whitespace-nowrap"
+              className="inline-flex items-center gap-1 bg-gradient-to-r from-[#da4d2e] to-[#f2ac09] hover:brightness-105 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-xs hover:shadow transition-all duration-200 active:scale-95 whitespace-nowrap"
             >
               <span className="text-sm font-black leading-none">+</span>
               <span className="hidden sm:inline">Viết món mới</span>
@@ -218,7 +218,7 @@ export const Navbar: React.FC = () => {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                👥 Cộng Đồng Bếp Việt (Cookpad)
+                👥 Cộng Đồng Bếp Việt
               </Link>
               <Link
                 href="/mini-games"
