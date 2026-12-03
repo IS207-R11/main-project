@@ -1,6 +1,7 @@
 import { User } from './users';
 
 export interface SignInRequest {
+  /** Email hoặc tên hiển thị */
   username: string;
   password: string;
 }
@@ -16,7 +17,6 @@ export interface SignUpRequest {
   username: string;
   email: string;
   password: string;
-  address?: string;
 }
 
 export interface SignUpResponse {
@@ -28,7 +28,6 @@ export interface SignUpResponse {
 }
 
 export interface SignOutRequest {
-  username?: string;
   refreshToken?: string;
 }
 

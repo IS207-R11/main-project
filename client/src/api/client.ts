@@ -20,9 +20,29 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   params?: Record<string, string | number | boolean | (string | number)[] | undefined | null>;
   body?: unknown;
   token?: string;
+  /** Nội bộ: đánh dấu request đã được thử lại sau khi làm mới token. */
+  _retried?: boolean;
 }
 
+/** Sự kiện phát ra khi phiên đăng nhập hết hạn và không làm mới được (AuthContext lắng nghe để mở hộp đăng nhập). */
+export const AUTH_EXPIRED_EVENT = 'auth:expired';
+
+const REFRESH_TOKEN_KEY = 'refresh_token';
+
 let inMemoryToken: string | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
+
+export const setRefreshToken = (token: string | null) => {
+  if (typeof window === 'undefined') return;
+  if (token) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+  }
+};
+
+export const getRefreshToken = (): string | null =>
+  typeof window !== 'undefined' ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
 
 export const setAuthToken = (token: string | null) => {
   inMemoryToken = token;
@@ -43,11 +63,40 @@ export const getAuthToken = (): string | null => {
   return null;
 };
 
+/**
+ * Đổi refresh token lấy access token mới. Các request 401 đồng thời dùng chung một lần gọi.
+ */
+export async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return null;
+
+  refreshInFlight ??= (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { access_token?: string };
+      if (!data.access_token) return null;
+      setAuthToken(data.access_token);
+      return data.access_token;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
 export async function apiClient<T>(
   endpoint: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { params, body, token, headers, ...restOptions } = options;
+  const { params, body, token, headers, _retried, ...restOptions } = options;
 
   // Build query string
   let url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
@@ -107,6 +156,19 @@ export async function apiClient<T>(
 
   const contentType = response.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
+
+  // Access token hết hạn: làm mới một lần rồi gửi lại; thất bại thì báo phiên hết hạn.
+  if (response.status === 401 && authToken && !_retried && !endpoint.includes('/auth/')) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      return apiClient<T>(endpoint, { ...options, token: newToken, _retried: true });
+    }
+    setAuthToken(null);
+    setRefreshToken(null);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+    }
+  }
 
   if (!response.ok) {
     let errorData: ApiErrorResponse | undefined;

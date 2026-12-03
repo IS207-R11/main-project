@@ -20,9 +20,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useGameSettings } from "@/context/GameSettingsContext";
-import { foodsApi } from "@/api";
-import { FoodOption } from "@/api/types";
-import { stripFoodCode } from "@/lib/foodAdapter";
+import { systemDishesApi } from "@/api";
+
+/** Món có thể chọn vào bộ món riêng của mini-game (id = id món hệ thống). */
+interface FoodOption {
+  food_id: number;
+  name: string;
+  description?: string;
+}
 import {
   RotateCcw,
   Check,
@@ -68,18 +73,16 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
   // Load sample food options for specific food selection
   useEffect(() => {
     if (open && availableFoods.length === 0) {
-      foodsApi
-        .list({ pageSize: 100 })
+      systemDishesApi
+        .list({ limit: 100 })
         .then((res) => {
-          if (res.data) {
-            setAvailableFoods(
-              res.data.map((f) => ({
-                food_id: f.food_id,
-                name: stripFoodCode(f.name) || f.name,
-                description: f.description,
-              }))
-            );
-          }
+          setAvailableFoods(
+            res.data.map((d) => ({
+              food_id: d.id,
+              name: d.title,
+              description: d.parsed_instructions?.description,
+            }))
+          );
         })
         .catch(() => {});
     }

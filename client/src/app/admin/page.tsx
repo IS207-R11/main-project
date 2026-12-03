@@ -5,16 +5,8 @@ import { toast } from 'react-toastify';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
-import { foodsApi, usersApi, reportsApi, authApi } from '@/api';
-import {
-  FoodCard,
-  User,
-  Report,
-  FoodStatus,
-  UserRole,
-  UserStatus,
-  ReportStatus,
-} from '@/api/types';
+import { usersApi, feedbackApi, authApi } from '@/api';
+import type { User, UserRole, UserStatus, FeedbackReport, FeedbackStatus } from '@/api/types';
 import { validatePassword } from '@/lib/validation';
 import { PasswordInput } from '@/components/ui/password-input';
 import { formatApiError } from '@/lib/errorMapping';
@@ -44,6 +36,8 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faShieldHalved,
+  faChartLine,
+  faClockRotateLeft,
   faUtensils,
   faUsers,
   faFlag,
@@ -58,32 +52,15 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { SystemDishesManager } from '@/components/admin/SystemDishesManager';
 import { ModerationManager } from '@/components/admin/ModerationManager';
+import { AdminDashboard } from '@/components/admin/AdminDashboard';
+import { AuditLogPanel } from '@/components/admin/AuditLogPanel';
+
+type AdminTab = 'dashboard' | 'system_dishes' | 'moderation' | 'users' | 'reports' | 'audit';
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
   const { confirm } = useConfirm();
-  const [activeTab, setActiveTab] = useState<
-    'system_dishes' | 'moderation' | 'users' | 'foods' | 'reports'
-  >('system_dishes');
-
-  // =================== FOODS STATE ===================
-  const [foods, setFoods] = useState<FoodCard[]>([]);
-  const [foodsLoading, setFoodsLoading] = useState(false);
-  const [actionFoodId, setActionFoodId] = useState<number | null>(null);
-  const [foodsSearch, setFoodsSearch] = useState('');
-  const [foodsStatus, setFoodsStatus] = useState<string>('all');
-  const [foodsPage, setFoodsPage] = useState(1);
-  const [foodsPageSize] = useState(15);
-  const [foodsTotal, setFoodsTotal] = useState(0);
-  const [foodModalOpen, setFoodModalOpen] = useState(false);
-  const [editingFood, setEditingFood] = useState<FoodCard | null>(null);
-  const [foodForm, setFoodForm] = useState<{
-    name: string;
-    description: string;
-    image_url: string;
-    status: FoodStatus;
-  }>({ name: '', description: '', image_url: '', status: 'ACTIVE' });
-  const [foodFormSaving, setFoodFormSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
 
   // =================== USERS STATE ===================
   const [users, setUsers] = useState<User[]>([]);
@@ -98,7 +75,7 @@ export default function AdminPage() {
   const [passwordSaving, setPasswordSaving] = useState(false);
 
   // =================== REPORTS STATE ===================
-  const [reports, setReports] = useState<Report[]>([]);
+  const [reports, setReports] = useState<FeedbackReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
   const [actionReportId, setActionReportId] = useState<number | null>(null);
   const [reportsSearch, setReportsSearch] = useState('');
@@ -106,28 +83,6 @@ export default function AdminPage() {
   const [reportsPage, setReportsPage] = useState(1);
   const [reportsPageSize] = useState(10);
   const [reportsTotal, setReportsTotal] = useState(0);
-
-  // LOAD FOODS
-  const loadFoods = useCallback(async () => {
-    try {
-      setFoodsLoading(true);
-      const res = await foodsApi.list({
-        page: foodsPage,
-        pageSize: foodsPageSize,
-        search: foodsSearch.trim() || undefined,
-        status: foodsStatus === 'all' ? 'ALL' : (foodsStatus as FoodStatus),
-        sort_by: 'name',
-      });
-      if (res && res.data) {
-        setFoods(res.data);
-        setFoodsTotal(res.total_records ?? res.data.length);
-      }
-    } catch (e) {
-      console.error('Failed to load foods for admin:', e);
-    } finally {
-      setFoodsLoading(false);
-    }
-  }, [foodsPage, foodsPageSize, foodsSearch, foodsStatus]);
 
   // LOAD USERS
   const loadUsers = useCallback(async () => {
@@ -153,11 +108,11 @@ export default function AdminPage() {
   const loadReports = useCallback(async () => {
     try {
       setReportsLoading(true);
-      const res = await reportsApi.list({
+      const res = await feedbackApi.list({
         page: reportsPage,
         pageSize: reportsPageSize,
         search: reportsSearch.trim() || undefined,
-        status: reportsStatus === 'all' ? 'ALL' : (reportsStatus as ReportStatus),
+        status: reportsStatus === 'all' ? undefined : (reportsStatus as FeedbackStatus),
       });
       if (res && res.data) {
         setReports(res.data);
@@ -171,106 +126,9 @@ export default function AdminPage() {
   }, [reportsPage, reportsPageSize, reportsSearch, reportsStatus]);
 
   useEffect(() => {
-    if (activeTab === 'foods') loadFoods();
-    else if (activeTab === 'users') loadUsers();
+    if (activeTab === 'users') loadUsers();
     else if (activeTab === 'reports') loadReports();
-  }, [activeTab, loadFoods, loadUsers, loadReports]);
-
-  // Food handlers
-  const handleFoodStatusChange = async (foodId: number, newStatus: FoodStatus) => {
-    setActionFoodId(foodId);
-    try {
-      await foodsApi.changeStatus(foodId, { status: newStatus });
-      setFoods((prev) =>
-        prev.map((f) => (f.food_id === foodId ? { ...f, status: newStatus } : f))
-      );
-      toast.success(
-        newStatus === 'ACTIVE'
-          ? 'Đã kích hoạt món ăn thành công!'
-          : 'Đã tạm ngưng món ăn thành công!'
-      );
-    } catch (err) {
-      console.error('Failed to change food status:', err);
-      toast.error('Lỗi khi đổi trạng thái món ăn');
-    } finally {
-      setActionFoodId(null);
-    }
-  };
-
-  const handleFoodDelete = async (foodId: number) => {
-    const ok = await confirm({ title: 'Xóa món ăn', description: 'Bạn có chắc chắn muốn xóa món ăn này khỏi hệ thống?', confirmText: 'Xóa món', variant: 'destructive' }); if (!ok) return;
-    setActionFoodId(foodId);
-    try {
-      await foodsApi.delete(foodId);
-      setFoods((prev) => prev.filter((f) => f.food_id !== foodId));
-      toast.success('Đã xóa món ăn khỏi hệ thống!');
-    } catch (err) {
-      console.error('Failed to delete food:', err);
-      toast.error('Lỗi khi xóa món ăn');
-    } finally {
-      setActionFoodId(null);
-    }
-  };
-
-  const handleOpenFoodModal = (food?: FoodCard) => {
-    if (food) {
-      setEditingFood(food);
-      setFoodForm({
-        name: food.name || '',
-        description: food.description || '',
-        image_url: food.image_url || '',
-        status: food.status || 'ACTIVE',
-      });
-    } else {
-      setEditingFood(null);
-      setFoodForm({
-        name: '',
-        description: '',
-        image_url: '',
-        status: 'PENDING',
-      });
-    }
-    setFoodModalOpen(true);
-  };
-
-  const handleSaveFood = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!foodForm.name.trim()) return;
-    if (!foodForm.description.trim()) {
-      toast.error('Vui lòng nhập mô tả món ăn');
-      return;
-    }
-    if (!foodForm.image_url.trim()) {
-      toast.error('Vui lòng nhập URL hình ảnh món ăn');
-      return;
-    }
-    try {
-      setFoodFormSaving(true);
-      if (editingFood) {
-        setActionFoodId(editingFood.food_id);
-        await foodsApi.update(editingFood.food_id, {
-          name: foodForm.name.trim(),
-          description: foodForm.description.trim(),
-          image_url: foodForm.image_url.trim(),
-          status: foodForm.status,
-        });
-      } else {
-        await foodsApi.create({
-          name: foodForm.name.trim(),
-          description: foodForm.description.trim(),
-          image_url: foodForm.image_url.trim(),
-        });
-      }
-      setFoodModalOpen(false);
-      await loadFoods();
-      toast.success(editingFood ? 'Cập nhật món ăn thành công!' : 'Tạo món ăn mới thành công!');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi khi lưu món ăn');
-    } finally {
-      setFoodFormSaving(false);
-      setActionFoodId(null);
-    }
-  };
+  }, [activeTab, loadUsers, loadReports]);
 
   // User handlers
   const handleUserRoleChange = async (userId: number, newRole: UserRole) => {
@@ -350,10 +208,10 @@ export default function AdminPage() {
   };
 
   // Report handlers
-  const handleReportStatusChange = async (reportId: number, newStatus: ReportStatus) => {
+  const handleReportStatusChange = async (reportId: number, newStatus: FeedbackStatus) => {
     setActionReportId(reportId);
     try {
-      await reportsApi.changeStatus(reportId, { status: newStatus });
+      await feedbackApi.changeStatus(reportId, newStatus);
       setReports((prev) =>
         prev.map((r) => (r.report_id === reportId ? { ...r, status: newStatus } : r))
       );
@@ -384,56 +242,36 @@ export default function AdminPage() {
           </div>
 
           {/* Navigation Tabs */}
-          <Tabs
-            value={activeTab}
-            onValueChange={(val) =>
-              setActiveTab(
-                val as 'system_dishes' | 'moderation' | 'users' | 'foods' | 'reports'
-              )
-            }
-            className="space-y-6"
-          >
+          <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as AdminTab)} className="space-y-6">
             <UnderlineTabs
               layoutId="admin-tab-indicator"
               align="left"
-              className="max-w-3xl"
+              className="max-w-4xl"
               tabs={[
-                {
-                  value: 'system_dishes',
-                  label: 'Món Chuẩn Vị (Hệ Thống)',
-                  icon: <FontAwesomeIcon icon={faUtensils} />,
-                },
-                {
-                  value: 'moderation',
-                  label: 'Kiểm Duyệt Cộng Đồng',
-                  icon: <FontAwesomeIcon icon={faShieldHalved} />,
-                },
-                {
-                  value: 'users',
-                  label: 'Người Dùng',
-                  icon: <FontAwesomeIcon icon={faUsers} />,
-                  count: users.length,
-                },
-                {
-                  value: 'foods',
-                  label: 'Thẻ Món Cũ',
-                  icon: <FontAwesomeIcon icon={faUtensils} />,
-                  count: foods.length,
-                },
-                {
-                  value: 'reports',
-                  label: 'Báo Cáo Lỗi Cũ',
-                  icon: <FontAwesomeIcon icon={faFlag} />,
-                  count: reports.length,
-                },
+                { value: 'dashboard', label: 'Tổng Quan', icon: <FontAwesomeIcon icon={faChartLine} /> },
+                { value: 'moderation', label: 'Kiểm Duyệt Cộng Đồng', icon: <FontAwesomeIcon icon={faShieldHalved} /> },
+                ...(isAdmin
+                  ? [{ value: 'system_dishes', label: 'Món Chuẩn Vị', icon: <FontAwesomeIcon icon={faUtensils} /> }]
+                  : []),
+                { value: 'users', label: 'Người Dùng', icon: <FontAwesomeIcon icon={faUsers} /> },
+                { value: 'reports', label: 'Góp Ý & Báo Lỗi', icon: <FontAwesomeIcon icon={faFlag} /> },
+                ...(isAdmin
+                  ? [{ value: 'audit', label: 'Nhật Ký Kiểm Toán', icon: <FontAwesomeIcon icon={faClockRotateLeft} /> }]
+                  : []),
               ]}
               activeTab={activeTab}
-              onChange={(val) =>
-                setActiveTab(
-                  val as 'system_dishes' | 'moderation' | 'users' | 'foods' | 'reports'
-                )
-              }
+              onChange={(val) => setActiveTab(val as AdminTab)}
             />
+
+            <TabsContent value="dashboard" className="space-y-4">
+              <AdminDashboard />
+            </TabsContent>
+
+            {isAdmin && (
+              <TabsContent value="audit" className="space-y-4">
+                <AuditLogPanel />
+              </TabsContent>
+            )}
 
             {/* TAB: SYSTEM DISHES (MON NGON CHUAN VI) */}
             <TabsContent value="system_dishes" className="space-y-4">
@@ -442,246 +280,9 @@ export default function AdminPage() {
 
             {/* TAB: MODERATION QUEUE (COOKPAD UGC) */}
             <TabsContent value="moderation" className="space-y-4">
-              <ModerationManager adminId={user?.user_id} />
+              <ModerationManager />
             </TabsContent>
 
-            {/* TAB: LEGACY FOOD MANAGEMENT */}
-            <TabsContent value="foods" className="space-y-4">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto flex-1">
-                  <div className="relative w-full sm:w-80">
-                    <FontAwesomeIcon
-                      icon={faMagnifyingGlass}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
-                    />
-                    <Input
-                      type="text"
-                      placeholder="Tìm theo tên món..."
-                      value={foodsSearch}
-                      onChange={(e) => {
-                        setFoodsSearch(e.target.value);
-                        setFoodsPage(1);
-                      }}
-                      className="pl-8"
-                    />
-                  </div>
-
-                  {/* Status Filter for Admin/Moderator */}
-                    <Select
-                      value={foodsStatus}
-                      onValueChange={(val) => {
-                        if (!val) return;
-                        setFoodsStatus(val);
-                        setFoodsPage(1);
-                      }}
-                    >
-                      <SelectTrigger className="w-full sm:w-52">
-                        <SelectValue placeholder="Trạng thái" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Tất cả</SelectItem>
-                        <SelectItem value="ACTIVE">Đang hoạt động</SelectItem>
-                        <SelectItem value="PENDING">Chờ duyệt</SelectItem>
-                        <SelectItem value="DISABLED">Tạm ngưng</SelectItem>
-                      </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button onClick={loadFoods} variant="outline" size="sm" className="font-bold">
-                    Làm mới
-                  </Button>
-                  <Button
-                    onClick={() => handleOpenFoodModal()}
-                    size="sm"
-                    className="font-bold gap-1.5"
-                  >
-                    <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                    <span>Thêm Món Mới</span>
-                  </Button>
-                </div>
-              </div>
-
-              {foodsLoading ? (
-                <div className="border border-border rounded-2xl overflow-hidden bg-card shadow-xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted/60 text-muted-foreground font-bold border-b border-border">
-                        <tr>
-                          <th className="p-3">ID</th>
-                          <th className="p-3">Hình ảnh</th>
-                          <th className="p-3">Tên món & Mô tả</th>
-                          <th className="p-3">Ngày tạo</th>
-                          <th className="p-3">Độ hiếm</th>
-                          <th className="p-3">Trạng thái</th>
-                          <th className="p-3 text-right whitespace-nowrap min-w-[190px]">Hành động</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {Array.from({ length: 6 }).map((_, idx) => (
-                          <tr key={idx}>
-                            <td className="p-3"><Skeleton className="h-4 w-8" /></td>
-                            <td className="p-3"><Skeleton className="h-10 w-10 rounded-lg" /></td>
-                            <td className="p-3 space-y-1.5">
-                              <Skeleton className="h-4 w-32" />
-                              <Skeleton className="h-3 w-48" />
-                            </td>
-                            <td className="p-3"><Skeleton className="h-4 w-20" /></td>
-                            <td className="p-3"><Skeleton className="h-5 w-8 rounded-full" /></td>
-                            <td className="p-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
-                            <td className="p-3 text-right whitespace-nowrap"><Skeleton className="h-7 w-28 ml-auto rounded-lg" /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : (
-                <div className="border border-border rounded-2xl overflow-hidden bg-card shadow-xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted/60 text-muted-foreground font-bold border-b border-border">
-                        <tr>
-                          <th className="p-3">ID</th>
-                          <th className="p-3">Hình ảnh</th>
-                          <th className="p-3">Tên món & Mô tả</th>
-                          <th className="p-3">Ngày tạo</th>
-                          <th className="p-3">Độ hiếm</th>
-                          <th className="p-3">Trạng thái</th>
-                          <th className="p-3 text-right whitespace-nowrap min-w-[190px]">Hành động</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {foods.map((food) => {
-                          if (actionFoodId === food.food_id) {
-                            return (
-                              <tr key={food.food_id} className="bg-muted/20">
-                                <td className="p-3"><Skeleton className="h-4 w-8" /></td>
-                                <td className="p-3"><Skeleton className="h-10 w-10 rounded-lg" /></td>
-                                <td className="p-3 space-y-1.5">
-                                  <Skeleton className="h-4 w-32" />
-                                  <Skeleton className="h-3 w-48" />
-                                </td>
-                                <td className="p-3"><Skeleton className="h-4 w-20" /></td>
-                                <td className="p-3"><Skeleton className="h-5 w-8 rounded-full" /></td>
-                                <td className="p-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
-                                <td className="p-3 text-right whitespace-nowrap"><Skeleton className="h-7 w-28 ml-auto rounded-lg" /></td>
-                              </tr>
-                            );
-                          }
-
-                          const statusColor =
-                            food.status === 'ACTIVE'
-                              ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
-                              : food.status === 'PENDING'
-                              ? 'bg-amber-500/15 text-amber-600 border-amber-500/30'
-                              : 'bg-destructive/15 text-destructive border-destructive/30';
-
-                          return (
-                            <tr key={food.food_id} className="hover:bg-muted/40 transition-colors">
-                              <td className="p-3 font-mono text-muted-foreground">#{food.food_id}</td>
-                              <td className="p-3">
-                                <Image
-                                  src={food.image_url}
-                                  alt={food.name}
-                                  className="w-10 h-10 object-cover rounded-lg border border-border shrink-0"
-                                />
-                              </td>
-                              <td className="p-3">
-                                <span className="font-bold text-foreground block">{food.name}</span>
-                                <span className="text-[11px] text-muted-foreground line-clamp-1">
-                                  {food.description || 'Chưa có mô tả'}
-                                </span>
-                              </td>
-                              <td className="p-3 text-[11px] text-muted-foreground font-medium">
-                                {food.created_at
-                                  ? new Date(food.created_at).toLocaleDateString('vi-VN')
-                                  : '—'}
-                              </td>
-                              <td className="p-3">
-                                <Badge className="text-[10px] font-black px-2 py-0.5 rounded-full border bg-secondary/15 text-foreground border-secondary/30">
-                                  {food.food_rank || 'C'}
-                                </Badge>
-                              </td>
-                              <td className="p-3">
-                                <Badge
-                                  className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${statusColor}`}
-                                >
-                                  {food.status === 'ACTIVE'
-                                    ? 'Đang hoạt động'
-                                    : food.status === 'PENDING'
-                                    ? 'Chờ duyệt'
-                                    : 'Tạm ngưng'}
-                                </Badge>
-                              </td>
-                              <td className="p-3 text-right whitespace-nowrap">
-                                <div className="flex items-center justify-end gap-1.5 flex-nowrap">
-                                  {food.status === 'ACTIVE' ? (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => handleFoodStatusChange(food.food_id, 'DISABLED')}
-                                      className="h-7 px-2 text-[11px] font-bold text-amber-600 hover:bg-amber-50 border-amber-200 shrink-0"
-                                      title="Tạm ngưng món"
-                                    >
-                                      <FontAwesomeIcon icon={faBan} className="mr-1" />
-                                      Tạm ngưng
-                                    </Button>
-                                  ) : (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => handleFoodStatusChange(food.food_id, 'ACTIVE')}
-                                      className="h-7 px-2 text-[11px] font-bold text-emerald-600 hover:bg-emerald-50 border-emerald-200 shrink-0"
-                                      title="Kích hoạt món"
-                                    >
-                                      <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                      Kích hoạt
-                                    </Button>
-                                  )}
-                                  {isAdmin && (
-                                    <>
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => handleOpenFoodModal(food)}
-                                        className="h-7 px-2 text-muted-foreground hover:text-foreground shrink-0"
-                                        title="Sửa món"
-                                      >
-                                        <FontAwesomeIcon icon={faPencil} />
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => handleFoodDelete(food.food_id)}
-                                        className="h-7 px-2 text-destructive hover:bg-destructive/10 shrink-0"
-                                        title="Xóa món"
-                                      >
-                                        <FontAwesomeIcon icon={faTrashCan} />
-                                      </Button>
-                                    </>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              <DataPagination
-                currentPage={foodsPage}
-                totalRecords={foodsTotal}
-                pageSize={foodsPageSize}
-                onPageChange={setFoodsPage}
-                isLoading={foodsLoading}
-              />
-            </TabsContent>
-
-            {/* TAB 2: USER MANAGEMENT */}
             <TabsContent value="users" className="space-y-4">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="relative w-full sm:w-80">
@@ -783,7 +384,7 @@ export default function AdminPage() {
                               <td className="p-3">
                                 <div>{u.email || '--'}</div>
                                 <div className="text-[11px] text-muted-foreground">
-                                  {u.address || 'Chưa cập nhật địa chỉ'}
+                                  Tham gia: {u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '--'}
                                 </div>
                               </td>
                               <td className="p-3">
@@ -1055,89 +656,6 @@ export default function AdminPage() {
           </TabsContent>
         </Tabs>
       </div>
-
-        {/* FOOD MODAL */}
-        <Dialog open={foodModalOpen} onOpenChange={setFoodModalOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="text-base font-bold">
-                {editingFood ? 'Chỉnh Sửa Món Ăn' : 'Thêm Món Ăn Mới'}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                {editingFood
-                  ? 'Cập nhật thông tin chi tiết của món ăn trong hệ thống.'
-                  : 'Nhập thông tin món ăn mới để thêm vào hệ thống AnGi.'}
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleSaveFood} className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Tên món ăn *</label>
-                <Input
-                  type="text"
-                  placeholder="Phở bò, Cơm tấm sườn bì..."
-                  value={foodForm.name}
-                  onChange={(e) => setFoodForm({ ...foodForm, name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Mô tả món ăn *</label>
-                <Input
-                  type="text"
-                  placeholder="Món ăn truyền thống đậm đà hương vị..."
-                  value={foodForm.description}
-                  onChange={(e) => setFoodForm({ ...foodForm, description: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">URL hình ảnh *</label>
-                <Input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={foodForm.image_url}
-                  onChange={(e) => setFoodForm({ ...foodForm, image_url: e.target.value })}
-                  required
-                />
-              </div>
-
-              {/* Chỉ hiện status khi admin vào chế độ chỉnh sửa món ăn */}
-              {editingFood && (
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground">Trạng thái *</label>
-                  <Select
-                    value={foodForm.status}
-                    onValueChange={(val) =>
-                      val && setFoodForm({ ...foodForm, status: val as FoodStatus })
-                    }
-                  >
-                    <SelectTrigger className="w-full text-xs">
-                      <SelectValue placeholder="Chọn trạng thái" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ACTIVE">Đang hoạt động</SelectItem>
-                      <SelectItem value="PENDING">Chờ duyệt</SelectItem>
-                      <SelectItem value="DISABLED">Tạm ngưng</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setFoodModalOpen(false)}
-                >
-                  Hủy
-                </Button>
-                <Button type="submit" size="sm" disabled={foodFormSaving} className="font-bold">
-                  {foodFormSaving ? <Spinner /> : 'Lưu Món'}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
 
         {/* ADMIN RESET PASSWORD MODAL */}
         <Dialog

@@ -1,7 +1,16 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { authApi, usersApi, setAuthToken, getAuthToken } from '@/api';
+import {
+  authApi,
+  usersApi,
+  setAuthToken,
+  getAuthToken,
+  setRefreshToken,
+  getRefreshToken,
+  refreshAccessToken,
+  AUTH_EXPIRED_EVENT,
+} from '@/api';
 import { User, SignInRequest, SignUpRequest, UserRole } from '@/api/types';
 import { parseJwt, isTokenExpired } from '@/lib/jwt';
 
@@ -24,8 +33,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const REFRESH_TOKEN_KEY = 'refresh_token';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -55,36 +62,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(async () => {
     try {
-      if (user?.username) {
-        await authApi.signOut({ username: user.username });
+      const refreshToken = getRefreshToken();
+      if (refreshToken) {
+        await authApi.signOut({ refreshToken });
       }
     } catch {
-      // Ignore network errors on logout
+      // Bỏ qua lỗi mạng khi đăng xuất
     } finally {
       setAuthToken(null);
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
-      }
+      setRefreshToken(null);
       setTokenState(null);
       setUser(null);
     }
-  }, [user]);
+  }, []);
 
   const tryRefreshToken = useCallback(async (): Promise<string | null> => {
-    try {
-      const storedRefreshToken = typeof window !== 'undefined' ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
-      if (!storedRefreshToken) return null;
-
-      const res = await authApi.refreshToken({ refreshToken: storedRefreshToken });
-      if (res.access_token) {
-        setAuthToken(res.access_token);
-        setTokenState(res.access_token);
-        return res.access_token;
-      }
-      return null;
-    } catch {
-      return null;
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      setTokenState(newToken);
     }
+    return newToken;
+  }, []);
+
+  // Phiên hết hạn (API trả 401 và không làm mới được): xóa trạng thái đăng nhập và mời đăng nhập lại.
+  useEffect(() => {
+    const handleExpired = () => {
+      setTokenState(null);
+      setUser(null);
+      setAuthModalTab('login');
+      setAuthModalOpen(true);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -146,14 +155,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthToken(res.access_token);
       setTokenState(res.access_token);
 
-      if (res.refresh_token && typeof window !== 'undefined') {
-        localStorage.setItem(REFRESH_TOKEN_KEY, res.refresh_token);
+      if (res.refresh_token) {
+        setRefreshToken(res.refresh_token);
       }
 
-      const payload = parseJwt(res.access_token);
-      if (payload?.user_id) {
-        const userData = await fetchUserProfile(payload.user_id);
-        setUser(userData);
+      if (res.user) {
+        setUser(res.user);
+      } else {
+        const payload = parseJwt(res.access_token);
+        if (payload?.user_id) {
+          setUser(await fetchUserProfile(payload.user_id));
+        }
       }
       closeAuthModal();
     }
@@ -161,8 +173,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const register = async (data: SignUpRequest) => {
     await authApi.signUp(data);
-    // After signup, automatically login
-    await login({ username: data.username, password: data.password });
+    // Đăng ký xong thì đăng nhập luôn bằng email vừa tạo
+    await login({ username: data.email, password: data.password });
   };
 
   const role: UserRole | null = user?.role || (token ? parseJwt(token)?.user_role || null : null);

@@ -13,6 +13,7 @@ class SystemDishIngredient extends Model
     protected $table = 'system_dish_ingredients';
 
     public $timestamps = false;
+
     public $incrementing = false;
 
     protected $fillable = [
@@ -39,4 +40,3 @@ class SystemDishIngredient extends Model
         return $this->belongsTo(NutritionIngredient::class, 'ingredient_id', 'id');
     }
 }
-

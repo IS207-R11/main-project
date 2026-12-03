@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirm } from '@/context/ConfirmContext';
+import { systemDishesApi, nutritionIngredientsApi } from '@/api';
 import { Image } from '@/components/ui/image';
 import {
   Dialog,
@@ -89,11 +90,8 @@ export const SystemDishesManager: React.FC = () => {
   const fetchDishes = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/system-dishes?limit=100&search=${encodeURIComponent(search)}`);
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDishes(data.data || []);
-      }
+      const data = await systemDishesApi.list({ limit: 100, search: search.trim() || undefined });
+      setDishes((data.data || []) as unknown as SystemDishItem[]);
     } catch (e) {
       console.error('Failed to load system dishes:', e);
       toast.error('Không thể tải danh sách món ăn hệ thống');
@@ -105,11 +103,8 @@ export const SystemDishesManager: React.FC = () => {
   // Fetch Nutrition Ingredients
   const fetchIngredients = useCallback(async () => {
     try {
-      const res = await fetch('/api/nutrition/ingredients');
-      const data = await res.json();
-      if (data.status === 'success') {
-        setAvailableIngredients(data.data || []);
-      }
+      const data = await nutritionIngredientsApi.list();
+      setAvailableIngredients((data.data || []) as unknown as NutritionIngredient[]);
     } catch (e) {
       console.error('Failed to load nutrition ingredients:', e);
     }
@@ -195,33 +190,29 @@ export const SystemDishesManager: React.FC = () => {
         steps: formSteps.filter((s) => s.trim().length > 0),
       };
 
-      const res = await fetch('/api/system-dishes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: formTitle.trim(),
-          image_url: formImageUrl.trim() || null,
-          source_url: formSourceUrl.trim() || 'https://monngonmoingay.com/',
-          instructions: instructionsPayload,
-          ingredients: selectedIngredients,
-        }),
+      // Server tự tính lại tổng calo từ bảng dinh dưỡng; số hiển thị ở form chỉ để xem trước.
+      const data = await systemDishesApi.create({
+        title: formTitle.trim(),
+        image_url: formImageUrl.trim() || null,
+        source_url: formSourceUrl.trim() || 'https://monngonmoingay.com/',
+        instructions: JSON.stringify(instructionsPayload),
+        ingredients: selectedIngredients.map((row) => ({
+          ingredient_id: Number(row.ingredient_id),
+          weight_in_grams: Number(row.weight_in_grams) || 0,
+          quantity_display: row.quantity_display || undefined,
+        })),
       });
 
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(`Đã thêm món "${formTitle}" với tổng năng lượng ${data.data.total_calo} kcal!`);
-        setIsAddModalOpen(false);
-        // Reset form
-        setFormTitle('');
-        setFormImageUrl('');
-        setFormDescription('');
-        setSelectedIngredients([]);
-        fetchDishes();
-      } else {
-        toast.error(data.message || 'Lỗi khi tạo món ăn');
-      }
-    } catch (err: any) {
-      toast.error('Lỗi kết nối máy chủ');
+      toast.success(`Đã thêm món "${formTitle}" với tổng năng lượng ${data.data.total_calo} kcal!`);
+      setIsAddModalOpen(false);
+      // Reset form
+      setFormTitle('');
+      setFormImageUrl('');
+      setFormDescription('');
+      setSelectedIngredients([]);
+      fetchDishes();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi tạo món ăn');
     } finally {
       setSubmitting(false);
     }
@@ -237,16 +228,11 @@ export const SystemDishesManager: React.FC = () => {
     });
     if (!ok) return;
     try {
-      const res = await fetch(`/api/system-dishes/${dish.id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success('Đã xóa món ăn hệ thống thành công');
-        setDishes((prev) => prev.filter((d) => d.id !== dish.id));
-      } else {
-        toast.error(data.message || 'Lỗi khi xóa món ăn');
-      }
-    } catch (e) {
-      toast.error('Lỗi khi xóa món ăn');
+      await systemDishesApi.delete(dish.id);
+      toast.success('Đã xóa món ăn hệ thống thành công');
+      setDishes((prev) => prev.filter((d) => d.id !== dish.id));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi xóa món ăn');
     }
   };
 

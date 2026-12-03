@@ -33,3 +33,7 @@ next-env.d.ts
 *.sw?
 .vercel
 .env*
+!.env.example
+
+# Báo cáo HTML của Vitest UI
+.vitest/

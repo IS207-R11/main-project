@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CommentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,7 @@ class CommunityComment extends Model
     {
         return [
             'image_url' => 'array',
+            'status' => CommentStatus::class,
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -57,4 +59,3 @@ class CommunityComment extends Model
             ->where('target_type', 'COMMENT');
     }
 }
-

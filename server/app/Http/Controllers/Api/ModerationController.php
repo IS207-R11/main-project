@@ -2,122 +2,230 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ModerationAction;
+use App\Enums\ModerationReportStatus;
+use App\Enums\PostStatus;
+use App\Enums\ReportTargetType;
 use App\Http\Controllers\Controller;
-use App\Models\ModerationReport;
-use App\Models\CommunityPost;
+use App\Http\Requests\RejectCommunityPostRequest;
+use App\Http\Requests\ResolveModerationReportRequest;
+use App\Http\Requests\StoreModerationReportRequest;
+use App\Http\Resources\CommunityPostResource;
+use App\Http\Resources\ModerationReportResource;
 use App\Models\CommunityComment;
-use App\Models\User;
+use App\Models\CommunityPost;
+use App\Models\ModerationReport;
+use App\Services\ModerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use OpenApi\Attributes as OA;
 
+/**
+ * Báo cáo vi phạm (người dùng) và kiểm duyệt nội dung (ADMIN/MODERATOR).
+ */
 class ModerationController extends Controller
 {
-    /**
-     * Submit report on a post or comment
-     */
-    public function report(Request $request): JsonResponse
+    public function __construct(private ModerationService $moderation) {}
+
+    #[OA\Post(
+        path: '/moderation/reports',
+        summary: 'Báo cáo vi phạm một bài viết/bình luận',
+        security: [['bearerAuth' => []]],
+        tags: ['Moderation'],
+        responses: [
+            new OA\Response(response: 201, description: '{status, report_id, auto_hidden}'),
+            new OA\Response(response: 404, description: 'Nội dung không tồn tại'),
+            new OA\Response(response: 409, description: 'Đã báo cáo nội dung này'),
+            new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ / tự báo cáo nội dung của mình'),
+        ]
+    )]
+    public function report(StoreModerationReportRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'reporter_id' => 'required|integer|exists:users,id',
-            'target_type' => 'required|string|in:POST,COMMENT',
-            'target_id' => 'required|integer',
-            'reason' => 'required|string|max:100',
-            'description' => 'nullable|string',
-        ]);
+        $validated = $request->validated();
 
-        $report = ModerationReport::create([
-            'reporter_id' => $validated['reporter_id'],
-            'target_type' => $validated['target_type'],
-            'target_id' => $validated['target_id'],
-            'reason' => $validated['reason'],
-            'description' => $validated['description'] ?? null,
-            'status' => 'PENDING',
-        ]);
-
-        // Auto-hide rule: If target has >= 3 distinct reports, set status to HIDDEN
-        $reportCount = ModerationReport::where('target_type', $validated['target_type'])
-            ->where('target_id', $validated['target_id'])
-            ->distinct('reporter_id')
-            ->count('reporter_id');
-
-        if ($reportCount >= 3) {
-            if ($validated['target_type'] === 'POST') {
-                CommunityPost::where('id', $validated['target_id'])->update(['status' => 'HIDDEN']);
-            } elseif ($validated['target_type'] === 'COMMENT') {
-                CommunityComment::where('id', $validated['target_id'])->update(['status' => 'HIDDEN']);
-            }
-        }
+        $result = $this->moderation->submitReport(
+            $request->user(),
+            ReportTargetType::from($validated['target_type']),
+            (int) $validated['target_id'],
+            $validated['reason'],
+            $validated['description'] ?? null,
+        );
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Báo cáo vi phạm đã được ghi nhận và gửi đến ban quản trị.',
-            'data' => $report,
+            'message' => 'Báo cáo vi phạm đã được gửi thành công.',
+            'report_id' => $result['report']->id,
+            'auto_hidden' => $result['auto_hidden'],
         ], 201);
     }
 
-    /**
-     * Admin: View moderation queue sorted by report count
-     */
+    #[OA\Get(
+        path: '/moderation/reports',
+        summary: 'Hàng đợi báo cáo vi phạm đang chờ (ADMIN, MODERATOR)',
+        security: [['bearerAuth' => []]],
+        tags: ['Moderation'],
+        responses: [
+            new OA\Response(response: 200, description: '{status, data}'),
+            new OA\Response(response: 403, description: 'Không đủ quyền'),
+        ]
+    )]
     public function queue(Request $request): JsonResponse
     {
-        $reports = ModerationReport::with(['reporter', 'reviewer'])
-            ->where('status', 'PENDING')
-            ->orderBy('created_at', 'desc')
+        $request->validate(['status' => ['nullable', Rule::enum(ModerationReportStatus::class)]]);
+        $status = $request->query('status', ModerationReportStatus::PENDING->value);
+
+        $reports = ModerationReport::query()
+            ->with('reporter:id,display_name')
+            ->where('status', $status)
+            ->latest()
+            ->limit(200)
+            ->get();
+
+        $this->attachTargetSummaries($reports);
+
+        $sorted = $reports
+            ->sortBy([['total_reports_for_target', 'desc'], ['created_at', 'desc']])
+            ->values();
+
+        return response()->json(['status' => 'success', 'data' => ModerationReportResource::collection($sorted)]);
+    }
+
+    #[OA\Post(
+        path: '/moderation/reports/{id}/resolve',
+        summary: 'Xử lý báo cáo: RESOLVE, DISMISS, DELETE_TARGET, BAN_USER (chỉ ADMIN)',
+        security: [['bearerAuth' => []]],
+        tags: ['Moderation'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Đã xử lý'),
+            new OA\Response(response: 403, description: 'Không đủ quyền'),
+            new OA\Response(response: 409, description: 'Báo cáo đã được xử lý'),
+        ]
+    )]
+    public function resolve(ResolveModerationReportRequest $request, ModerationReport $moderationReport): JsonResponse
+    {
+        $report = $this->moderation->resolveReport(
+            $moderationReport,
+            $request->user(),
+            ModerationAction::from($request->validated('action')),
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Đã xử lý báo cáo thành công.',
+            'data' => new ModerationReportResource($report),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/moderation/posts',
+        summary: 'Danh sách bài viết theo trạng thái để kiểm duyệt (mặc định PENDING)',
+        security: [['bearerAuth' => []]],
+        tags: ['Moderation'],
+        parameters: [new OA\Parameter(name: 'status', in: 'query', schema: new OA\Schema(type: 'string', enum: ['PENDING', 'PUBLISHED', 'HIDDEN', 'DELETED']))],
+        responses: [new OA\Response(response: 200, description: '{status, data, total}')]
+    )]
+    public function posts(Request $request): JsonResponse
+    {
+        $request->validate([
+            'status' => ['nullable', Rule::enum(PostStatus::class)],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $status = $request->query('status', PostStatus::PENDING->value);
+
+        $query = CommunityPost::query()->where('status', $status);
+        $total = (clone $query)->count();
+
+        $posts = $query
+            ->with(['author:id,display_name,avatar_url', 'topic:id,title'])
+            ->orderByDesc('created_at')
+            ->forPage((int) $request->query('page', 1), (int) $request->query('per_page', 50))
             ->get();
 
         return response()->json([
             'status' => 'success',
-            'data' => $reports,
+            'data' => CommunityPostResource::collection($posts),
+            'total' => $total,
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/moderation/posts/{id}/approve',
+        summary: 'Duyệt bài viết (PENDING/HIDDEN → PUBLISHED)',
+        security: [['bearerAuth' => []]],
+        tags: ['Moderation'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Đã duyệt'),
+            new OA\Response(response: 409, description: 'Trạng thái hiện tại không cho phép duyệt'),
+        ]
+    )]
+    public function approve(Request $request, CommunityPost $post): JsonResponse
+    {
+        $post = $this->moderation->approvePost($post, $request->user());
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Đã phê duyệt và xuất bản món ăn lên Cộng đồng!',
+            'data' => new CommunityPostResource($post),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/moderation/posts/{id}/reject',
+        summary: 'Từ chối bài viết đang chờ duyệt',
+        security: [['bearerAuth' => []]],
+        tags: ['Moderation'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Đã từ chối'),
+            new OA\Response(response: 409, description: 'Bài không ở trạng thái chờ duyệt'),
+        ]
+    )]
+    public function reject(RejectCommunityPostRequest $request, CommunityPost $post): JsonResponse
+    {
+        $post = $this->moderation->rejectPost($post, $request->user(), $request->validated('reason'));
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Đã từ chối bài viết.',
+            'data' => new CommunityPostResource($post),
         ]);
     }
 
     /**
-     * Admin: Resolve or dismiss report, or ban user
+     * Gắn tiêu đề xem trước của nội dung bị báo cáo và tổng số báo cáo cho mỗi nội dung.
+     *
+     * @param  Collection<int, ModerationReport>  $reports
      */
-    public function resolve(Request $request, int $reportId): JsonResponse
+    private function attachTargetSummaries($reports): void
     {
-        $validated = $request->validate([
-            'admin_id' => 'required|integer|exists:users,id',
-            'action' => 'required|string|in:RESOLVE,DISMISS,DELETE_TARGET,BAN_USER',
-        ]);
+        $postIds = $reports->where('target_type', ReportTargetType::POST)->pluck('target_id')->unique();
+        $commentIds = $reports->where('target_type', ReportTargetType::COMMENT)->pluck('target_id')->unique();
 
-        $report = ModerationReport::findOrFail($reportId);
-        $action = $validated['action'];
+        $postTitles = CommunityPost::whereIn('id', $postIds)->pluck('title', 'id');
+        $commentContents = CommunityComment::whereIn('id', $commentIds)->pluck('content', 'id');
 
-        if ($action === 'DELETE_TARGET') {
-            if ($report->target_type === 'POST') {
-                CommunityPost::where('id', $report->target_id)->update(['status' => 'DELETED']);
-            } elseif ($report->target_type === 'COMMENT') {
-                CommunityComment::where('id', $report->target_id)->update(['status' => 'DELETED']);
-            }
-            $report->update(['status' => 'RESOLVED', 'reviewed_by' => $validated['admin_id']]);
-        } elseif ($action === 'BAN_USER') {
-            $authorId = null;
-            if ($report->target_type === 'POST') {
-                $post = CommunityPost::find($report->target_id);
-                $authorId = $post?->author_id;
-                $post?->update(['status' => 'DELETED']);
-            } elseif ($report->target_type === 'COMMENT') {
-                $cmt = CommunityComment::find($report->target_id);
-                $authorId = $cmt?->user_id;
-                $cmt?->update(['status' => 'DELETED']);
-            }
+        $counts = ModerationReport::query()
+            ->selectRaw('target_type, target_id, COUNT(*) as total')
+            ->where(function ($q) use ($postIds, $commentIds) {
+                $q->where(fn ($q) => $q->where('target_type', ReportTargetType::POST->value)->whereIn('target_id', $postIds))
+                    ->orWhere(fn ($q) => $q->where('target_type', ReportTargetType::COMMENT->value)->whereIn('target_id', $commentIds));
+            })
+            ->groupBy('target_type', 'target_id')
+            ->get()
+            ->mapWithKeys(fn ($row) => [$row->getRawOriginal('target_type').':'.$row->target_id => (int) $row->total]);
 
-            if ($authorId) {
-                User::where('id', $authorId)->update(['status' => 'BANNED']);
-            }
-            $report->update(['status' => 'RESOLVED', 'reviewed_by' => $validated['admin_id']]);
-        } elseif ($action === 'RESOLVE') {
-            $report->update(['status' => 'RESOLVED', 'reviewed_by' => $validated['admin_id']]);
-        } else {
-            $report->update(['status' => 'DISMISSED', 'reviewed_by' => $validated['admin_id']]);
+        foreach ($reports as $report) {
+            $isPost = $report->target_type === ReportTargetType::POST;
+            $preview = $isPost ? $postTitles->get($report->target_id) : $commentContents->get($report->target_id);
+
+            $report->setAttribute('target_title_preview', $preview ? Str::limit($preview, 120) : null);
+            $report->setAttribute('total_reports_for_target', $counts->get($report->target_type->value.':'.$report->target_id, 1));
         }
-
-        return response()->json([
-            'status' => 'success',
-            'data' => $report,
-        ]);
     }
 }
-

@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('community_comments')) {
+        if (! Schema::hasTable('community_comments')) {
             Schema::create('community_comments', function (Blueprint $table) {
                 $table->increments('id');
                 $table->unsignedInteger('post_id');
@@ -31,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('community_comments');
     }
 };
-

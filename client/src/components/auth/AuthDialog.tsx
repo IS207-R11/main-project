@@ -22,7 +22,6 @@ import {
   faEnvelope,
   faArrowRightToBracket,
   faUserPlus,
-  faMapMarkerAlt,
   faCircleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 import { validatePassword, getPasswordErrors, validateUsername, validateEmail } from '@/lib/validation';
@@ -40,7 +39,6 @@ export const AuthDialog: React.FC = () => {
   // Register form state
   const [regUsername, setRegUsername] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regAddress, setRegAddress] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regPasswordErrors, setRegPasswordErrors] = useState<string[]>([]);
@@ -52,16 +50,6 @@ export const AuthDialog: React.FC = () => {
     const trimmedLogin = loginUsername.trim();
     if (!trimmedLogin || !loginPassword.trim()) {
       toast.error('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu');
-      return;
-    }
-
-    if (/\s/.test(loginUsername)) {
-      toast.error('Tên đăng nhập không được chứa khoảng trắng.');
-      return;
-    }
-
-    if (Array.from(loginUsername).some((ch) => ch.charCodeAt(0) > 127)) {
-      toast.error('Tên đăng nhập không được chứa ký tự có dấu hoặc unicode.');
       return;
     }
 
@@ -113,13 +101,11 @@ export const AuthDialog: React.FC = () => {
         username: regUsername.trim(),
         email: regEmail.trim(),
         password: regPassword,
-        address: regAddress.trim() || undefined,
       });
       toast.success('Đăng ký tài khoản thành công!');
       // Reset form
       setRegUsername('');
       setRegEmail('');
-      setRegAddress('');
       setRegPassword('');
       setRegConfirmPassword('');
       setRegPasswordErrors([]);
@@ -273,20 +259,6 @@ export const AuthDialog: React.FC = () => {
                   onChange={(e) => setRegEmail(e.target.value)}
                   disabled={regLoading}
                   required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faMapMarkerAlt} className="text-muted-foreground text-[11px]" />
-                  <span>Địa chỉ (tùy chọn)</span>
-                </label>
-                <Input
-                  type="text"
-                  placeholder="123 Nguyễn Huệ, Quận 1, TP. HCM"
-                  value={regAddress}
-                  onChange={(e) => setRegAddress(e.target.value)}
-                  disabled={regLoading}
                 />
               </div>
 

@@ -18,12 +18,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { meApi, nutritionIngredientsApi } from '@/api';
 
-interface AllergyProfileTabProps {
-  userId: number;
-}
-
-export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) => {
+/** Hồ sơ dị ứng & món đã tương tác của người đang đăng nhập (danh tính lấy từ token). */
+export const AllergyProfileTab: React.FC = () => {
   const [profileData, setProfileData] = useState<any>(null);
   const [allIngredients, setAllIngredients] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,74 +30,43 @@ export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [profileRes, ingRes] = await Promise.all([
-        fetch(`/api/user/profile?user_id=${userId}`),
-        fetch('/api/nutrition/ingredients'),
-      ]);
-      const pData = await profileRes.json();
-      const iData = await ingRes.json();
-
-      if (pData.status === 'success') {
-        setProfileData(pData.data);
-      }
-      if (iData.status === 'success') {
-        setAllIngredients(iData.data || []);
-      }
-    } catch {
-      toast.error('Lỗi khi tải dữ liệu hồ sơ.');
+      const [pData, iData] = await Promise.all([meApi.profile(), nutritionIngredientsApi.list()]);
+      setProfileData(pData.data);
+      setAllIngredients(iData.data || []);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi tải dữ liệu hồ sơ.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (userId) loadData();
-  }, [userId]);
+    loadData();
+  }, []);
 
   const handleToggleAllergy = async (ingredientId: number, ingName: string) => {
+    const isAllergic = (profileData?.allergies || []).some((a: any) => a.id === ingredientId);
     try {
-      const res = await fetch('/api/user/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          action: 'TOGGLE_ALLERGY_INGREDIENT',
-          ingredient_id: ingredientId,
-        }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        if (data.action === 'ADDED') {
-          toast.warning(`Đã thêm "${ingName}" vào danh mục dị ứng. Mọi món ăn chứa thành phần này sẽ bị loại trừ.`);
-        } else {
-          toast.info(`Đã gỡ "${ingName}" khỏi danh mục dị ứng.`);
-        }
-        loadData();
+      if (isAllergic) {
+        await meApi.removeAllergy(ingredientId);
+        toast.info(`Đã gỡ "${ingName}" khỏi danh mục dị ứng.`);
+      } else {
+        await meApi.addAllergy(ingredientId);
+        toast.warning(`Đã thêm "${ingName}" vào danh mục dị ứng. Mọi món ăn chứa thành phần này sẽ bị loại trừ.`);
       }
-    } catch {
-      toast.error('Lỗi kết nối.');
+      loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối.');
     }
   };
 
   const handleRemoveDishInteraction = async (dishId: number, type: 'FAVOURITE' | 'DISLIKE' | 'ALLERGY') => {
     try {
-      const res = await fetch('/api/user/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          action: 'REMOVE_INTERACTION',
-          dish_id: dishId,
-          interaction_type: type,
-        }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success('Đã cập nhật trạng thái món ăn.');
-        loadData();
-      }
-    } catch {
-      toast.error('Lỗi kết nối.');
+      await meApi.removeInteraction(dishId, type);
+      toast.success('Đã cập nhật trạng thái món ăn.');
+      loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối.');
     }
   };
 

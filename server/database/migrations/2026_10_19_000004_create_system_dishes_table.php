@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('system_dishes')) {
+        if (! Schema::hasTable('system_dishes')) {
             Schema::create('system_dishes', function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('title', 255);
@@ -28,4 +28,3 @@ return new class extends Migration
         Schema::dropIfExists('system_dishes');
     }
 };
-

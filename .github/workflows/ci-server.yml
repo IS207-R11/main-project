@@ -48,6 +48,12 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+          # Test luôn chạy trên SQLite in-memory (ép trong phpunit.xml); kiểm tra thêm migrate + seed trên file SQLite
+          sed -i -e 's/^DB_CONNECTION=.*/DB_CONNECTION=sqlite/' -e "s#^DB_DATABASE=.*#DB_DATABASE=$PWD/database/ci.sqlite#" .env
+          touch database/ci.sqlite
+
+      - name: Migrate & seed (SQLite)
+        run: php artisan migrate --seed --force
 
       - name: Lint (Pint)
         run: ./vendor/bin/pint --test

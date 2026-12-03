@@ -19,7 +19,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Danh sách domain FE được phép gọi API, phân tách bằng dấu phẩy.
+    // Production: đặt CORS_ALLOWED_ORIGINS=https://<domain-frontend>. Mặc định '*' cho môi trường dev.
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*'))))),
 
     'allowed_origins_patterns' => [],
 

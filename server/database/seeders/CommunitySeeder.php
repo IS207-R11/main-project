@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class CommunitySeeder extends Seeder
 {
@@ -66,7 +65,7 @@ class CommunitySeeder extends Seeder
 
         foreach ($authors as $author) {
             $existing = DB::table('users')->where('email', $author['email'])->first();
-            if (!$existing) {
+            if (! $existing) {
                 DB::table('users')->insert($author);
             }
         }
@@ -126,7 +125,7 @@ class CommunitySeeder extends Seeder
 
         foreach ($topicsData as $td) {
             $exTopic = DB::table('community_topics')->where('slug', $td['slug'])->first();
-            if (!$exTopic) {
+            if (! $exTopic) {
                 DB::table('community_topics')->insert([
                     'title' => $td['title'],
                     'slug' => $td['slug'],
@@ -1383,7 +1382,7 @@ class CommunitySeeder extends Seeder
 
         foreach ($posts as $p) {
             $exPost = DB::table('community_posts')->where('title', $p['title'])->first();
-            if (!$exPost) {
+            if (! $exPost) {
                 $insertedId = DB::table('community_posts')->insertGetId([
                     'topic_id' => $p['topic_id'],
                     'author_id' => $p['author_id'],
@@ -1428,4 +1427,3 @@ class CommunitySeeder extends Seeder
         }
     }
 }
-

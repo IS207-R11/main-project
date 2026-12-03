@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('system_dish_ingredients')) {
+        if (! Schema::hasTable('system_dish_ingredients')) {
             Schema::create('system_dish_ingredients', function (Blueprint $table) {
                 $table->unsignedInteger('dish_id');
                 $table->unsignedInteger('ingredient_id');
@@ -27,4 +27,3 @@ return new class extends Migration
         Schema::dropIfExists('system_dish_ingredients');
     }
 };
-

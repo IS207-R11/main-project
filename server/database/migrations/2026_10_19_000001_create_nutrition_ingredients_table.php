@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('nutrition_ingredients')) {
+        if (! Schema::hasTable('nutrition_ingredients')) {
             Schema::create('nutrition_ingredients', function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('name', 255);
@@ -24,4 +24,3 @@ return new class extends Migration
         Schema::dropIfExists('nutrition_ingredients');
     }
 };
-

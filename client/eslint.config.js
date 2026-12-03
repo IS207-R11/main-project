@@ -23,6 +23,18 @@ export default defineConfig([
         "warn",
         { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" },
       ],
+      // FE không được truy cập CSDL trực tiếp: mọi dữ liệu đi qua Laravel API (apiClient).
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["mysql2", "mysql2/*", "mysql", "pg", "pg/*"],
+              message: "Không truy cập CSDL từ FE — hãy gọi Laravel API qua '@/api'.",
+            },
+          ],
+        },
+      ],
     },
   },
 ]);

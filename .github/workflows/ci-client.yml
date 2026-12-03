@@ -33,29 +33,45 @@ jobs:
         continue-on-error: true
         run: npm ci
 
+      # FE không được truy cập CSDL trực tiếp: mọi dữ liệu phải đi qua API Laravel
+      - name: Guard - no Next.js API routes / DB driver
+        id: guard
+        continue-on-error: true
+        run: |
+          if [ -d src/app/api ]; then echo "::error::client/src/app/api không được tồn tại (API thuộc về Laravel)"; exit 1; fi
+          if grep -rEn "from ['\"](mysql2|mysql|pg)(/[^'\"]*)?['\"]" src; then echo "::error::FE không được import driver CSDL"; exit 1; fi
+          if grep -q '"mysql2"' package.json; then echo "::error::Không được khai báo mysql2 trong client/package.json"; exit 1; fi
+
       - name: Run lint
         id: lint
         continue-on-error: true
         run: npm run lint
+
+      - name: Run unit tests
+        id: test
+        continue-on-error: true
+        run: npm test
 
       - name: Run build
         id: build
         continue-on-error: true
         run: npm run build
 
-      # Tổng hợp kết quả 3 step ở trên, fail job nếu có bất kỳ step nào fail
+      # Tổng hợp kết quả các step ở trên, fail job nếu có bất kỳ step nào fail
       - name: Check results
         if: always()
         run: |
           echo "install: ${{ steps.install.outcome }}"
+          echo "guard:   ${{ steps.guard.outcome }}"
           echo "lint:    ${{ steps.lint.outcome }}"
+          echo "test:    ${{ steps.test.outcome }}"
           echo "build:   ${{ steps.build.outcome }}"
 
-          if [ "${{ steps.install.outcome }}" != "success" ] || \
-             [ "${{ steps.lint.outcome }}" != "success" ] || \
-             [ "${{ steps.build.outcome }}" != "success" ]; then
-            echo "❌ Có ít nhất 1 step fail, đánh dấu job fail."
-            exit 1
-          fi
+          for outcome in "${{ steps.install.outcome }}" "${{ steps.guard.outcome }}" "${{ steps.lint.outcome }}" "${{ steps.test.outcome }}" "${{ steps.build.outcome }}"; do
+            if [ "$outcome" != "success" ]; then
+              echo "❌ Có ít nhất 1 step fail, đánh dấu job fail."
+              exit 1
+            fi
+          done
 
-          echo "✅ Cả 3 step đều pass."
+          echo "✅ Tất cả các step đều pass."

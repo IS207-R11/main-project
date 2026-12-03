@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use App\Enums\PostStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Công thức do người dùng đăng lên cộng đồng. Trạng thái xem {@see PostStatus}.
+ *
+ * @property PostStatus $status
+ */
 class CommunityPost extends Model
 {
     use HasFactory;
@@ -23,6 +29,9 @@ class CommunityPost extends Model
         'ingredients_json',
         'steps_json',
         'status',
+        'reviewed_by',
+        'reviewed_at',
+        'reject_reason',
     ];
 
     protected function casts(): array
@@ -31,6 +40,8 @@ class CommunityPost extends Model
             'servings' => 'integer',
             'ingredients_json' => 'array',
             'steps_json' => 'array',
+            'status' => PostStatus::class,
+            'reviewed_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -46,10 +57,9 @@ class CommunityPost extends Model
         return $this->belongsTo(User::class, 'author_id', 'id');
     }
 
-    public function comments(): HasMany
+    public function reviewer(): BelongsTo
     {
-        return $this->hasMany(CommunityComment::class, 'post_id', 'id')
-            ->whereNull('parent_comment_id');
+        return $this->belongsTo(User::class, 'reviewed_by', 'id');
     }
 
     public function allComments(): HasMany
@@ -63,4 +73,3 @@ class CommunityPost extends Model
             ->where('target_type', 'POST');
     }
 }
-

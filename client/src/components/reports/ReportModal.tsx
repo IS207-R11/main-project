@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { reportsApi } from '@/api';
-import { ReportType } from '@/api/types';
+import { feedbackApi } from '@/api';
+import type { FeedbackType } from '@/api/types';
 import {
   Dialog,
   DialogContent,
@@ -30,7 +30,7 @@ interface ReportModalProps {
 
 export const ReportModal: React.FC<ReportModalProps> = ({ open, onOpenChange }) => {
   const { isAuthenticated, openAuthModal } = useAuth();
-  const [type, setType] = useState<ReportType>('COMMENT');
+  const [type, setType] = useState<FeedbackType>('COMMENT');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,14 +46,14 @@ export const ReportModal: React.FC<ReportModalProps> = ({ open, onOpenChange }) 
       return;
     }
 
-    if (!content.trim()) {
-      setMsg({ text: 'Vui lòng nhập nội dung góp ý hoặc mô tả lỗi', type: 'error' });
+    if (content.trim().length < 10) {
+      setMsg({ text: 'Nội dung góp ý/mô tả lỗi cần ít nhất 10 ký tự', type: 'error' });
       return;
     }
 
     try {
       setLoading(true);
-      await reportsApi.create({
+      await feedbackApi.create({
         type,
         title: title.trim() || undefined,
         content: content.trim(),

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InteractionType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,7 @@ class UserDishInteraction extends Model
     protected $table = 'user_dish_interactions';
 
     public $timestamps = false;
+
     public $incrementing = false;
 
     protected $fillable = [
@@ -25,6 +27,7 @@ class UserDishInteraction extends Model
     protected function casts(): array
     {
         return [
+            'interaction_type' => InteractionType::class,
             'created_at' => 'datetime',
         ];
     }
@@ -39,4 +42,3 @@ class UserDishInteraction extends Model
         return $this->belongsTo(SystemDish::class, 'dish_id', 'id');
     }
 }
-

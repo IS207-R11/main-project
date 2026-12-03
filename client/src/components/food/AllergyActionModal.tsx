@@ -15,9 +15,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTriangleExclamation, faShieldHeart, faBan } from '@fortawesome/free-solid-svg-icons';
+import { systemDishesApi } from '@/api';
 
 interface IngredientItem {
-  ingredient_id: number;
+  /** null với nguyên liệu suy luận từ văn bản công thức (không thể lưu làm dị ứng). */
+  ingredient_id?: number | null;
   name: string;
 }
 
@@ -30,7 +32,6 @@ interface AllergyActionModalProps {
     image_url?: string | null;
     ingredients?: IngredientItem[];
   } | null;
-  userId: number;
   onConfirmSuccess: () => void;
 }
 
@@ -38,13 +39,16 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
   isOpen,
   onClose,
   dish,
-  userId,
   onConfirmSuccess,
 }) => {
   const [selectedIngredientIds, setSelectedIngredientIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!dish) return null;
+
+  const selectableIngredients = (dish.ingredients ?? []).filter(
+    (ing): ing is IngredientItem & { ingredient_id: number } => typeof ing.ingredient_id === 'number'
+  );
 
   const toggleIngredient = (id: number) => {
     setSelectedIngredientIds((prev) =>
@@ -55,33 +59,19 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
   const handleConfirm = async () => {
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/system-dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          dish_id: dish.id,
-          interaction_type: 'ALLERGY',
-          allergy_ingredient_ids: selectedIngredientIds,
-        }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        if (selectedIngredientIds.length > 0) {
-          toast.warning(
-            `Đã chặn món "${dish.title}" và lưu ${selectedIngredientIds.length} nguyên liệu vào Hồ sơ dị ứng!`,
-            { icon: () => '🛡️' }
-          );
-        } else {
-          toast.info(`Đã đưa món "${dish.title}" vào danh sách món dị ứng cá nhân.`);
-        }
-        onConfirmSuccess();
-        onClose();
+      await systemDishesApi.toggleInteraction(dish.id, 'ALLERGY', selectedIngredientIds);
+      if (selectedIngredientIds.length > 0) {
+        toast.warning(
+          `Đã chặn món "${dish.title}" và lưu ${selectedIngredientIds.length} nguyên liệu vào Hồ sơ dị ứng!`,
+          { icon: () => '🛡️' }
+        );
       } else {
-        toast.error(data.message || 'Lỗi khi lưu dị ứng.');
+        toast.info(`Đã đưa món "${dish.title}" vào danh sách món dị ứng cá nhân.`);
       }
-    } catch {
-      toast.error('Không thể kết nối đến máy chủ.');
+      onConfirmSuccess();
+      onClose();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi lưu dị ứng.');
     } finally {
       setIsSubmitting(false);
     }
@@ -112,9 +102,9 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
               Hệ thống sẽ cập nhật vào <strong>Hồ sơ dị ứng</strong> và tự động loại trừ mọi món khác chứa nguyên liệu này.
             </p>
 
-            {dish.ingredients && dish.ingredients.length > 0 ? (
+            {selectableIngredients.length > 0 ? (
               <div className="grid grid-cols-2 gap-2 pt-1 max-h-40 overflow-y-auto pr-1">
-                {dish.ingredients.map((ing) => (
+                {selectableIngredients.map((ing) => (
                   <div
                     key={ing.ingredient_id}
                     onClick={() => toggleIngredient(ing.ingredient_id)}

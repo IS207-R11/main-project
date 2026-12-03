@@ -25,6 +25,7 @@ import { MonNgonCard, type MonNgonDish } from '@/components/food/MonNgonCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { systemDishesApi } from '@/api';
 
 const QUICK_TAGS = [
   '20/10',
@@ -54,8 +55,8 @@ const TIPS_ITEMS = [
 
 export const MonNgonHome: React.FC = () => {
   const router = useRouter();
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  // Danh sách phụ thuộc trạng thái đăng nhập (server lọc món dị ứng theo token).
+  const { isAuthenticated } = useAuth();
 
   const [dishes, setDishes] = useState<MonNgonDish[]>([]);
   const [totalDishes, setTotalDishes] = useState<number>(2540);
@@ -67,18 +68,14 @@ export const MonNgonHome: React.FC = () => {
   const fetchDishes = async (cat = activeCategory, keyword = searchKeyword) => {
     setLoading(true);
     try {
-      let url = `/api/system-dishes?user_id=${userId}&limit=12&offset=0`;
-      if (cat) url += `&category=${cat}`;
-      if (keyword.trim()) url += `&search=${encodeURIComponent(keyword.trim())}`;
-
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDishes(data.data || []);
-        if (data.total !== undefined) {
-          setTotalDishes(data.total);
-        }
-      }
+      const data = await systemDishesApi.list({
+        limit: 12,
+        offset: 0,
+        category: cat || undefined,
+        search: keyword.trim() || undefined,
+      });
+      setDishes(data.data || []);
+      setTotalDishes(data.total);
     } catch (err) {
       console.error(err);
     } finally {
@@ -90,18 +87,14 @@ export const MonNgonHome: React.FC = () => {
     if (loadingMore || dishes.length >= totalDishes) return;
     setLoadingMore(true);
     try {
-      let url = `/api/system-dishes?user_id=${userId}&limit=12&offset=${dishes.length}`;
-      if (activeCategory) url += `&category=${activeCategory}`;
-      if (searchKeyword.trim()) url += `&search=${encodeURIComponent(searchKeyword.trim())}`;
-
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === 'success' && Array.isArray(data.data)) {
-        setDishes((prev) => [...prev, ...data.data]);
-        if (data.total !== undefined) {
-          setTotalDishes(data.total);
-        }
-      }
+      const data = await systemDishesApi.list({
+        limit: 12,
+        offset: dishes.length,
+        category: activeCategory || undefined,
+        search: searchKeyword.trim() || undefined,
+      });
+      setDishes((prev) => [...prev, ...data.data]);
+      setTotalDishes(data.total);
     } catch (err) {
       console.error(err);
     } finally {
@@ -111,7 +104,8 @@ export const MonNgonHome: React.FC = () => {
 
   useEffect(() => {
     fetchDishes();
-  }, [activeCategory]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory, isAuthenticated]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -240,7 +234,6 @@ export const MonNgonHome: React.FC = () => {
               <MonNgonCard
                 key={dish.id}
                 dish={dish}
-                userId={userId}
                 onDismiss={handleDismissDish}
               />
             ))}
@@ -286,8 +279,7 @@ export const MonNgonHome: React.FC = () => {
                 <MonNgonCard
                   key={dish.id}
                   dish={dish}
-                  userId={userId}
-                    onDismiss={handleDismissDish}
+                      onDismiss={handleDismissDish}
                 />
               ))}
             </div>
