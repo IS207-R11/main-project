@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
+import { invalidateDishCache } from '@/lib/dishCache';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 export async function GET(request: NextRequest) {
@@ -104,9 +105,11 @@ export async function POST(request: NextRequest) {
       );
       if (existing.length > 0) {
         await pool.query('DELETE FROM user_allergy_ingredients WHERE user_id = ? AND ingredient_id = ?', [user_id, ingredient_id]);
+        invalidateDishCache(user_id);
         return NextResponse.json({ status: 'success', action: 'REMOVED' });
       } else {
         await pool.query('INSERT INTO user_allergy_ingredients (user_id, ingredient_id) VALUES (?, ?)', [user_id, ingredient_id]);
+        invalidateDishCache(user_id);
         return NextResponse.json({ status: 'success', action: 'ADDED' });
       }
     }
@@ -119,6 +122,7 @@ export async function POST(request: NextRequest) {
       if (interaction_type === 'FAVOURITE') {
         await pool.query('UPDATE system_dishes SET favourite_count = GREATEST(0, favourite_count - 1) WHERE id = ?', [dish_id]);
       }
+      invalidateDishCache(user_id);
       return NextResponse.json({ status: 'success', message: 'Đã hủy trạng thái tương tác.' });
     }
 

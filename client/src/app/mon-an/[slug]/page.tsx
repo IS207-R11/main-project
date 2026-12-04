@@ -82,12 +82,13 @@ function parsePreparationText(text: string) {
 }
 import { AllergyActionModal } from '@/components/food/AllergyActionModal';
 import { useAuth } from '@/context/AuthContext';
+import { formatDurationMinutes, parseServingsCount } from '@/lib/dishNutrition';
 
 export default function DishDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.user_id || user?.id;
 
   const [dish, setDish] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -101,7 +102,8 @@ export default function DishDetailPage() {
   const fetchDish = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/system-dishes/${slug}?user_id=${userId}`);
+      const userQuery = userId ? `?user_id=${userId}` : '';
+      const res = await fetch(`/api/system-dishes/${slug}${userQuery}`);
       const data = await res.json();
       if (data.status === 'success') {
         setDish(data.data);
@@ -117,14 +119,18 @@ export default function DishDetailPage() {
   };
 
   useEffect(() => {
-    if (slug) fetchDish();
-  }, [slug]);
+    if (slug && !authLoading) fetchDish();
+  }, [slug, userId, authLoading]);
 
   const toggleCheck = (idx: number) => {
     setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
   const handleFavourite = async () => {
+    if (!userId) {
+      toast.info('Vui lòng đăng nhập để lưu công thức.');
+      return;
+    }
     const nextState = !isFavourited;
     setIsFavourited(nextState);
     setFavCount((c) => (nextState ? c + 1 : Math.max(0, c - 1)));
@@ -154,6 +160,10 @@ export default function DishDetailPage() {
   };
 
   const handleDislike = async () => {
+    if (!userId) {
+      toast.info('Vui lòng đăng nhập để ẩn món ăn.');
+      return;
+    }
     try {
       const res = await fetch('/api/system-dishes/interact', {
         method: 'POST',
@@ -211,25 +221,34 @@ export default function DishDetailPage() {
   }
 
   const parsed = dish.parsed_instructions || {};
-  const servings = parseInt(String(parsed.servings || '4').replace(/\D/g, ''), 10) || 4;
-  const cookTime = parsed.cook_time || parsed.prep_time || '25 phút';
-  const difficulty = parsed.difficulty || 'Dễ';
-  const totalCalo = Math.round(parseFloat(dish.total_calo) || 420);
-  const caloPerServing = Math.round(totalCalo / servings);
+  const servingsCount = parseServingsCount(parsed.servings);
+  const servingsLabel = servingsCount ? `${servingsCount} người` : 'Chưa cập nhật';
+  const timeBreakdown = dish.time_breakdown || {};
+  const cookMinutes =
+    dish.cook_time_minutes && Number(dish.cook_time_minutes) > 0
+      ? Number(dish.cook_time_minutes)
+      : timeBreakdown.cook_time_minutes || null;
+  const cookTime = formatDurationMinutes(cookMinutes) || 'Chưa cập nhật';
+  const waitTime = formatDurationMinutes(timeBreakdown.wait_time_minutes);
+  const totalTime = formatDurationMinutes(timeBreakdown.total_time_minutes);
+  const difficulty = parsed.difficulty || 'Chưa cập nhật';
+  const totalCalo = Math.round(parseFloat(dish.total_calo) || 0);
+  const caloPerServing = servingsCount ? Math.round(totalCalo / servingsCount) : null;
+  const macroBaseCalo = caloPerServing ?? totalCalo;
 
   // Macro estimates (based on standard Vietnamese dietary distribution: 25% Protein, 28% Fat, 47% Carbs)
-  const proteinGrams = Math.round((caloPerServing * 0.25) / 4);
-  const fatGrams = Math.round((caloPerServing * 0.28) / 9);
-  const carbsGrams = Math.round((caloPerServing * 0.47) / 4);
-  const fiberGrams = Math.round(carbsGrams * 0.12) || 4;
+  const proteinGrams = Math.round((macroBaseCalo * 0.25) / 4);
+  const fatGrams = Math.round((macroBaseCalo * 0.28) / 9);
+  const carbsGrams = Math.round((macroBaseCalo * 0.47) / 4);
+  const fiberGrams = Math.round(carbsGrams * 0.12) || 0;
 
   // Meal energy % based on standard 650 Kcal adult lunch/dinner
-  const mealEnergyPercent = Math.min(100, Math.round((caloPerServing / 650) * 100));
+  const mealEnergyPercent = Math.min(100, Math.round((macroBaseCalo / 650) * 100));
 
   // Exercise burning estimates
-  const walkMinutes = Math.round(caloPerServing / 4.5);
-  const runMinutes = Math.round(caloPerServing / 9.5);
-  const bikeMinutes = Math.round(caloPerServing / 7.2);
+  const walkMinutes = Math.round(macroBaseCalo / 4.5);
+  const runMinutes = Math.round(macroBaseCalo / 9.5);
+  const bikeMinutes = Math.round(macroBaseCalo / 7.2);
 
   // Unify Ingredients
   const ingredientsList: { name: string; amount: string; detail?: string }[] = [];
@@ -357,13 +376,27 @@ export default function DishDetailPage() {
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1">
             <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
               <FontAwesomeIcon icon={faUsers} className="text-secondary text-xs" />
-              <span>Khẩu phần: <strong className="text-foreground">{servings} người</strong></span>
+              <span>Khẩu phần: <strong className="text-foreground">{servingsLabel}</strong></span>
             </div>
 
             <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
               <FontAwesomeIcon icon={faClock} className="text-amber-500 text-xs" />
-              <span>Thời gian: <strong className="text-foreground">{cookTime}</strong></span>
+              <span>Nấu: <strong className="text-foreground">{cookTime}</strong></span>
             </div>
+
+            {waitTime && (
+              <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
+                <FontAwesomeIcon icon={faClock} className="text-sky-500 text-xs" />
+                <span>Ướp / chờ: <strong className="text-foreground">{waitTime}</strong></span>
+              </div>
+            )}
+
+            {waitTime && totalTime && (
+              <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
+                <FontAwesomeIcon icon={faClock} className="text-primary text-xs" />
+                <span>Tổng: <strong className="text-foreground">{totalTime}</strong></span>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
               <span className="text-emerald-500 font-bold">●</span>
@@ -377,7 +410,10 @@ export default function DishDetailPage() {
 
             <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 px-3.5 py-1.5 rounded-2xl text-xs font-bold shadow-xs">
               <FontAwesomeIcon icon={faCalculator} className="text-amber-500 text-xs" />
-              <span>1 khẩu phần: <strong>{caloPerServing} Kcal</strong></span>
+              <span>
+                1 khẩu phần:{' '}
+                <strong>{caloPerServing !== null ? `${caloPerServing} Kcal` : 'Chưa cập nhật'}</strong>
+              </span>
             </div>
           </div>
         </div>
@@ -450,7 +486,13 @@ export default function DishDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setAllergyModalOpen(true)}
+                onClick={() => {
+                  if (!userId) {
+                    toast.info('Vui lòng đăng nhập để báo dị ứng.');
+                    return;
+                  }
+                  setAllergyModalOpen(true);
+                }}
                 className={`rounded-2xl text-xs font-semibold gap-1.5 ${
                   dish.is_allergic ? 'bg-amber-500/15 border-amber-500 text-amber-600' : 'border-border'
                 }`}
@@ -485,7 +527,7 @@ export default function DishDetailPage() {
                 Nguyên Liệu Chuẩn Bị
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Định lượng chuẩn cho khẩu phần <strong>{servings} người ăn</strong>
+                Định lượng chuẩn cho khẩu phần <strong>{servingsLabel}</strong>
               </p>
             </div>
             <span className="text-xs text-muted-foreground font-medium self-start sm:self-center">
@@ -569,6 +611,22 @@ export default function DishDetailPage() {
               );
             })}
           </div>
+
+          {Array.isArray(dish.side_notes) && dish.side_notes.length > 0 && (
+            <div className="pt-2 space-y-2">
+              {dish.side_notes.map((note: { label: string; content: string }, i: number) => (
+                <div
+                  key={i}
+                  className="flex flex-wrap items-baseline gap-2 p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs"
+                >
+                  <span className="font-extrabold uppercase tracking-wide text-primary shrink-0">
+                    {note.label}:
+                  </span>
+                  <span className="text-muted-foreground leading-relaxed">{note.content}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* ================= 5. SƠ CHẾ (PREPARATION) ================= */}
@@ -714,7 +772,7 @@ export default function DishDetailPage() {
                 Tổng: {totalCalo} Kcal
               </Badge>
               <Badge className="bg-amber-600 text-white font-black text-xs px-3.5 py-1.5 rounded-full shadow-xs">
-                1 phần: {caloPerServing} Kcal
+                1 phần: {caloPerServing !== null ? `${caloPerServing} Kcal` : 'Chưa cập nhật'}
               </Badge>
             </div>
           </div>
@@ -795,17 +853,31 @@ export default function DishDetailPage() {
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {dish.ingredients.map((ing: any, i: number) => {
-                      const w = parseFloat(ing.weight_in_grams) || 50;
-                      const r = parseFloat(ing.refuse_rate) || 5;
-                      const n = parseFloat(ing.calo_per_100g) || 100;
-                      const itemCalo = Math.round(w * (1.0 - r / 100.0) * (n / 100.0) * 10) / 10;
+                      const hasWeight =
+                        ing.weight_in_grams !== null &&
+                        ing.weight_in_grams !== undefined &&
+                        !ing.is_missing_weight &&
+                        Number.isFinite(Number(ing.weight_in_grams));
+                      const w = hasWeight ? Number(ing.weight_in_grams) : null;
+                      const r = Number.isFinite(Number(ing.refuse_rate)) ? Number(ing.refuse_rate) : 0;
+                      const n = Number.isFinite(Number(ing.calo_per_100g)) ? Number(ing.calo_per_100g) : 0;
+                      const itemCalo =
+                        w !== null ? Math.round(w * (1.0 - r / 100.0) * (n / 100.0) * 10) / 10 : null;
                       return (
                         <tr key={i} className="hover:bg-muted/20">
                           <td className="py-2.5 px-3 font-semibold text-foreground">{ing.name}</td>
-                          <td className="py-2.5 px-3 text-center text-muted-foreground">{w}g</td>
+                          <td className="py-2.5 px-3 text-center text-muted-foreground">
+                            {w !== null ? `${w}g` : <span className="italic text-muted-foreground/70">Thiếu dữ liệu</span>}
+                          </td>
                           <td className="py-2.5 px-3 text-center text-muted-foreground">{r}%</td>
                           <td className="py-2.5 px-3 text-center text-muted-foreground">{n} Kcal</td>
-                          <td className="py-2.5 px-3 text-right font-bold text-primary">{itemCalo} Kcal</td>
+                          <td className="py-2.5 px-3 text-right font-bold text-primary">
+                            {itemCalo !== null ? (
+                              `${itemCalo} Kcal`
+                            ) : (
+                              <span className="italic font-normal text-muted-foreground/70">Thiếu dữ liệu</span>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
@@ -825,7 +897,10 @@ export default function DishDetailPage() {
           <div className="pt-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
               <FontAwesomeIcon icon={faFire} className="text-amber-500" />
-              <span>Thời Gian Hoạt Động Tiêu Hao 1 Khẩu Phần ({caloPerServing} Kcal):</span>
+              <span>
+                Thời Gian Hoạt Động Tiêu Hao{' '}
+                {caloPerServing !== null ? `1 Khẩu Phần (${caloPerServing} Kcal)` : `Cả Món (${totalCalo} Kcal)`}:
+              </span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border">
@@ -866,8 +941,12 @@ export default function DishDetailPage() {
       <AllergyActionModal
         isOpen={allergyModalOpen}
         onClose={() => setAllergyModalOpen(false)}
-        dish={dish}
-        userId={userId}
+        dish={
+          dish
+            ? { ...dish, ingredients: dish.allergy_ingredients || dish.ingredients }
+            : null
+        }
+        userId={userId || 0}
         onConfirmSuccess={() => fetchDish()}
       />
     </div>

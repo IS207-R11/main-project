@@ -22,8 +22,8 @@ import { mapSystemDishToFoodItem } from '@/lib/foodAdapter';
 import type { FoodItem, DietaryFilter, PriceFilter, SessionFilter, MealSession } from '@/types/food';
 
 export const CulinaryTinder: React.FC = () => {
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.user_id || user?.id;
   const { recommendedSession } = useTimeTheme();
 
   // Settings State
@@ -40,12 +40,13 @@ export const CulinaryTinder: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   const fetchTinderFoods = useCallback(async () => {
+    if (authLoading) return [];
     try {
       setLoading(true);
       const params = new URLSearchParams({
-        user_id: String(userId),
         limit: String(maxDishes),
       });
+      if (userId) params.set('user_id', String(userId));
 
       if (diet !== 'all') params.set('dietary', diet);
       if (session !== 'all') {
@@ -69,7 +70,7 @@ export const CulinaryTinder: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, maxDishes, diet, session, price, recommendedSession]);
+  }, [authLoading, userId, maxDishes, diet, session, price, recommendedSession]);
 
   useEffect(() => {
     fetchTinderFoods();

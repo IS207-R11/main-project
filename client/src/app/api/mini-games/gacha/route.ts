@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
+import { buildAllergyExclusionSql, buildQuickFilterSql } from '@/lib/dishQueryHelpers';
 import type { RowDataPacket } from 'mysql2/promise';
 
 export async function POST(request: NextRequest) {
@@ -20,30 +21,15 @@ export async function POST(request: NextRequest) {
     const params: any[] = [];
 
     // Filter out allergic and disliked dishes
-    if (user_id) {
-      whereClauses.push(`
-        d.id NOT IN (
-          SELECT DISTINCT sdi.dish_id
-          FROM system_dish_ingredients sdi
-          JOIN user_allergy_ingredients uai ON sdi.ingredient_id = uai.ingredient_id
-          WHERE uai.user_id = ?
-        )
-      `);
-      params.push(user_id);
-
-      whereClauses.push(`
-        d.id NOT IN (
-          SELECT udi.dish_id
-          FROM user_dish_interactions udi
-          WHERE udi.user_id = ? AND udi.interaction_type IN ('DISLIKE', 'ALLERGY')
-        )
-      `);
-      params.push(user_id);
-    }
+    const allergyExclusion = buildAllergyExclusionSql(user_id);
+    whereClauses.push(...allergyExclusion.clauses);
+    params.push(...allergyExclusion.params);
 
     // Theme pack filters
     if (pack_type === 'breakfast') {
-      whereClauses.push("(d.instructions LIKE '%15 phút%' OR d.instructions LIKE '%10 phút%' OR d.title LIKE '%sáng%')");
+      const quickFilter = buildQuickFilterSql(15);
+      whereClauses.push(`(${quickFilter.clause} OR d.title LIKE '%sáng%')`);
+      params.push(...quickFilter.params);
     } else if (pack_type === 'clean_eat') {
       whereClauses.push('d.total_calo <= 400');
     } else if (pack_type === 'family') {
@@ -59,7 +45,9 @@ export async function POST(request: NextRequest) {
 
     // Session filter
     if (session === 'breakfast' || session === 'Sáng sớm') {
-      whereClauses.push("(d.instructions LIKE '%15 phút%' OR d.instructions LIKE '%10 phút%' OR d.title LIKE '%sáng%' OR d.instructions LIKE '%sáng%')");
+      const quickFilter = buildQuickFilterSql(15);
+      whereClauses.push(`(${quickFilter.clause} OR d.title LIKE '%sáng%' OR d.instructions LIKE '%sáng%')`);
+      params.push(...quickFilter.params);
     } else if (session === 'lunch' || session === 'Giữa trưa') {
       whereClauses.push("(d.title LIKE '%cơm%' OR d.instructions LIKE '%cơm%' OR d.title LIKE '%canh%' OR d.title LIKE '%kho%')");
     } else if (session === 'dinner' || session === 'Tối') {
@@ -87,7 +75,7 @@ export async function POST(request: NextRequest) {
     const cardCount = Math.max(1, Math.min(10, parseInt(dish_count || num || '3', 10)));
 
     let selectFields = `
-      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, 
+      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, d.cook_time_minutes,
       d.favourite_count, d.source_url
     `;
 
@@ -103,6 +91,25 @@ export async function POST(request: NextRequest) {
       `SELECT ${selectFields} FROM system_dishes d WHERE ${whereSql} ORDER BY ${orderBySql} LIMIT ?`,
       queryParams
     );
+
+    if (cards.length > 0) {
+      const cardIds = cards.map((c) => c.id);
+      const [ings] = await pool.query<RowDataPacket[]>(
+        `SELECT sdi.dish_id, sdi.quantity_display, sdi.weight_in_grams, ni.id as ingredient_id, ni.name
+         FROM system_dish_ingredients sdi
+         JOIN nutrition_ingredients ni ON sdi.ingredient_id = ni.id
+         WHERE sdi.dish_id IN (?)`,
+        [cardIds]
+      );
+      const ingsByDish = (ings as any[]).reduce((acc: Record<number, any[]>, ing: any) => {
+        if (!acc[ing.dish_id]) acc[ing.dish_id] = [];
+        acc[ing.dish_id].push(ing);
+        return acc;
+      }, {});
+      cards.forEach((d: any) => {
+        d.ingredients = ingsByDish[d.id] || [];
+      });
+    }
 
     cards.forEach((d: any) => {
       try {

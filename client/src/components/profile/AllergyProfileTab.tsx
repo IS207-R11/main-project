@@ -29,8 +29,10 @@ export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) 
   const [loading, setLoading] = useState(true);
   const [searchIngredient, setSearchIngredient] = useState('');
 
-  const loadData = async () => {
-    setLoading(true);
+  const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
+
+  const loadData = async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     try {
       const [profileRes, ingRes] = await Promise.all([
         fetch(`/api/user/profile?user_id=${userId}`),
@@ -48,15 +50,32 @@ export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) 
     } catch {
       toast.error('Lỗi khi tải dữ liệu hồ sơ.');
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (userId) loadData();
+    if (userId) loadData(true);
   }, [userId]);
 
   const handleToggleAllergy = async (ingredientId: number, ingName: string) => {
+    const key = `ing-${ingredientId}`;
+    if (pendingIds[key]) return;
+
+    const prevAllergies = profileData?.allergies || [];
+    const wasAllergic = prevAllergies.some((a: any) => a.id === ingredientId);
+    const ingObj = allIngredients.find((i: any) => i.id === ingredientId) || { id: ingredientId, name: ingName };
+
+    // Optimistic update: update state in-place without unmounting or resetting scroll
+    setPendingIds((prev) => ({ ...prev, [key]: true }));
+    setProfileData((prev: any) => {
+      if (!prev) return prev;
+      const nextAllergies = wasAllergic
+        ? (prev.allergies || []).filter((a: any) => a.id !== ingredientId)
+        : [...(prev.allergies || []), ingObj];
+      return { ...prev, allergies: nextAllergies };
+    });
+
     try {
       const res = await fetch('/api/user/profile', {
         method: 'POST',
@@ -74,14 +93,42 @@ export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) 
         } else {
           toast.info(`Đã gỡ "${ingName}" khỏi danh mục dị ứng.`);
         }
-        loadData();
+      } else {
+        // Rollback on API error
+        setProfileData((prev: any) => (prev ? { ...prev, allergies: prevAllergies } : prev));
+        toast.error(data.message || 'Không thể cập nhật danh mục dị ứng.');
       }
     } catch {
+      // Rollback on network error
+      setProfileData((prev: any) => (prev ? { ...prev, allergies: prevAllergies } : prev));
       toast.error('Lỗi kết nối.');
+    } finally {
+      setPendingIds((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
     }
   };
 
   const handleRemoveDishInteraction = async (dishId: number, type: 'FAVOURITE' | 'DISLIKE' | 'ALLERGY') => {
+    const key = `${type}-${dishId}`;
+    if (pendingIds[key]) return;
+
+    const fieldMap = {
+      FAVOURITE: 'favourites',
+      DISLIKE: 'dislikes',
+      ALLERGY: 'allergic_dishes',
+    } as const;
+    const field = fieldMap[type];
+    const prevList = profileData?.[field] || [];
+
+    // Optimistic removal in-place
+    setPendingIds((prev) => ({ ...prev, [key]: true }));
+    setProfileData((prev: any) =>
+      prev ? { ...prev, [field]: (prev[field] || []).filter((d: any) => d.id !== dishId) } : prev
+    );
+
     try {
       const res = await fetch('/api/user/profile', {
         method: 'POST',
@@ -96,10 +143,19 @@ export const AllergyProfileTab: React.FC<AllergyProfileTabProps> = ({ userId }) 
       const data = await res.json();
       if (data.status === 'success') {
         toast.success('Đã cập nhật trạng thái món ăn.');
-        loadData();
+      } else {
+        setProfileData((prev: any) => (prev ? { ...prev, [field]: prevList } : prev));
+        toast.error(data.message || 'Không thể cập nhật trạng thái món ăn.');
       }
     } catch {
+      setProfileData((prev: any) => (prev ? { ...prev, [field]: prevList } : prev));
       toast.error('Lỗi kết nối.');
+    } finally {
+      setPendingIds((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
     }
   };
 

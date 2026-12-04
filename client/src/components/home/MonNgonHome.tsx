@@ -54,8 +54,8 @@ const TIPS_ITEMS = [
 
 export const MonNgonHome: React.FC = () => {
   const router = useRouter();
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.user_id || user?.id;
 
   const [dishes, setDishes] = useState<MonNgonDish[]>([]);
   const [totalDishes, setTotalDishes] = useState<number>(2540);
@@ -65,9 +65,11 @@ export const MonNgonHome: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('');
 
   const fetchDishes = async (cat = activeCategory, keyword = searchKeyword) => {
+    if (authLoading) return;
     setLoading(true);
     try {
-      let url = `/api/system-dishes?user_id=${userId}&limit=12&offset=0`;
+      let url = `/api/system-dishes?limit=12&offset=0`;
+      if (userId) url += `&user_id=${userId}`;
       if (cat) url += `&category=${cat}`;
       if (keyword.trim()) url += `&search=${encodeURIComponent(keyword.trim())}`;
 
@@ -90,7 +92,8 @@ export const MonNgonHome: React.FC = () => {
     if (loadingMore || dishes.length >= totalDishes) return;
     setLoadingMore(true);
     try {
-      let url = `/api/system-dishes?user_id=${userId}&limit=12&offset=${dishes.length}`;
+      let url = `/api/system-dishes?limit=12&offset=${dishes.length}`;
+      if (userId) url += `&user_id=${userId}`;
       if (activeCategory) url += `&category=${activeCategory}`;
       if (searchKeyword.trim()) url += `&search=${encodeURIComponent(searchKeyword.trim())}`;
 
@@ -110,8 +113,10 @@ export const MonNgonHome: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchDishes();
-  }, [activeCategory]);
+    if (!authLoading) {
+      fetchDishes();
+    }
+  }, [activeCategory, userId, authLoading]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

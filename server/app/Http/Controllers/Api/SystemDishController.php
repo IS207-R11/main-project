@@ -52,19 +52,29 @@ class SystemDishController extends Controller
             }
         }
 
-        // 2. Search query filter
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('instructions', 'like', "%{$search}%");
+        // 2. Search query filter (word-boundary on title & linked ingredients)
+        if (!empty(trim((string) $search))) {
+            $trimmed = trim((string) $search);
+            $escaped = preg_quote(mb_strtolower($trimmed, 'UTF-8'), '/');
+            $pattern = '(^|[^\\p{L}\\p{N}])' . $escaped . '([^\\p{L}\\p{N}]|$)';
+            $hasDiacritics = preg_match('/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu', $trimmed) === 1;
+            $collate = $hasDiacritics ? 'utf8mb4_0900_as_ci' : 'utf8mb4_0900_ai_ci';
+
+            $query->where(function ($q) use ($pattern, $collate) {
+                $q->whereRaw("REGEXP_LIKE(LOWER(title) COLLATE {$collate}, ?, 'i')", [$pattern])
+                  ->orWhereHas('ingredients', function ($ingQ) use ($pattern, $collate) {
+                      $ingQ->whereRaw("REGEXP_LIKE(LOWER(nutrition_ingredients.name) COLLATE {$collate}, ?, 'i')", [$pattern]);
+                  });
             });
         }
 
         // 3. Category / Nutrition filter
-        if ($category === 'eat_clean') {
+        if ($category === 'eat_clean' || $category === 'giam_mo') {
             $query->where('total_calo', '<=', 400);
         } elseif ($category === 'quick') {
-            $query->where('instructions', 'like', '%15 phút%');
+            $query->whereNotNull('cook_time_minutes')
+                ->where('cook_time_minutes', '>', 0)
+                ->where('cook_time_minutes', '<=', 15);
         }
 
         $total = $query->count();
@@ -147,6 +157,14 @@ class SystemDishController extends Controller
 
         DB::beginTransaction();
         try {
+            $parsedInstructions = json_decode($validated['instructions'], true);
+            $cookTimeMinutes = 20;
+            if (is_array($parsedInstructions) && !empty($parsedInstructions['cook_time'])) {
+                if (preg_match('/(\d+)/', (string) $parsedInstructions['cook_time'], $m)) {
+                    $cookTimeMinutes = max(1, (int) $m[1]);
+                }
+            }
+
             $dish = SystemDish::create([
                 'title' => $validated['title'],
                 'slug' => $slug,
@@ -154,6 +172,7 @@ class SystemDishController extends Controller
                 'instructions' => $validated['instructions'],
                 'source_url' => $validated['source_url'] ?? 'https://monngonmoingay.com/',
                 'total_calo' => 0.0,
+                'cook_time_minutes' => $cookTimeMinutes,
             ]);
 
             $totalCalo = 0.0;
@@ -335,7 +354,13 @@ class SystemDishController extends Controller
         }
 
         if ($packType === 'breakfast') {
-            $query->where('instructions', 'like', '%15 phút%');
+            $query->where(function ($q) {
+                $q->where(function ($sub) {
+                    $sub->whereNotNull('cook_time_minutes')
+                        ->where('cook_time_minutes', '>', 0)
+                        ->where('cook_time_minutes', '<=', 15);
+                })->orWhere('title', 'like', '%sáng%');
+            });
         } elseif ($packType === 'clean_eat') {
             $query->where('total_calo', '<=', 400);
         } elseif ($packType === 'family') {

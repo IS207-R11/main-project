@@ -72,7 +72,8 @@ export const ResourcesExplorer: React.FC = () => {
   const [createModalOpen, setCreateModalOpen] = useState<boolean>(false);
 
   // System Dishes (Mon Ngon Chuan Vi) state
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const currentUserId = user?.user_id || user?.id;
   const [resourceTab, setResourceTab] = useState<'system' | 'cards'>(
     rawRarity ? 'cards' : 'system'
   );
@@ -253,10 +254,11 @@ export const ResourcesExplorer: React.FC = () => {
 
   // Fetch System Dishes (Mon Ngon Chuan Vi)
   const fetchSystemDishes = useCallback(async () => {
+    if (authLoading) return;
     try {
       setSystemLoading(true);
       const categoryParam = nutritionCategory !== 'all' ? `&category=${nutritionCategory}` : '';
-      const userParam = user?.user_id ? `&user_id=${user.user_id}` : '&user_id=1';
+      const userParam = currentUserId ? `&user_id=${currentUserId}` : '';
       const searchParam = searchQuery.trim() ? `&search=${encodeURIComponent(searchQuery.trim())}` : '';
       const res = await fetch(`/api/system-dishes?limit=24&offset=0${userParam}${categoryParam}${searchParam}`);
       const data = await res.json();
@@ -269,14 +271,14 @@ export const ResourcesExplorer: React.FC = () => {
     } finally {
       setSystemLoading(false);
     }
-  }, [user, nutritionCategory, searchQuery]);
+  }, [authLoading, currentUserId, nutritionCategory, searchQuery]);
 
   const loadMoreSystemDishes = useCallback(async () => {
-    if (systemLoadingMore || systemDishes.length >= systemTotal) return;
+    if (authLoading || systemLoadingMore || systemDishes.length >= systemTotal) return;
     try {
       setSystemLoadingMore(true);
       const categoryParam = nutritionCategory !== 'all' ? `&category=${nutritionCategory}` : '';
-      const userParam = user?.user_id ? `&user_id=${user.user_id}` : '&user_id=1';
+      const userParam = currentUserId ? `&user_id=${currentUserId}` : '';
       const searchParam = searchQuery.trim() ? `&search=${encodeURIComponent(searchQuery.trim())}` : '';
       const res = await fetch(`/api/system-dishes?limit=24&offset=${systemDishes.length}${userParam}${categoryParam}${searchParam}`);
       const data = await res.json();
@@ -289,7 +291,7 @@ export const ResourcesExplorer: React.FC = () => {
     } finally {
       setSystemLoadingMore(false);
     }
-  }, [systemLoadingMore, systemDishes.length, systemTotal, user, nutritionCategory, searchQuery]);
+  }, [authLoading, systemLoadingMore, systemDishes.length, systemTotal, currentUserId, nutritionCategory, searchQuery]);
 
   useEffect(() => {
     if (resourceTab === 'system') {
@@ -456,7 +458,7 @@ export const ResourcesExplorer: React.FC = () => {
                   <MonNgonCard
                     key={dish.id}
                     dish={dish}
-                    userId={user?.user_id || 1}
+                    userId={currentUserId}
                     onDismiss={(id) => {
                       setSystemDishes((prev) => prev.filter((d) => d.id !== id));
                       setSystemTotal((prev) => Math.max(0, prev - 1));

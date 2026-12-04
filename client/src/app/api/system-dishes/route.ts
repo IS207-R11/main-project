@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
 import { getCachedDishes, setCachedDishes, invalidateDishCache } from '@/lib/dishCache';
+import { computeEffectiveCookTime } from '@/lib/dishNutrition';
+import { buildAllergyExclusionSql, buildQuickFilterSql, buildDishSearchSql } from '@/lib/dishQueryHelpers';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 export async function GET(request: NextRequest) {
@@ -32,33 +34,15 @@ export async function GET(request: NextRequest) {
     const params: any[] = [];
 
     // 1. Strict Allergy & Dislike Filtering
-    if (userId) {
-      // Exclude dishes with allergic ingredients
-      whereClauses.push(`
-        d.id NOT IN (
-          SELECT DISTINCT sdi.dish_id
-          FROM system_dish_ingredients sdi
-          JOIN user_allergy_ingredients uai ON sdi.ingredient_id = uai.ingredient_id
-          WHERE uai.user_id = ?
-        )
-      `);
-      params.push(userId);
+    const allergyExclusion = buildAllergyExclusionSql(userId);
+    whereClauses.push(...allergyExclusion.clauses);
+    params.push(...allergyExclusion.params);
 
-      // Exclude dishes marked DISLIKE or ALLERGY by this user
-      whereClauses.push(`
-        d.id NOT IN (
-          SELECT udi.dish_id
-          FROM user_dish_interactions udi
-          WHERE udi.user_id = ? AND udi.interaction_type IN ('DISLIKE', 'ALLERGY')
-        )
-      `);
-      params.push(userId);
-    }
-
-    // 2. Search
-    if (search.trim()) {
-      whereClauses.push('(d.title LIKE ? OR d.instructions LIKE ?)');
-      params.push(`%${search.trim()}%`, `%${search.trim()}%`);
+    // 2. Search (word-boundary on title & linked ingredients; accent-sensitive when diacritics are provided)
+    const searchSql = buildDishSearchSql(search);
+    if (searchSql) {
+      whereClauses.push(searchSql.clause);
+      params.push(...searchSql.params);
     }
 
     // 3. Category / Nutrition Focus Filters
@@ -75,8 +59,9 @@ export async function GET(request: NextRequest) {
       whereClauses.push('(d.title LIKE ? OR d.title LIKE ?)');
       params.push('%Cá%', '%Trứng%');
     } else if (category === 'quick') {
-      whereClauses.push('d.instructions LIKE ?');
-      params.push('%15 phút%');
+      const quickFilter = buildQuickFilterSql(15);
+      whereClauses.push(quickFilter.clause);
+      params.push(...quickFilter.params);
     }
 
     const whereSql = whereClauses.join(' AND ');
@@ -90,7 +75,7 @@ export async function GET(request: NextRequest) {
 
     // Get dishes (SECURITY: never expose dislike_count or allergy_count)
     let selectFields = `
-      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, 
+      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, d.cook_time_minutes,
       d.favourite_count, d.source_url, d.created_at, d.updated_at
     `;
 
@@ -102,10 +87,17 @@ export async function GET(request: NextRequest) {
       `;
     }
 
-    const queryParams = userId ? [userId, userId, userId, ...params, limit, offset] : [...params, limit, offset];
+    const orderBySql = searchSql
+      ? `${searchSql.orderClause}, d.favourite_count DESC`
+      : 'd.favourite_count DESC';
+    const orderParams = searchSql ? searchSql.orderParams : [];
+
+    const queryParams = userId
+      ? [userId, userId, userId, ...params, ...orderParams, limit, offset]
+      : [...params, ...orderParams, limit, offset];
 
     const [dishes] = await pool.query<RowDataPacket[]>(
-      `SELECT ${selectFields} FROM system_dishes d WHERE ${whereSql} ORDER BY d.favourite_count DESC LIMIT ? OFFSET ?`,
+      `SELECT ${selectFields} FROM system_dishes d WHERE ${whereSql} ORDER BY ${orderBySql} LIMIT ? OFFSET ?`,
       queryParams
     );
 
@@ -133,15 +125,6 @@ export async function GET(request: NextRequest) {
           d.parsed_instructions = { description: d.instructions };
         }
         d.ingredients = ingredientsByDish[d.id] || [];
-        if (d.ingredients.length === 0 && (d.parsed_instructions?.ingredients || d.parsed_instructions?.ingredients_gram)) {
-          const raw = d.parsed_instructions.ingredients_gram || d.parsed_instructions.ingredients || [];
-          d.ingredients = raw.map((ingStr: string, idx: number) => ({
-            ingredient_id: idx + 1,
-            name: ingStr.split(/[\t:–-]+/)[0].trim(),
-            quantity_display: ingStr.match(/(\d+(?:\.\d+)?\s*(?:g|kg|lạng|quả|củ|muỗng|M|m|chén))/i)?.[0] || 'Vừa đủ',
-            weight_in_grams: 50,
-          }));
-        }
       });
     }
 
@@ -216,15 +199,26 @@ export async function POST(request: NextRequest) {
 
       totalCalo = Math.round(totalCalo * 100) / 100;
 
+      let parsedInstr: any = instructions;
+      if (typeof instructions === 'string') {
+        try {
+          parsedInstr = JSON.parse(instructions);
+        } catch {
+          parsedInstr = { description: instructions };
+        }
+      }
+      const { cook_time_minutes } = computeEffectiveCookTime(parsedInstr);
+
       const [res] = await conn.query<ResultSetHeader>(
-        `INSERT INTO system_dishes (title, slug, image_url, instructions, total_calo, source_url)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO system_dishes (title, slug, image_url, instructions, total_calo, cook_time_minutes, source_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           title,
           slug,
           image_url || null,
           typeof instructions === 'string' ? instructions : JSON.stringify(instructions),
           totalCalo,
+          cook_time_minutes,
           source_url || 'https://monngonmoingay.com/',
         ]
       );

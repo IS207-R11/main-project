@@ -66,7 +66,8 @@ export function mapSystemDishToFoodItem(dish: any): FoodItem {
   const sessions: string[] = [];
   const lowerTitle = (dish.title || '').toLowerCase();
   const lowerDesc = instructionsDesc.toLowerCase();
-  if (lowerTitle.includes('sáng') || lowerDesc.includes('sáng') || lowerDesc.includes('15 phút') || lowerDesc.includes('10 phút')) {
+  const cookMins = Number(dish.cook_time_minutes) || 0;
+  if (lowerTitle.includes('sáng') || lowerDesc.includes('sáng') || (cookMins > 0 && cookMins <= 15)) {
     sessions.push('Sáng sớm');
   }
   if (lowerTitle.includes('trưa') || lowerTitle.includes('cơm') || lowerDesc.includes('trưa') || lowerDesc.includes('canh')) {

@@ -17,6 +17,7 @@ import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AllergyActionModal } from './AllergyActionModal';
+import { formatDurationMinutes, parseServingsCount } from '@/lib/dishNutrition';
 
 export interface MonNgonDish {
   id: number;
@@ -25,6 +26,7 @@ export interface MonNgonDish {
   image_url: string | null;
   instructions: string;
   total_calo: number;
+  cook_time_minutes?: number | null;
   favourite_count: number;
   source_url?: string;
   is_favourited?: boolean;
@@ -47,7 +49,7 @@ interface MonNgonCardProps {
   onDismiss?: (dishId: number) => void;
 }
 
-export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onInteractionChange, onDismiss }) => {
+export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onInteractionChange, onDismiss }) => {
   const [isFavourited, setIsFavourited] = useState<boolean>(!!dish.is_favourited);
   const [favCount, setFavCount] = useState<number>(dish.favourite_count || 0);
   const [allergyModalOpen, setAllergyModalOpen] = useState(false);
@@ -55,13 +57,27 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
   const [isDismissed, setIsDismissed] = useState<boolean>(false);
 
   const parsed = dish.parsed_instructions || {};
-  const servings = String(parsed.servings || 4).includes('người') ? String(parsed.servings) : (parsed.servings || 4) + ' người';
-  const cookTime = parsed.cook_time || '15 phút';
-  const difficulty = parsed.difficulty || 'Dễ';
+  const parsedServings = parseServingsCount(parsed.servings);
+  const servings = parsedServings ? `${parsedServings} người` : 'Chưa cập nhật';
+  const rawCookMatch = String(parsed.cook_time || '').match(/(\d+)/);
+  const rawCookMin = rawCookMatch ? parseInt(rawCookMatch[1], 10) : 0;
+  const effectiveCookMin =
+    dish.cook_time_minutes && Number(dish.cook_time_minutes) > 0
+      ? Number(dish.cook_time_minutes)
+      : rawCookMin > 0
+      ? rawCookMin
+      : null;
+  const cookTime = formatDurationMinutes(effectiveCookMin) || 'Chưa cập nhật';
+  const difficulty = parsed.difficulty || 'Chưa cập nhật';
 
   const handleFavourite = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (!userId) {
+      toast.info('Vui lòng đăng nhập để lưu món ăn yêu thích.');
+      return;
+    }
 
     const nextState = !isFavourited;
     setIsFavourited(nextState);
@@ -96,6 +112,11 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
   const handleDislike = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (!userId) {
+      toast.info('Vui lòng đăng nhập để ẩn món ăn.');
+      return;
+    }
 
     // Ẩn món ngay lập tức khỏi giao diện (Optimistic UI)
     setIsDismissed(true);
@@ -213,6 +234,10 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  if (!userId) {
+                    toast.info('Vui lòng đăng nhập để báo dị ứng.');
+                    return;
+                  }
                   setAllergyModalOpen(true);
                 }}
                 className={`size-7.5 rounded-xl border flex items-center justify-center text-xs transition-colors cursor-pointer ${
@@ -245,7 +270,7 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId = 1, onIn
         isOpen={allergyModalOpen}
         onClose={() => setAllergyModalOpen(false)}
         dish={dish}
-        userId={userId}
+        userId={userId || 0}
         onConfirmSuccess={() => {
           setIsDismissed(true);
           onDismiss?.(dish.id);

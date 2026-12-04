@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
+import { buildAllergyExclusionSql, buildQuickFilterSql } from '@/lib/dishQueryHelpers';
 import type { RowDataPacket } from 'mysql2/promise';
 
 export async function GET(request: NextRequest) {
@@ -16,26 +17,9 @@ export async function GET(request: NextRequest) {
     const params: any[] = [];
 
     // Filter out allergic and disliked dishes from user profile
-    if (userId) {
-      whereClauses.push(`
-        d.id NOT IN (
-          SELECT DISTINCT sdi.dish_id
-          FROM system_dish_ingredients sdi
-          JOIN user_allergy_ingredients uai ON sdi.ingredient_id = uai.ingredient_id
-          WHERE uai.user_id = ?
-        )
-      `);
-      params.push(userId);
-
-      whereClauses.push(`
-        d.id NOT IN (
-          SELECT udi.dish_id
-          FROM user_dish_interactions udi
-          WHERE udi.user_id = ? AND udi.interaction_type IN ('DISLIKE', 'ALLERGY')
-        )
-      `);
-      params.push(userId);
-    }
+    const allergyExclusion = buildAllergyExclusionSql(userId);
+    whereClauses.push(...allergyExclusion.clauses);
+    params.push(...allergyExclusion.params);
 
     // Dietary filter
     if (dietary === 'veg') {
@@ -46,7 +30,11 @@ export async function GET(request: NextRequest) {
 
     // Meal session filter
     if (mealSession === 'breakfast' || mealSession === 'Sáng sớm') {
-      whereClauses.push("(d.instructions LIKE '%15 phút%' OR d.instructions LIKE '%10 phút%' OR d.title LIKE '%sáng%' OR d.instructions LIKE '%sáng%' OR d.title LIKE '%bánh mì%' OR d.title LIKE '%xôi%')");
+      const quickFilter = buildQuickFilterSql(15);
+      whereClauses.push(
+        `(${quickFilter.clause} OR d.title LIKE '%sáng%' OR d.instructions LIKE '%sáng%' OR d.title LIKE '%bánh mì%' OR d.title LIKE '%xôi%')`
+      );
+      params.push(...quickFilter.params);
     } else if (mealSession === 'lunch' || mealSession === 'Giữa trưa') {
       whereClauses.push("(d.title LIKE '%cơm%' OR d.instructions LIKE '%cơm%' OR d.title LIKE '%canh%' OR d.title LIKE '%kho%')");
     } else if (mealSession === 'dinner' || mealSession === 'Tối') {
@@ -74,7 +62,7 @@ export async function GET(request: NextRequest) {
     const totalMatching = countRows[0]?.total || 0;
 
     let selectFields = `
-      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, 
+      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, d.cook_time_minutes,
       d.favourite_count, d.source_url
     `;
 

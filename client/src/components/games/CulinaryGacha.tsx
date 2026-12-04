@@ -40,8 +40,8 @@ const PACK_THEMES = [
 type GachaState = 'pack' | 'vortex' | 'opening' | 'revealed';
 
 export const CulinaryGacha: React.FC = () => {
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.user_id || user?.id;
   const { gachaSettings } = useGameSettings();
 
   // Settings State
@@ -75,7 +75,7 @@ export const CulinaryGacha: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          user_id: userId,
+          ...(userId ? { user_id: userId } : {}),
           pack_type: selectedPack,
           dish_count: dishCount,
           dietary: selectedDiet !== 'all' ? selectedDiet : gachaSettings.dietary,
@@ -146,6 +146,10 @@ export const CulinaryGacha: React.FC = () => {
   };
 
   const handleFavourite = async (dish: any) => {
+    if (!userId) {
+      toast.info('Vui lòng đăng nhập để lưu món ăn yêu thích.');
+      return;
+    }
     try {
       await fetch('/api/system-dishes/interact', {
         method: 'POST',
@@ -446,6 +450,10 @@ export const CulinaryGacha: React.FC = () => {
                         </button>
                         <button
                           onClick={() => {
+                            if (!userId) {
+                              toast.info('Vui lòng đăng nhập để đánh dấu dị ứng.');
+                              return;
+                            }
                             setActiveAllergyDish(dish);
                             setAllergyModalOpen(true);
                           }}
@@ -482,7 +490,7 @@ export const CulinaryGacha: React.FC = () => {
         isOpen={allergyModalOpen}
         onClose={() => setAllergyModalOpen(false)}
         dish={activeAllergyDish}
-        userId={userId}
+        userId={userId || 0}
         onConfirmSuccess={() => {}}
       />
     </div>

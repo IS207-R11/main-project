@@ -19,6 +19,7 @@ class SystemDish extends Model
         'image_url',
         'instructions',
         'total_calo',
+        'cook_time_minutes',
         'favourite_count',
         'source_url',
     ];
@@ -27,6 +28,7 @@ class SystemDish extends Model
     {
         return [
             'total_calo' => 'decimal:2',
+            'cook_time_minutes' => 'integer',
             'favourite_count' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',

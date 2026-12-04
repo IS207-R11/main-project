@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db';
+import { parseDishIngredients, computeEffectiveCookTime } from '@/lib/dishNutrition';
+import { getNutritionCatalog } from '@/lib/dishQueryHelpers';
 import type { RowDataPacket } from 'mysql2/promise';
 
 export async function GET(
@@ -13,7 +15,7 @@ export async function GET(
     const pool = getDbPool();
 
     let selectSql = `
-      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, 
+      d.id, d.title, d.slug, d.image_url, d.instructions, d.total_calo, d.cook_time_minutes,
       d.favourite_count, d.source_url, d.created_at, d.updated_at
     `;
 
@@ -38,8 +40,8 @@ export async function GET(
 
     const dish = dishes[0];
 
-    // Fetch ingredients
-    const [ingredients] = await pool.query<RowDataPacket[]>(
+    // Fetch linked standard ingredients (used for allergy blocking)
+    const [linkedIngredients] = await pool.query<RowDataPacket[]>(
       `SELECT sdi.quantity_display, sdi.weight_in_grams, ni.id as ingredient_id, ni.name, ni.calo_per_100g, ni.refuse_rate
        FROM system_dish_ingredients sdi
        JOIN nutrition_ingredients ni ON sdi.ingredient_id = ni.id
@@ -47,101 +49,34 @@ export async function GET(
       [dish.id]
     );
 
-    dish.ingredients = ingredients;
+    dish.allergy_ingredients = linkedIngredients;
     try {
       dish.parsed_instructions = JSON.parse(dish.instructions);
     } catch {
       dish.parsed_instructions = { description: dish.instructions };
     }
 
-    // If ingredients table is empty for scraped dishes, parse from instructions
-    if (!dish.ingredients || dish.ingredients.length === 0) {
-      const rawList = dish.parsed_instructions?.ingredients_gram || dish.parsed_instructions?.ingredients || [];
-      if (Array.isArray(rawList) && rawList.length > 0) {
-        let computedTotalCalo = 0;
-        dish.ingredients = rawList.map((item: string, idx: number) => {
-          const cleaned = item.replace(/[\t\r\n]+/g, ' - ').trim();
-          const gramMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:g|gram|kg|lạng)/i);
-          let weight: number;
-          let quantityDisplay: string;
+    const rawList =
+      (Array.isArray(dish.parsed_instructions?.ingredients_gram) && dish.parsed_instructions.ingredients_gram.length > 0
+        ? dish.parsed_instructions.ingredients_gram
+        : Array.isArray(dish.parsed_instructions?.ingredients)
+        ? dish.parsed_instructions.ingredients
+        : []) || [];
 
-          if (gramMatch) {
-            const val = parseFloat(gramMatch[1]);
-            if (/kg/i.test(gramMatch[0])) {
-              weight = val * 1000;
-              quantityDisplay = `${val}kg`;
-            } else {
-              weight = val;
-              quantityDisplay = `${val}g`;
-            }
-          } else {
-            const unitMatch = cleaned.match(/(\d+(?:\/\d+)?)\s*(?:quả|củ|trái|muỗng|M|m|chén|cái|nhánh|cọng|tép|lát)/i);
-            if (unitMatch) {
-              quantityDisplay = unitMatch[0];
-              weight = 30;
-            } else {
-              quantityDisplay = 'Vừa đủ';
-              weight = 15;
-            }
-          }
-
-          let name = cleaned.split(/[\t:–-]+/)[0].trim();
-          if (!name || name.length > 50) name = cleaned.slice(0, 40).trim();
-
-          const lower = name.toLowerCase();
-          let caloPer100g = 110;
-          let refuseRate = 5;
-
-          if (lower.includes('sườn') || lower.includes('heo') || lower.includes('lợn') || lower.includes('ba rọi')) {
-            caloPer100g = 260;
-            refuseRate = 15;
-          } else if (lower.includes('bò')) {
-            caloPer100g = 180;
-            refuseRate = 5;
-          } else if (lower.includes('gà') || lower.includes('vịt')) {
-            caloPer100g = 165;
-            refuseRate = 12;
-          } else if (lower.includes('cá') || lower.includes('tôm') || lower.includes('mực') || lower.includes('nghêu') || lower.includes('sò') || lower.includes('cua')) {
-            caloPer100g = 95;
-            refuseRate = 15;
-          } else if (lower.includes('trứng')) {
-            caloPer100g = 155;
-            refuseRate = 10;
-          } else if (lower.includes('đậu hũ') || lower.includes('tàu hũ') || lower.includes('đậu phụ')) {
-            caloPer100g = 76;
-            refuseRate = 0;
-          } else if (lower.includes('dầu') || lower.includes('mỡ') || lower.includes('bơ')) {
-            caloPer100g = 884;
-            refuseRate = 0;
-          } else if (lower.includes('khoai') || lower.includes('bắp') || lower.includes('bún') || lower.includes('miến') || lower.includes('bột')) {
-            caloPer100g = 135;
-            refuseRate = 5;
-          } else if (lower.includes('cơm') || lower.includes('gạo')) {
-            caloPer100g = 130;
-            refuseRate = 0;
-          } else if (lower.includes('rau') || lower.includes('cải') || lower.includes('cà chua') || lower.includes('dưa') || lower.includes('ớt') || lower.includes('hành') || lower.includes('nấm')) {
-            caloPer100g = 35;
-            refuseRate = 8;
-          }
-
-          const itemCalo = weight * (1.0 - refuseRate / 100.0) * (caloPer100g / 100.0);
-          computedTotalCalo += itemCalo;
-
-          return {
-            ingredient_id: idx + 1,
-            name,
-            quantity_display: quantityDisplay,
-            weight_in_grams: weight,
-            calo_per_100g: caloPer100g,
-            refuse_rate: refuseRate,
-          };
-        });
-
-        if (computedTotalCalo > 50) {
-          dish.total_calo = Math.round(computedTotalCalo);
-        }
+    if (rawList.length > 0) {
+      const catalog = await getNutritionCatalog(pool);
+      const parsedResult = parseDishIngredients(dish.parsed_instructions, catalog, dish.title);
+      dish.ingredients = parsedResult.ingredients;
+      dish.side_notes = parsedResult.side_notes;
+      if (parsedResult.total_calo > 0) {
+        dish.total_calo = parsedResult.total_calo;
       }
+    } else {
+      dish.ingredients = linkedIngredients;
+      dish.side_notes = [];
     }
+
+    dish.time_breakdown = computeEffectiveCookTime(dish.parsed_instructions);
 
     return NextResponse.json({
       status: 'success',
