@@ -23,10 +23,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ReportModal } from '@/components/community/ReportModal';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'react-toastify';
+import { communityApi, ApiError } from '@/api';
 
 export default function CommunityPage() {
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { isAuthenticated, openAuthModal } = useAuth();
+
+  const requireLogin = (message: string): boolean => {
+    if (isAuthenticated) return true;
+    toast.info(message);
+    openAuthModal('login');
+    return false;
+  };
 
   const [topics, setTopics] = useState<any[]>([]);
   const [selectedTopicId, setSelectedTopicId] = useState<number | null>(null);
@@ -49,11 +56,8 @@ export default function CommunityPage() {
 
   const fetchTopics = async () => {
     try {
-      const res = await fetch('/api/community/topics');
-      const data = await res.json();
-      if (data.status === 'success') {
-        setTopics(data.data || []);
-      }
+      const data = await communityApi.listTopics();
+      setTopics(data.data || []);
     } catch (err) {
       console.error(err);
     }
@@ -62,16 +66,13 @@ export default function CommunityPage() {
   const fetchPosts = async () => {
     setLoading(true);
     try {
-      let url = `/api/community/posts?sort=${sort}`;
-      if (selectedTopicId) url += `&topic_id=${selectedTopicId}`;
-      if (search.trim()) url += `&search=${encodeURIComponent(search.trim())}`;
-      if (exclude.trim()) url += `&exclude=${encodeURIComponent(exclude.trim())}`;
-
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === 'success') {
-        setPosts(data.data || []);
-      }
+      const data = await communityApi.listPosts({
+        sort,
+        topic_id: selectedTopicId ?? undefined,
+        search: search.trim() || undefined,
+        exclude: exclude.trim() || undefined,
+      });
+      setPosts(data.data || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -85,6 +86,7 @@ export default function CommunityPage() {
 
   useEffect(() => {
     fetchPosts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTopicId, sort, exclude]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -97,31 +99,23 @@ export default function CommunityPage() {
     if (!newTopicTitle.trim()) return;
 
     try {
-      const res = await fetch('/api/community/topics', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newTopicTitle.trim(),
-          description: newTopicDesc.trim() || null,
-          created_by: userId,
-        }),
+      await communityApi.createTopic({
+        title: newTopicTitle.trim(),
+        description: newTopicDesc.trim() || undefined,
       });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(`Đã tạo chủ đề "${newTopicTitle}" thành công!`);
-        setTopicModalOpen(false);
-        setNewTopicTitle('');
-        setNewTopicDesc('');
-        fetchTopics();
-      } else if (data.status === 'duplicate') {
-        toast.warning(
-          `Chủ đề tương tự "${data.suggested_topic.title}" đã có sẵn. Hãy tham gia chia sẻ vào chủ đề này!`
-        );
+      toast.success(`Đã tạo chủ đề "${newTopicTitle}" thành công!`);
+      setTopicModalOpen(false);
+      setNewTopicTitle('');
+      setNewTopicDesc('');
+      fetchTopics();
+    } catch (err) {
+      const suggested = (err instanceof ApiError ? (err.data as { suggested_topic?: { title: string } } | undefined) : undefined)
+        ?.suggested_topic;
+      if (err instanceof ApiError && err.status === 409 && suggested) {
+        toast.warning(`Chủ đề tương tự "${suggested.title}" đã có sẵn. Hãy tham gia chia sẻ vào chủ đề này!`);
       } else {
-        toast.error(data.message || 'Lỗi khi tạo chủ đề.');
+        toast.error(err instanceof Error ? err.message : 'Lỗi khi tạo chủ đề.');
       }
-    } catch {
-      toast.error('Lỗi kết nối.');
     }
   };
 
@@ -150,7 +144,7 @@ export default function CommunityPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setTopicModalOpen(true)}
+              onClick={() => requireLogin('Đăng nhập để tạo chủ đề mới nhé!') && setTopicModalOpen(true)}
               className="rounded-full text-xs font-bold gap-1.5 border-border hover:bg-muted cursor-pointer"
             >
               <FontAwesomeIcon icon={faFolderPlus} className="text-secondary text-xs" />
@@ -329,6 +323,7 @@ export default function CommunityPage() {
                             {/* Report Flag Button */}
                             <button
                               onClick={() => {
+                                if (!requireLogin('Đăng nhập để báo cáo vi phạm nhé!')) return;
                                 setReportTarget({ id: post.id, title: post.title });
                                 setReportModalOpen(true);
                               }}
@@ -524,7 +519,6 @@ export default function CommunityPage() {
         targetType="POST"
         targetId={reportTarget.id}
         targetTitle={reportTarget.title}
-        reporterId={userId}
       />
     </div>
   );

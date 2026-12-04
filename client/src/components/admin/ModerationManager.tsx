@@ -23,6 +23,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirm } from '@/context/ConfirmContext';
+import { useAuth } from '@/context/AuthContext';
+import { moderationApi } from '@/api';
 
 interface ModerationReportItem {
   id: number;
@@ -47,7 +49,7 @@ interface PendingPostItem {
   servings: number;
   cook_time: string | null;
   ingredients: string[];
-  steps: { step: number; text: string; image_url?: string }[];
+  steps: { step?: number; text: string; image?: string | null; image_url?: string }[];
   status: string;
   created_at: string;
   author_name: string | null;
@@ -55,12 +57,12 @@ interface PendingPostItem {
   topic_title: string | null;
 }
 
-interface ModerationManagerProps {
-  adminId?: number;
-}
+/** Danh tính người kiểm duyệt lấy từ token ở server; component không cần nhận id. */
+type ModerationManagerProps = Record<string, never>;
 
-export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 1 }) => {
+export const ModerationManager: React.FC<ModerationManagerProps> = () => {
   const { confirm } = useConfirm();
+  const { isAdmin } = useAuth();
   // Main view tab: 'PENDING_POSTS' (Chờ duyệt món mới) vs 'REPORTS' (Báo cáo vi phạm)
   const [subTab, setSubTab] = useState<'PENDING_POSTS' | 'REPORTS'>('PENDING_POSTS');
 
@@ -79,11 +81,8 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
   const fetchPendingPosts = useCallback(async () => {
     try {
       setLoadingPosts(true);
-      const res = await fetch('/api/moderation/posts?status=PENDING');
-      const data = await res.json();
-      if (data.status === 'success') {
-        setPendingPosts(data.data || []);
-      }
+      const data = await moderationApi.posts('PENDING');
+      setPendingPosts((data.data || []) as unknown as PendingPostItem[]);
     } catch (e) {
       console.error('Failed to load pending posts:', e);
       toast.error('Lỗi khi tải danh sách món chờ duyệt');
@@ -96,11 +95,8 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
   const fetchReports = useCallback(async () => {
     try {
       setLoadingReports(true);
-      const res = await fetch('/api/moderation/queue');
-      const data = await res.json();
-      if (data.status === 'success') {
-        setReports(data.data || []);
-      }
+      const data = await moderationApi.queue('PENDING');
+      setReports((data.data || []) as ModerationReportItem[]);
     } catch (e) {
       console.error('Failed to load moderation queue:', e);
       toast.error('Lỗi khi tải hàng đợi báo cáo');
@@ -128,27 +124,19 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
 
     if (!ok) return;
 
+    const reason = isApprove
+      ? undefined
+      : window.prompt('Lý do từ chối (tác giả sẽ thấy lý do này, có thể bỏ trống):')?.trim() || undefined;
+
     try {
       setProcessingPostId(postId);
-      const res = await fetch('/api/moderation/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          post_id: postId,
-          action,
-          admin_id: adminId,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(data.message || (isApprove ? 'Đã duyệt món thành công' : 'Đã từ chối'));
-        setPendingPosts((prev) => prev.filter((p) => p.id !== postId));
-      } else {
-        toast.error(data.message || 'Lỗi thao tác');
-      }
-    } catch {
-      toast.error('Lỗi kết nối máy chủ');
+      const data = isApprove ? await moderationApi.approve(postId) : await moderationApi.reject(postId, reason);
+      toast.success(data.message || (isApprove ? 'Đã duyệt món thành công' : 'Đã từ chối'));
+      setPendingPosts((prev) => prev.filter((p) => p.id !== postId));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi thao tác');
+      // Bài có thể đã được người khác xử lý: tải lại danh sách cho chính xác.
+      fetchPendingPosts();
     } finally {
       setProcessingPostId(null);
     }
@@ -191,25 +179,12 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
 
     try {
       setProcessingReportId(reportId);
-      const res = await fetch('/api/moderation/queue', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          report_id: reportId,
-          admin_id: adminId,
-          action,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(data.message || 'Xử lý thành công');
-        setReports((prev) => prev.filter((r) => r.id !== reportId));
-      } else {
-        toast.error(data.message || 'Lỗi xử lý báo cáo');
-      }
-    } catch {
-      toast.error('Lỗi kết nối máy chủ');
+      const data = await moderationApi.resolve(reportId, action);
+      toast.success(data.message || 'Xử lý thành công');
+      // Xác nhận vi phạm sẽ đóng mọi báo cáo cùng nội dung: tải lại hàng đợi.
+      fetchReports();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi xử lý báo cáo');
     } finally {
       setProcessingReportId(null);
     }
@@ -317,7 +292,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
             <div className="space-y-4">
               {pendingPosts.map((post) => {
                 const isProcessing = processingPostId === post.id;
-                const firstStepWithImage = post.steps?.find((s) => s.image_url);
+                const firstStepWithImage = post.steps?.find((s) => s.image || s.image_url);
 
                 return (
                   <div
@@ -385,10 +360,10 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
                       </div>
 
                       {/* Right thumbnail preview if available */}
-                      {firstStepWithImage?.image_url && (
+                      {(firstStepWithImage?.image || firstStepWithImage?.image_url) && (
                         <div className="shrink-0 w-24 h-24 rounded-xl overflow-hidden border border-border">
                           <img
-                            src={firstStepWithImage.image_url}
+                            src={(firstStepWithImage.image || firstStepWithImage.image_url) as string}
                             alt={post.title}
                             className="w-full h-full object-cover"
                           />
@@ -584,15 +559,17 @@ export const ModerationManager: React.FC<ModerationManagerProps> = ({ adminId = 
                           <span>Xóa nội dung</span>
                         </Button>
 
-                        <Button
-                          size="sm"
-                          disabled={isProcessing}
-                          onClick={() => handleReportAction(report.id, 'BAN_USER')}
-                          className="text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90 h-8 cursor-pointer gap-1.5"
-                        >
-                          <FontAwesomeIcon icon={faUserSlash} />
-                          <span>Khóa tài khoản</span>
-                        </Button>
+                        {isAdmin && (
+                          <Button
+                            size="sm"
+                            disabled={isProcessing}
+                            onClick={() => handleReportAction(report.id, 'BAN_USER')}
+                            className="text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90 h-8 cursor-pointer gap-1.5"
+                          >
+                            <FontAwesomeIcon icon={faUserSlash} />
+                            <span>Khóa tài khoản</span>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -1,0 +1,184 @@
+<?php
+
+use App\Models\AuditLog;
+use App\Models\NutritionIngredient;
+use App\Models\SystemDish;
+use App\Models\User;
+use App\Models\UserDishInteraction;
+
+beforeEach(function () {
+    $this->user = User::factory()->create();
+    $this->admin = User::factory()->admin()->create();
+});
+
+test('anyone can browse dishes with search and pagination limits', function () {
+    SystemDish::factory()->create(['title' => 'Canh chua cá lóc']);
+    SystemDish::factory()->count(3)->create();
+
+    $this->getJson('/api/system-dishes?search=canh chua')
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.title', 'Canh chua cá lóc');
+
+    $this->getJson('/api/system-dishes?limit=2')->assertOk()->assertJsonPath('total', 4)->assertJsonCount(2, 'data');
+    $this->getJson('/api/system-dishes?limit=1000')->assertUnprocessable()->assertJsonValidationErrors(['limit']);
+});
+
+test('dish detail resolves by slug or id and returns 404 otherwise', function () {
+    $dish = SystemDish::factory()->create();
+
+    $this->getJson("/api/system-dishes/{$dish->slug}")->assertOk()->assertJsonPath('data.id', $dish->id);
+    $this->getJson("/api/system-dishes/{$dish->id}")->assertOk()->assertJsonPath('data.slug', $dish->slug);
+    $this->getJson('/api/system-dishes/khong-ton-tai')->assertNotFound();
+});
+
+test('dishes containing a user allergy or marked disliked are hidden from that user only', function () {
+    $peanut = NutritionIngredient::factory()->create(['name' => 'Đậu phộng']);
+    $withPeanut = SystemDish::factory()->create();
+    $withPeanut->ingredients()->attach($peanut->id, ['quantity_display' => '50g', 'weight_in_grams' => 50]);
+    $disliked = SystemDish::factory()->create();
+    $safe = SystemDish::factory()->create();
+
+    $this->user->allergyIngredients()->attach($peanut->id);
+    UserDishInteraction::create(['user_id' => $this->user->id, 'dish_id' => $disliked->id, 'interaction_type' => 'DISLIKE', 'created_at' => now()]);
+
+    $ids = collect($this->withHeaders(authHeaders($this->user))->getJson('/api/system-dishes')->assertOk()->json('data'))->pluck('id');
+    expect($ids->all())->toBe([$safe->id]);
+
+    $this->flushHeaders();
+    $this->getJson('/api/system-dishes')->assertOk()->assertJsonPath('total', 3);
+});
+
+test('toggling a favourite updates the public counter and the user flag', function () {
+    $dish = SystemDish::factory()->create();
+    $headers = authHeaders($this->user);
+
+    $this->withHeaders($headers)
+        ->postJson("/api/system-dishes/{$dish->slug}/interactions", ['interaction_type' => 'FAVOURITE'])
+        ->assertOk()
+        ->assertJsonPath('active', true);
+    expect($dish->fresh()->favourite_count)->toBe(1);
+
+    $this->withHeaders($headers)->getJson('/api/system-dishes')->assertJsonPath('data.0.is_favourited', true);
+
+    $this->withHeaders($headers)
+        ->postJson("/api/system-dishes/{$dish->slug}/interactions", ['interaction_type' => 'FAVOURITE'])
+        ->assertOk()
+        ->assertJsonPath('active', false);
+    expect($dish->fresh()->favourite_count)->toBe(0);
+});
+
+test('interactions require login and a valid type', function () {
+    $dish = SystemDish::factory()->create();
+
+    $this->postJson("/api/system-dishes/{$dish->slug}/interactions", ['interaction_type' => 'FAVOURITE'])->assertUnauthorized();
+    $this->withHeaders(authHeaders($this->user))
+        ->postJson("/api/system-dishes/{$dish->slug}/interactions", ['interaction_type' => 'LOVE'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['interaction_type']);
+});
+
+test('marking a dish as allergic stores the chosen ingredients as allergies', function () {
+    $shrimp = NutritionIngredient::factory()->create();
+    $dish = SystemDish::factory()->create();
+
+    $this->withHeaders(authHeaders($this->user))
+        ->postJson("/api/system-dishes/{$dish->slug}/interactions", ['interaction_type' => 'ALLERGY', 'allergy_ingredient_ids' => [$shrimp->id]])
+        ->assertOk();
+
+    expect($this->user->allergyIngredients()->pluck('nutrition_ingredients.id')->all())->toBe([$shrimp->id]);
+});
+
+test('only admins can create dishes and calories are computed on the server', function () {
+    $rice = NutritionIngredient::factory()->create(['calo_per_100g' => 130, 'refuse_rate' => 0]);
+    $egg = NutritionIngredient::factory()->create(['calo_per_100g' => 150, 'refuse_rate' => 10]);
+    $payload = [
+        'title' => 'Cơm chiên trứng',
+        'instructions' => 'Chiên cơm với trứng.',
+        'ingredients' => [
+            ['ingredient_id' => $rice->id, 'weight_in_grams' => 200],
+            ['ingredient_id' => $egg->id, 'weight_in_grams' => 100, 'quantity_display' => '2 quả'],
+        ],
+    ];
+
+    $this->postJson('/api/system-dishes', $payload)->assertUnauthorized();
+    $this->withHeaders(authHeaders($this->user))->postJson('/api/system-dishes', $payload)->assertForbidden();
+
+    $response = $this->withHeaders(authHeaders($this->admin))->postJson('/api/system-dishes', $payload);
+
+    $response->assertCreated();
+    $dish = SystemDish::findOrFail($response->json('data.id'));
+    // 200g * 1.30 + 100g * 0.9 * 1.50 = 260 + 135
+    expect((float) $dish->total_calo)->toBe(395.0)
+        ->and($dish->ingredients()->count())->toBe(2)
+        ->and(AuditLog::where('action', 'SYSTEM_DISH_CREATED')->where('target_id', $dish->id)->exists())->toBeTrue();
+});
+
+test('dish creation validates ingredients', function () {
+    $this->withHeaders(authHeaders($this->admin))
+        ->postJson('/api/system-dishes', ['title' => 'Món lạ', 'instructions' => 'x', 'ingredients' => [['ingredient_id' => 999999, 'weight_in_grams' => 10]]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ingredients.0.ingredient_id']);
+});
+
+test('admins can delete a dish together with its dependent rows', function () {
+    $dish = SystemDish::factory()->create();
+    UserDishInteraction::create(['user_id' => $this->user->id, 'dish_id' => $dish->id, 'interaction_type' => 'FAVOURITE', 'created_at' => now()]);
+
+    $this->withHeaders(authHeaders($this->user))->deleteJson("/api/system-dishes/{$dish->id}")->assertForbidden();
+    $this->withHeaders(authHeaders($this->admin))->deleteJson("/api/system-dishes/{$dish->id}")->assertOk();
+
+    $this->assertModelMissing($dish);
+    expect(UserDishInteraction::where('dish_id', $dish->id)->exists())->toBeFalse();
+});
+
+test('the anonymous dish list cache is refreshed after a dish is created', function () {
+    $this->getJson('/api/system-dishes')->assertJsonPath('total', 0);
+
+    SystemDish::factory()->create();
+    $this->getJson('/api/system-dishes')->assertJsonPath('total', 0);
+
+    $rice = NutritionIngredient::factory()->create();
+    $this->withHeaders(authHeaders($this->admin))->postJson('/api/system-dishes', [
+        'title' => 'Cơm trắng',
+        'instructions' => 'Nấu cơm.',
+        'ingredients' => [['ingredient_id' => $rice->id, 'weight_in_grams' => 100]],
+    ])->assertCreated();
+
+    $this->flushHeaders();
+    app('auth')->forgetGuards();
+    $this->getJson('/api/system-dishes')->assertJsonPath('total', 2);
+});
+
+test('the tinder game returns random dishes and respects the limit', function () {
+    SystemDish::factory()->count(5)->create();
+
+    $this->getJson('/api/mini-games/tinder?limit=3')
+        ->assertOk()
+        ->assertJsonPath('total', 5)
+        ->assertJsonPath('count', 3);
+
+    $this->getJson('/api/mini-games/tinder?limit=0')->assertUnprocessable();
+    $this->getJson('/api/mini-games/tinder?dietary=khong-hop-le')->assertUnprocessable();
+});
+
+test('the gacha game never returns dishes the user is allergic to', function () {
+    $peanut = NutritionIngredient::factory()->create();
+    $unsafe = SystemDish::factory()->create();
+    $unsafe->ingredients()->attach($peanut->id, ['quantity_display' => '10g', 'weight_in_grams' => 10]);
+    SystemDish::factory()->count(3)->create();
+    $this->user->allergyIngredients()->attach($peanut->id);
+
+    $ids = collect($this->withHeaders(authHeaders($this->user))
+        ->postJson('/api/mini-games/gacha', ['dish_count' => 10])
+        ->assertOk()
+        ->json('data'))->pluck('id');
+
+    expect($ids)->toHaveCount(3)->and($ids->contains($unsafe->id))->toBeFalse();
+});
+
+test('nutrition ingredients are public', function () {
+    NutritionIngredient::factory()->count(2)->create();
+
+    $this->getJson('/api/nutrition-ingredients')->assertOk()->assertJsonCount(2, 'data');
+});

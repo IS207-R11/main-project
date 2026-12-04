@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'jwt' => [
+        'secret' => env('JWT_SECRET'),
+        'access_ttl' => (int) env('JWT_ACCESS_TTL', 3600),
+        'refresh_ttl' => (int) env('JWT_REFRESH_TTL', 2592000),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

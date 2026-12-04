@@ -41,4 +41,3 @@ class CommunityTopic extends Model
         return $this->hasMany(CommunityPost::class, 'topic_id', 'id');
     }
 }
-

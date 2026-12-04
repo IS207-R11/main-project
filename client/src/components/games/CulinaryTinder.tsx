@@ -16,15 +16,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { TinderCardStack } from '@/components/tinder/TinderCardStack';
 import { GameSettingsDialog } from '@/components/home/GameSettingsDialog';
-import { useAuth } from '@/context/AuthContext';
 import { useTimeTheme } from '@/context/TimeThemeContext';
+import { useAuth } from '@/context/AuthContext';
 import { mapSystemDishToFoodItem } from '@/lib/foodAdapter';
+import { miniGamesApi } from '@/api';
 import type { FoodItem, DietaryFilter, PriceFilter, SessionFilter, MealSession } from '@/types/food';
 
 export const CulinaryTinder: React.FC = () => {
-  const { user, isLoading: authLoading } = useAuth();
-  const userId = user?.user_id || user?.id;
   const { recommendedSession } = useTimeTheme();
+  const { isAuthenticated } = useAuth();
 
   // Settings State
   const [session, setSession] = useState<SessionFilter>('auto');
@@ -40,41 +40,31 @@ export const CulinaryTinder: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   const fetchTinderFoods = useCallback(async () => {
-    if (authLoading) return [];
     try {
       setLoading(true);
-      const params = new URLSearchParams({
-        limit: String(maxDishes),
+      // Nếu đã đăng nhập, server tự loại món dị ứng / không thích dựa trên token.
+      const data = await miniGamesApi.tinder({
+        limit: Math.min(50, Math.max(1, maxDishes)),
+        dietary: diet !== 'all' ? diet : undefined,
+        session: session === 'all' ? undefined : session === 'auto' ? recommendedSession : session,
+        price: price !== 'all' ? price : undefined,
       });
-      if (userId) params.set('user_id', String(userId));
 
-      if (diet !== 'all') params.set('dietary', diet);
-      if (session !== 'all') {
-        params.set('session', session === 'auto' ? recommendedSession : session);
-      }
-      if (price !== 'all') params.set('price', price);
-
-      const res = await fetch(`/api/mini-games/tinder?${params.toString()}`);
-      const data = await res.json();
-
-      if (data.status === 'success') {
-        const mapped = (data.data || []).map(mapSystemDishToFoodItem);
-        setFoods(mapped);
-        setMatchingCount(data.total || mapped.length);
-        return mapped;
-      }
-      return [];
-    } catch {
-      toast.error('Lỗi khi tải danh sách món ăn cho Tinder.');
+      const mapped = (data.data || []).map(mapSystemDishToFoodItem);
+      setFoods(mapped);
+      setMatchingCount(data.total || mapped.length);
+      return mapped;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi tải danh sách món ăn cho Tinder.');
       return [];
     } finally {
       setLoading(false);
     }
-  }, [authLoading, userId, maxDishes, diet, session, price, recommendedSession]);
+  }, [maxDishes, diet, session, price, recommendedSession]);
 
   useEffect(() => {
     fetchTinderFoods();
-  }, [fetchTinderFoods]);
+  }, [fetchTinderFoods, isAuthenticated]);
 
   const handleResetFilters = () => {
     setSession('auto');

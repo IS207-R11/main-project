@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('users')) {
+        if (! Schema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('email', 255)->unique();
@@ -27,4 +27,3 @@ return new class extends Migration
         Schema::dropIfExists('users');
     }
 };
-

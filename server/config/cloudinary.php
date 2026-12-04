@@ -31,10 +31,10 @@ return [
     |
     |
     */
-    'cloud_url' => !empty(env('CLOUDINARY_URL'))
+    'cloud_url' => ! empty(env('CLOUDINARY_URL'))
         ? env('CLOUDINARY_URL')
         : (
-            !empty(env('CLOUDINARY_KEY')) && !empty(env('CLOUDINARY_SECRET')) && !empty(env('CLOUDINARY_CLOUD_NAME'))
+            ! empty(env('CLOUDINARY_KEY')) && ! empty(env('CLOUDINARY_SECRET')) && ! empty(env('CLOUDINARY_CLOUD_NAME'))
                 ? 'cloudinary://'.env('CLOUDINARY_KEY').':'.env('CLOUDINARY_SECRET').'@'.env('CLOUDINARY_CLOUD_NAME')
                 : null
         ),

@@ -75,4 +75,3 @@ class SystemDish extends Model
         return round($total, 2);
     }
 }
-

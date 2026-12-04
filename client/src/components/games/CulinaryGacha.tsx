@@ -28,6 +28,7 @@ import { GameSettingsDialog } from '@/components/home/GameSettingsDialog';
 import { AllergyActionModal } from '@/components/food/AllergyActionModal';
 import { useAuth } from '@/context/AuthContext';
 import { useGameSettings } from '@/context/GameSettingsContext';
+import { miniGamesApi, systemDishesApi } from '@/api';
 import type { Rarity, DietaryFilter, PriceFilter, SessionFilter } from '@/types/food';
 
 const PACK_THEMES = [
@@ -40,8 +41,7 @@ const PACK_THEMES = [
 type GachaState = 'pack' | 'vortex' | 'opening' | 'revealed';
 
 export const CulinaryGacha: React.FC = () => {
-  const { user, isLoading: authLoading } = useAuth();
-  const userId = user?.user_id || user?.id;
+  const { isAuthenticated, openAuthModal } = useAuth();
   const { gachaSettings } = useGameSettings();
 
   // Settings State
@@ -71,22 +71,17 @@ export const CulinaryGacha: React.FC = () => {
       const minVortexDuration = 1800;
       const vortexTimer = new Promise((resolve) => setTimeout(resolve, minVortexDuration));
 
-      const resPromise = fetch('/api/mini-games/gacha', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(userId ? { user_id: userId } : {}),
-          pack_type: selectedPack,
-          dish_count: dishCount,
-          dietary: selectedDiet !== 'all' ? selectedDiet : gachaSettings.dietary,
-          session: selectedSession,
-          price: selectedPrice,
-        }),
-      }).then((r) => r.json());
+      const resPromise = miniGamesApi.gacha({
+        pack_type: selectedPack,
+        dish_count: Math.min(10, Math.max(1, dishCount)),
+        dietary: selectedDiet !== 'all' ? selectedDiet : gachaSettings.dietary,
+        session: selectedSession,
+        price: selectedPrice,
+      });
 
       const [data] = await Promise.all([resPromise, vortexTimer]);
 
-      if (data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
+      if (Array.isArray(data.data) && data.data.length > 0) {
         const fetchedCards = data.data;
 
         // Compute highest rarity based on favourite_count
@@ -112,11 +107,11 @@ export const CulinaryGacha: React.FC = () => {
         setCards(fetchedCards);
         setGachaState('opening');
       } else {
-        toast.error(data.message || 'Không tìm thấy món ăn phù hợp với bộ lọc hiện tại.');
+        toast.error('Không tìm thấy món ăn phù hợp với bộ lọc hiện tại.');
         setGachaState('pack');
       }
-    } catch {
-      toast.error('Lỗi kết nối khi mở gói thẻ bài.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối khi mở gói thẻ bài.');
       setGachaState('pack');
     } finally {
       setIsOpening(false);
@@ -146,24 +141,27 @@ export const CulinaryGacha: React.FC = () => {
   };
 
   const handleFavourite = async (dish: any) => {
-    if (!userId) {
-      toast.info('Vui lòng đăng nhập để lưu món ăn yêu thích.');
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để lưu món yêu thích nhé!');
+      openAuthModal('login');
       return;
     }
     try {
-      await fetch('/api/system-dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          dish_id: dish.id,
-          interaction_type: 'FAVOURITE',
-        }),
-      });
-      toast.success(`Đã lưu "${dish.title}" vào mục yêu thích!`);
-    } catch {
-      toast.error('Lỗi kết nối.');
+      const res = await systemDishesApi.toggleInteraction(dish.id, 'FAVOURITE');
+      toast.success(res.active ? `Đã lưu "${dish.title}" vào mục yêu thích!` : `Đã bỏ yêu thích "${dish.title}".`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối.');
     }
+  };
+
+  const handleOpenAllergy = (dish: any) => {
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để lưu hồ sơ dị ứng nhé!');
+      openAuthModal('login');
+      return;
+    }
+    setActiveAllergyDish(dish);
+    setAllergyModalOpen(true);
   };
 
   return (
@@ -449,14 +447,7 @@ export const CulinaryGacha: React.FC = () => {
                           <FontAwesomeIcon icon={faHeart} />
                         </button>
                         <button
-                          onClick={() => {
-                            if (!userId) {
-                              toast.info('Vui lòng đăng nhập để đánh dấu dị ứng.');
-                              return;
-                            }
-                            setActiveAllergyDish(dish);
-                            setAllergyModalOpen(true);
-                          }}
+                          onClick={() => handleOpenAllergy(dish)}
                           className="size-7 rounded-xl border border-border text-amber-600 hover:bg-amber-500/10 flex items-center justify-center text-xs"
                           title="Báo dị ứng"
                         >
@@ -490,7 +481,6 @@ export const CulinaryGacha: React.FC = () => {
         isOpen={allergyModalOpen}
         onClose={() => setAllergyModalOpen(false)}
         dish={activeAllergyDish}
-        userId={userId || 0}
         onConfirmSuccess={() => {}}
       />
     </div>

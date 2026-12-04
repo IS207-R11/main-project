@@ -6,53 +6,28 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Chỉ chủ sở hữu tài nguyên (tham số route `{id}`/`{userId}`) hoặc các vai trò được liệt kê
+ * (ví dụ `owner:ADMIN,MODERATOR`) mới được đi tiếp. Dùng sau `jwt.auth`.
+ */
 class CheckOwner
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  string  ...$allowedRoles  Roles (Array format) that can bypass ownership check (e.g. 'ADMIN', 'MODERATOR')
-     */
-    public function handle(Request $request, Closure $next, string ...$allowedRoles): Response
+    public function handle(Request $request, Closure $next, string ...$bypassRoles): Response
     {
-        $user = $request->user() ?? $request->attributes->get('auth_user');
+        $user = $request->user();
         if (! $user) {
-            return response()->json(['message' => 'Unauthorized'], 401);
+            return response()->json(['status' => 'error', 'message' => 'Bạn cần đăng nhập để thực hiện thao tác này.'], 401);
         }
 
-        // Bypass cho 1 số role
-        $userRole = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
-
-        // Flatten allowed roles if passed comma-separated
-        $expandedAllowed = [];
-        foreach ($allowedRoles as $r) {
-            foreach (explode(',', $r) as $subR) {
-                $expandedAllowed[] = trim($subR);
-            }
-        }
-
-        if (in_array($userRole, $expandedAllowed, true)) {
+        if (in_array($user->role->value, $bypassRoles, true)) {
             return $next($request);
         }
 
-        // Extract target userId from route or request
-        $targetUserId = $request->route('userId')
-            ?? $request->route('id')
-            ?? $request->route('user_id')
-            ?? $request->route('userID')
-            ?? $request->input('userId')
-            ?? $request->input('user_id')
-            ?? $request->query('userId')
-            ?? $request->query('user_id');
-
-        if ($targetUserId !== null && (int) $targetUserId === (int) $user->user_id) {
+        $targetUserId = $request->route('userId') ?? $request->route('id');
+        if ($targetUserId !== null && (int) $targetUserId === $user->id) {
             return $next($request);
         }
 
-        if ($targetUserId === null) {
-            return $next($request);
-        }
-
-        return response()->json(['message' => 'Unauthorized'], 401);
+        return response()->json(['status' => 'error', 'message' => 'Bạn không có quyền truy cập tài nguyên này.'], 403);
     }
 }

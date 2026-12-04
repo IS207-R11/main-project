@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFlag, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { moderationApi } from '@/api';
 
 const VIOLATION_REASONS = [
   'Spam / Quảng cáo',
@@ -30,7 +31,6 @@ interface ReportModalProps {
   targetType: 'POST' | 'COMMENT';
   targetId: number;
   targetTitle?: string;
-  reporterId: number;
 }
 
 export const ReportModal: React.FC<ReportModalProps> = ({
@@ -39,7 +39,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   targetType,
   targetId,
   targetTitle,
-  reporterId,
 }) => {
   const [selectedReason, setSelectedReason] = useState<string>(VIOLATION_REASONS[0]);
   const [description, setDescription] = useState('');
@@ -48,27 +47,17 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/moderation/report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reporter_id: reporterId,
-          target_type: targetType,
-          target_id: targetId,
-          reason: selectedReason,
-          description: description.trim() || null,
-        }),
+      const data = await moderationApi.report({
+        target_type: targetType,
+        target_id: targetId,
+        reason: selectedReason,
+        description: description.trim() || undefined,
       });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.info(data.message || 'Báo cáo vi phạm đã được gửi đến ban quản trị.');
-        onClose();
-        setDescription('');
-      } else {
-        toast.error(data.message || 'Lỗi khi gửi báo cáo.');
-      }
-    } catch {
-      toast.error('Lỗi kết nối khi gửi báo cáo.');
+      toast.info(data.message || 'Báo cáo vi phạm đã được gửi đến ban quản trị.');
+      onClose();
+      setDescription('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi gửi báo cáo.');
     } finally {
       setIsSubmitting(false);
     }

@@ -6,45 +6,43 @@ use App\Models\User;
 use App\Services\JwtService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Bắt buộc có access token hợp lệ của một tài khoản đang hoạt động.
+ * Danh tính người gọi chỉ lấy từ token: `$request->user()`.
+ */
 class JwtAuth
 {
     public function __construct(private JwtService $jwtService) {}
 
-    /**
-     * Handle an incoming request.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $token = $request->bearerToken();
         if (! $token) {
-            return response()->json(['message' => 'Unauthorized'], 401);
+            return $this->unauthorized('Bạn cần đăng nhập để thực hiện thao tác này.');
         }
 
         $payload = $this->jwtService->validateAccessToken($token);
-        if (! $payload) {
-            return response()->json(['message' => 'Unauthorized'], 401);
-        }
-
-        $user = User::find($payload['user_id']);
+        $user = $payload ? User::find($payload['user_id']) : null;
         if (! $user) {
-            return response()->json(['message' => 'Unauthorized'], 401);
+            return $this->unauthorized('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         }
 
-        if ($user->status instanceof \BackedEnum && $user->status->value === 'BANNED') { // BackedEnum = interface của các scalar enum
-            return response()->json(['message' => 'User is banned'], 401);
+        if (! $user->isActive()) {
+            return $this->unauthorized('Tài khoản đã bị khóa hoặc vô hiệu hóa.');
         }
 
-        $request->setUserResolver(function () use ($user) {
-            return $user;
-        });
-        // Sau dòng này, ở bất kỳ đâu trong cùng request (middleware phía sau, controller, FormRequest), gọi $request->user() sẽ trả về $user mà middleware jwt.auth đã xác thực từ token.
-
-        // Lưu tạm jwt_payload và auth_user vào request
+        Auth::setUser($user);
+        $request->setUserResolver(fn () => $user);
         $request->attributes->set('jwt_payload', $payload);
-        $request->attributes->set('auth_user', $user); // fallback của setUserResolver
 
         return $next($request);
+    }
+
+    private function unauthorized(string $message): Response
+    {
+        return response()->json(['status' => 'error', 'message' => $message], 401);
     }
 }

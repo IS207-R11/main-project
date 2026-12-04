@@ -147,31 +147,4 @@ export function isFoodMatchingFilter(
 /**
  * Resolves eligible food IDs based on filter criteria to pass to Backend Gacha / Tinder API
  */
-export async function resolveEligibleFoodIds(
-  criteria: FoodFilterCriteria,
-  cachedFoods?: { food_id: number; name: string; description?: string | null }[]
-): Promise<number[] | undefined> {
-  const hasDietary = criteria.dietary && criteria.dietary !== 'all';
-  const hasAllergies = criteria.allergies && criteria.allergies.length > 0;
-  const hasSession = criteria.mealSession && criteria.mealSession !== 'all';
-  const hasCustomFoodSet = criteria.foodSet && criteria.foodSet.length > 0;
-
-  if (!hasDietary && !hasAllergies && !hasSession && !hasCustomFoodSet) {
-    return undefined;
-  }
-
-  if (hasCustomFoodSet && !hasDietary && !hasAllergies && !hasSession) {
-    return criteria.foodSet;
-  }
-
-  let foods = cachedFoods;
-  if (!foods || foods.length === 0) {
-    const { foodsApi } = await import('@/api');
-    const res = await foodsApi.list({ pageSize: 150 });
-    foods = res.data || [];
-  }
-
-  const matching = foods.filter((f) => isFoodMatchingFilter(f, criteria));
-  return matching.map((f) => f.food_id);
-}
 

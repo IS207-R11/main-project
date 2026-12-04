@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('community_topics')) {
+        if (! Schema::hasTable('community_topics')) {
             Schema::create('community_topics', function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('title', 255);
@@ -29,4 +29,3 @@ return new class extends Migration
         Schema::dropIfExists('community_topics');
     }
 };
-

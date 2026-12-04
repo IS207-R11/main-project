@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('moderation_reports')) {
+        if (! Schema::hasTable('moderation_reports')) {
             Schema::create('moderation_reports', function (Blueprint $table) {
                 $table->increments('id');
                 $table->unsignedInteger('reporter_id');
@@ -31,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('moderation_reports');
     }
 };
-

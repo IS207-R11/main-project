@@ -2,26 +2,32 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin User
+ */
 class UserResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
+     * `user_id` và `username` là alias của `id` và `display_name`, giữ tương thích với client.
      *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
         return [
-            'user_id' => $this->user_id,
-            'role' => $this->role instanceof \BackedEnum ? $this->role->value : $this->role,
+            'id' => $this->id,
+            'user_id' => $this->id,
             'email' => $this->email,
-            'username' => $this->username,
-            'address' => $this->address,
-            'status' => $this->status instanceof \BackedEnum ? $this->status->value : $this->status,
-            'created_at' => $this->created_at ? (is_string($this->created_at) ? $this->created_at : $this->created_at->format('Y-m-d H:i:s')) : null,
+            'display_name' => $this->display_name,
+            'username' => $this->display_name,
+            'avatar_url' => $this->avatar_url,
+            'role' => $this->role->value,
+            'status' => $this->status->value,
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

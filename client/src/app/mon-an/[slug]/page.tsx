@@ -82,13 +82,13 @@ function parsePreparationText(text: string) {
 }
 import { AllergyActionModal } from '@/components/food/AllergyActionModal';
 import { useAuth } from '@/context/AuthContext';
+import { systemDishesApi } from '@/api';
 import { formatDurationMinutes, parseServingsCount } from '@/lib/dishNutrition';
 
 export default function DishDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
-  const { user, isLoading: authLoading } = useAuth();
-  const userId = user?.user_id || user?.id;
+  const { isAuthenticated, openAuthModal } = useAuth();
 
   const [dish, setDish] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -102,89 +102,68 @@ export default function DishDetailPage() {
   const fetchDish = async () => {
     setLoading(true);
     try {
-      const userQuery = userId ? `?user_id=${userId}` : '';
-      const res = await fetch(`/api/system-dishes/${slug}${userQuery}`);
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDish(data.data);
-        setIsFavourited(!!data.data.is_favourited);
-        setFavCount(data.data.favourite_count || 0);
-        setIsDisliked(!!data.data.is_disliked);
-      }
+      const data = await systemDishesApi.get(slug);
+      setDish(data.data);
+      setIsFavourited(!!data.data.is_favourited);
+      setFavCount(data.data.favourite_count || 0);
+      setIsDisliked(!!data.data.is_disliked);
     } catch (err) {
       console.error(err);
+      setDish(null);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (slug && !authLoading) fetchDish();
-  }, [slug, userId, authLoading]);
+    if (slug) fetchDish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, isAuthenticated]);
+
+  const requireLogin = (message: string): boolean => {
+    if (isAuthenticated) return true;
+    toast.info(message);
+    openAuthModal('login');
+    return false;
+  };
 
   const toggleCheck = (idx: number) => {
     setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
   const handleFavourite = async () => {
-    if (!userId) {
-      toast.info('Vui lòng đăng nhập để lưu công thức.');
-      return;
-    }
+    if (!requireLogin('Đăng nhập để lưu món yêu thích nhé!')) return;
     const nextState = !isFavourited;
     setIsFavourited(nextState);
     setFavCount((c) => (nextState ? c + 1 : Math.max(0, c - 1)));
 
     try {
-      const res = await fetch('/api/system-dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          dish_id: dish.id,
-          interaction_type: 'FAVOURITE',
-        }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(
-          data.active
-            ? `Đã lưu "${dish.title}" vào mục Món ăn yêu thích!`
-            : `Đã bỏ yêu thích món "${dish.title}".`
-        );
-      }
-    } catch {
+      const data = await systemDishesApi.toggleInteraction(dish.id, 'FAVOURITE');
+      setIsFavourited(data.active);
+      toast.success(
+        data.active
+          ? `Đã lưu "${dish.title}" vào mục Món ăn yêu thích!`
+          : `Đã bỏ yêu thích món "${dish.title}".`
+      );
+    } catch (err) {
       setIsFavourited(!nextState);
       setFavCount((c) => (nextState ? c - 1 : c + 1));
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối.');
     }
   };
 
   const handleDislike = async () => {
-    if (!userId) {
-      toast.info('Vui lòng đăng nhập để ẩn món ăn.');
-      return;
-    }
+    if (!requireLogin('Đăng nhập để AnGi ghi nhớ khẩu vị của bạn nhé!')) return;
     try {
-      const res = await fetch('/api/system-dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          dish_id: dish.id,
-          interaction_type: 'DISLIKE',
-        }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        setIsDisliked(data.active);
-        toast.info(
-          data.active
-            ? `Đã ẩn món này khỏi gợi ý cá nhân của bạn.`
-            : `Đã bỏ trạng thái không thích.`
-        );
-      }
-    } catch {
-      toast.error('Lỗi kết nối.');
+      const data = await systemDishesApi.toggleInteraction(dish.id, 'DISLIKE');
+      setIsDisliked(data.active);
+      toast.info(
+        data.active
+          ? `Đã ẩn món này khỏi gợi ý cá nhân của bạn.`
+          : `Đã bỏ trạng thái không thích.`
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối.');
     }
   };
 
@@ -486,13 +465,7 @@ export default function DishDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  if (!userId) {
-                    toast.info('Vui lòng đăng nhập để báo dị ứng.');
-                    return;
-                  }
-                  setAllergyModalOpen(true);
-                }}
+                onClick={() => requireLogin('Đăng nhập để lưu hồ sơ dị ứng nhé!') && setAllergyModalOpen(true)}
                 className={`rounded-2xl text-xs font-semibold gap-1.5 ${
                   dish.is_allergic ? 'bg-amber-500/15 border-amber-500 text-amber-600' : 'border-border'
                 }`}
@@ -941,12 +914,7 @@ export default function DishDetailPage() {
       <AllergyActionModal
         isOpen={allergyModalOpen}
         onClose={() => setAllergyModalOpen(false)}
-        dish={
-          dish
-            ? { ...dish, ingredients: dish.allergy_ingredients || dish.ingredients }
-            : null
-        }
-        userId={userId || 0}
+        dish={dish ? { ...dish, ingredients: dish.allergy_ingredients || dish.ingredients } : null}
         onConfirmSuccess={() => fetchDish()}
       />
     </div>

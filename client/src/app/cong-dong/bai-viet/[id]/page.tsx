@@ -22,13 +22,21 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ReportModal } from '@/components/community/ReportModal';
 import { useAuth } from '@/context/AuthContext';
+import { communityApi } from '@/api';
 
 export default function PostDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { user, isAuthenticated, isModerator, openAuthModal } = useAuth();
+  const currentUserId = user?.user_id ?? user?.id ?? null;
+
+  const requireLogin = (message: string): boolean => {
+    if (isAuthenticated) return true;
+    toast.info(message);
+    openAuthModal('login');
+    return false;
+  };
 
   const [post, setPost] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -49,13 +57,11 @@ export default function PostDetailPage() {
   const fetchPost = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/community/posts/${id}`);
-      const data = await res.json();
-      if (data.status === 'success') {
-        setPost(data.data);
-      }
+      const data = await communityApi.getPost(id);
+      setPost(data.data);
     } catch (err) {
       console.error(err);
+      setPost(null);
     } finally {
       setLoading(false);
     }
@@ -63,35 +69,28 @@ export default function PostDetailPage() {
 
   useEffect(() => {
     if (id) fetchPost();
-  }, [id]);
+    // Tải lại khi đăng nhập/đăng xuất: bài chờ duyệt chỉ tác giả và kiểm duyệt viên xem được.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isAuthenticated]);
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentContent.trim()) return;
+    if (!requireLogin('Đăng nhập để bình luận nhé!')) return;
 
     setIsSubmittingComment(true);
     try {
-      const res = await fetch('/api/community/comments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          post_id: post.id,
-          user_id: userId,
-          content: commentContent.trim(),
-          image_url: cooksnapPhoto.trim() ? [cooksnapPhoto.trim()] : null,
-        }),
+      await communityApi.createComment({
+        post_id: post.id,
+        content: commentContent.trim(),
+        image_url: cooksnapPhoto.trim() ? [cooksnapPhoto.trim()] : undefined,
       });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(cooksnapPhoto ? 'Đã gửi bình luận Cooksnap của bạn!' : 'Đã đăng bình luận!');
-        setCommentContent('');
-        setCooksnapPhoto('');
-        fetchPost();
-      } else {
-        toast.error(data.message || 'Lỗi khi gửi bình luận.');
-      }
-    } catch {
-      toast.error('Lỗi kết nối.');
+      toast.success(cooksnapPhoto ? 'Đã gửi bình luận Cooksnap của bạn!' : 'Đã đăng bình luận!');
+      setCommentContent('');
+      setCooksnapPhoto('');
+      fetchPost();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi gửi bình luận.');
     } finally {
       setIsSubmittingComment(false);
     }
@@ -100,20 +99,11 @@ export default function PostDetailPage() {
   const handleDeletePost = async () => {
     if (!confirm('Bạn có chắc chắn muốn xóa bài viết này không?')) return;
     try {
-      const res = await fetch(`/api/community/posts/${id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success('Đã xóa bài viết.');
-        router.push('/cong-dong');
-      } else {
-        toast.error(data.message || 'Không thể xóa bài viết.');
-      }
-    } catch {
-      toast.error('Lỗi kết nối.');
+      await communityApi.deletePost(post.id);
+      toast.success('Đã xóa bài viết.');
+      router.push('/cong-dong');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa bài viết.');
     }
   };
 
@@ -140,7 +130,8 @@ export default function PostDetailPage() {
     );
   }
 
-  const isOwner = post.author_id === userId;
+  const isOwner = currentUserId !== null && post.author_id === currentUserId;
+  const canDelete = isOwner || isModerator;
   const cooksnaps = (post.comments || []).filter((c: any) => c.photos && c.photos.length > 0);
 
   return (
@@ -154,7 +145,7 @@ export default function PostDetailPage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            {isOwner && (
+            {canDelete && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -168,6 +159,7 @@ export default function PostDetailPage() {
 
             <button
               onClick={() => {
+                if (!requireLogin('Đăng nhập để báo cáo vi phạm nhé!')) return;
                 setReportTarget({ type: 'POST', id: post.id, title: post.title });
                 setReportModalOpen(true);
               }}
@@ -181,6 +173,15 @@ export default function PostDetailPage() {
       </div>
 
       <div className="container mx-auto max-w-3xl px-4 pt-8 space-y-8">
+        {post.status && post.status !== 'PUBLISHED' && (
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+            {post.status === 'PENDING' && 'Bài viết đang chờ kiểm duyệt — chỉ bạn và ban quản trị nhìn thấy.'}
+            {post.status === 'HIDDEN' && 'Bài viết đang bị tạm ẩn do có nhiều báo cáo vi phạm.'}
+            {post.status === 'DELETED' &&
+              `Bài viết đã bị từ chối/xóa${post.reject_reason ? `: ${post.reject_reason}` : '.'}`}
+          </div>
+        )}
+
         {/* Title & Author Info */}
         <div className="space-y-4">
           <span className="text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">
@@ -384,6 +385,7 @@ export default function PostDetailPage() {
 
                     <button
                       onClick={() => {
+                        if (!requireLogin('Đăng nhập để báo cáo vi phạm nhé!')) return;
                         setReportTarget({ type: 'COMMENT', id: c.id, title: c.content });
                         setReportModalOpen(true);
                       }}
@@ -422,7 +424,6 @@ export default function PostDetailPage() {
         targetType={reportTarget.type}
         targetId={reportTarget.id}
         targetTitle={reportTarget.title}
-        reporterId={userId}
       />
     </div>
   );

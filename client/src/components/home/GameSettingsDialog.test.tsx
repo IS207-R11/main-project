@@ -31,11 +31,11 @@ vi.mock('@/context/GameSettingsContext', () => ({
 }));
 
 vi.mock('@/api', () => ({
-  foodsApi: {
+  systemDishesApi: {
     list: vi.fn().mockResolvedValue({
       data: [
-        { food_id: 1, name: 'Phở Bò' },
-        { food_id: 2, name: 'Bún Chả' },
+        { id: 1, title: 'Phở Bò' },
+        { id: 2, title: 'Bún Chả' },
       ],
     }),
   },

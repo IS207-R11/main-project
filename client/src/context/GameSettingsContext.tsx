@@ -1,8 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import type { ExclusionType } from "@/api/types";
 import type { DietaryType, MealSessionType } from "@/lib/foodFilter";
+
+export type ExclusionType = "newest" | "oldest" | "random";
 
 export interface GachaSettings {
   numberOfExcludedEaten: number;

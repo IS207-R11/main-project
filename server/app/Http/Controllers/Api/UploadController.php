@@ -26,7 +26,7 @@ class UploadController extends Controller
                     properties: [
                         new OA\Property(
                             property: 'image',
-                            description: 'Image file (max 5MB, format: jpeg, png, jpg, webp, gif, svg, avif)',
+                            description: 'Image file (max 5MB, format: jpeg, png, jpg, webp, gif, avif)',
                             type: 'string',
                             format: 'binary'
                         ),
@@ -73,14 +73,14 @@ class UploadController extends Controller
                 'required',
                 'file',
                 'image',
-                'mimes:jpeg,png,jpg,webp,gif,svg,avif',
+                'mimes:jpeg,png,jpg,webp,gif,avif',
                 'max:5120', // Giới hạn tối đa 5MB
             ],
         ], [
             'image.required' => 'Vui lòng chọn file hình ảnh cần tải lên.',
             'image.file' => 'Dữ liệu tải lên phải là một tập tin hợp lệ.',
             'image.image' => 'File tải lên bắt buộc phải là định dạng hình ảnh.',
-            'image.mimes' => 'Hình ảnh chỉ chấp nhận các định dạng: jpeg, png, jpg, webp, gif, svg, avif.',
+            'image.mimes' => 'Hình ảnh chỉ chấp nhận các định dạng: jpeg, png, jpg, webp, gif, avif.',
             'image.max' => 'Kích thước ảnh phải dưới 5MB.',
         ]);
 

@@ -15,11 +15,11 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
+import { communityApi } from '@/api';
 
 export default function CreateRecipePage() {
   const router = useRouter();
-  const { user } = useAuth();
-  const userId = user?.user_id || user?.id || 1;
+  const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
 
   const [topics, setTopics] = useState<any[]>([]);
   const [topicId, setTopicId] = useState<number>(1);
@@ -43,15 +43,23 @@ export default function CreateRecipePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    fetch('/api/community/topics')
-      .then((res) => res.json())
+    communityApi
+      .listTopics()
       .then((data) => {
-        if (data.status === 'success' && data.data.length > 0) {
+        if (data.data.length > 0) {
           setTopics(data.data);
           setTopicId(data.data[0].id);
         }
-      });
+      })
+      .catch(() => toast.error('Không tải được danh sách chủ đề.'));
   }, []);
+
+  // Đăng bài yêu cầu đăng nhập: mời đăng nhập ngay khi vào trang.
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      openAuthModal('login');
+    }
+  }, [authLoading, isAuthenticated, openAuthModal]);
 
   const addIngredient = () => {
     setIngredients([...ingredients, '']);
@@ -101,31 +109,27 @@ export default function CreateRecipePage() {
       return;
     }
 
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để chia sẻ công thức nhé!');
+      openAuthModal('login');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/community/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic_id: topicId,
-          author_id: userId,
-          title: title.trim(),
-          story: story.trim() || null,
-          servings: servings || 2,
-          cook_time: cookTime || '30 phút',
-          ingredients: filteredIngredients,
-          steps: filteredSteps,
-        }),
+      const data = await communityApi.createPost({
+        topic_id: topicId,
+        title: title.trim(),
+        story: story.trim() || undefined,
+        servings: servings || 2,
+        cook_time: cookTime || '30 phút',
+        ingredients: filteredIngredients,
+        steps: filteredSteps.map((s) => ({ text: s.text.trim(), image: s.image.trim() || null })),
       });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success('Đã gửi công thức thành công! Món của bạn đang chờ Admin duyệt để hiển thị.');
-        router.push(`/cong-dong`);
-      } else {
-        toast.error(data.message || 'Lỗi khi đăng bài.');
-      }
-    } catch {
-      toast.error('Lỗi kết nối khi gửi công thức.');
+      toast.success('Đã gửi công thức thành công! Món của bạn đang chờ kiểm duyệt để hiển thị.');
+      router.push(`/cong-dong/bai-viet/${data.data.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi đăng bài.');
     } finally {
       setIsSubmitting(false);
     }

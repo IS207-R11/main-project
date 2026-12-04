@@ -17,6 +17,8 @@ import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AllergyActionModal } from './AllergyActionModal';
+import { systemDishesApi } from '@/api';
+import { useAuth } from '@/context/AuthContext';
 import { formatDurationMinutes, parseServingsCount } from '@/lib/dishNutrition';
 
 export interface MonNgonDish {
@@ -28,15 +30,15 @@ export interface MonNgonDish {
   total_calo: number;
   cook_time_minutes?: number | null;
   favourite_count: number;
-  source_url?: string;
+  source_url?: string | null;
   is_favourited?: boolean;
   is_disliked?: boolean;
   is_allergic?: boolean;
-  ingredients?: any[];
+  ingredients?: { ingredient_id?: number | null; name: string }[];
   parsed_instructions?: {
     prep_time?: string;
     cook_time?: string;
-    servings?: number;
+    servings?: number | string;
     difficulty?: string;
     description?: string;
   };
@@ -44,12 +46,12 @@ export interface MonNgonDish {
 
 interface MonNgonCardProps {
   dish: MonNgonDish;
-  userId?: number;
   onInteractionChange?: () => void;
   onDismiss?: (dishId: number) => void;
 }
 
-export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onInteractionChange, onDismiss }) => {
+export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, onInteractionChange, onDismiss }) => {
+  const { isAuthenticated, openAuthModal } = useAuth();
   const [isFavourited, setIsFavourited] = useState<boolean>(!!dish.is_favourited);
   const [favCount, setFavCount] = useState<number>(dish.favourite_count || 0);
   const [allergyModalOpen, setAllergyModalOpen] = useState(false);
@@ -73,9 +75,9 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onIntera
   const handleFavourite = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
-    if (!userId) {
-      toast.info('Vui lòng đăng nhập để lưu món ăn yêu thích.');
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để lưu món yêu thích nhé!');
+      openAuthModal('login');
       return;
     }
 
@@ -84,37 +86,27 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onIntera
     setFavCount((c) => (nextState ? c + 1 : Math.max(0, c - 1)));
 
     try {
-      const res = await fetch('/api/system-dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          dish_id: dish.id,
-          interaction_type: 'FAVOURITE',
-        }),
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        toast.success(
-          data.active
-            ? `Đã lưu "${dish.title}" vào mục Món ăn yêu thích!`
-            : `Đã bỏ yêu thích món "${dish.title}".`
-        );
-        onInteractionChange?.();
-      }
-    } catch {
+      const data = await systemDishesApi.toggleInteraction(dish.id, 'FAVOURITE');
+      setIsFavourited(data.active);
+      toast.success(
+        data.active
+          ? `Đã lưu "${dish.title}" vào mục Món ăn yêu thích!`
+          : `Đã bỏ yêu thích món "${dish.title}".`
+      );
+      onInteractionChange?.();
+    } catch (err) {
       setIsFavourited(!nextState);
       setFavCount((c) => (nextState ? c - 1 : c + 1));
-      toast.error('Lỗi kết nối khi cập nhật yêu thích.');
+      toast.error(err instanceof Error ? err.message : 'Lỗi kết nối khi cập nhật yêu thích.');
     }
   };
 
   const handleDislike = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
-    if (!userId) {
-      toast.info('Vui lòng đăng nhập để ẩn món ăn.');
+    if (!isAuthenticated) {
+      toast.info('Đăng nhập để AnGi ghi nhớ món bạn không thích nhé!');
+      openAuthModal('login');
       return;
     }
 
@@ -124,23 +116,10 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onIntera
     toast.info(`Đã ẩn món "${dish.title}" khỏi gợi ý của bạn.`);
 
     try {
-      const res = await fetch('/api/system-dishes/interact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: userId,
-          dish_id: dish.id,
-          interaction_type: 'DISLIKE',
-        }),
-      });
-      const data = await res.json();
-      if (data.status !== 'success') {
-        setIsDismissed(false);
-        toast.error('Không thể lưu trạng thái không thích.');
-      }
-    } catch {
+      await systemDishesApi.toggleInteraction(dish.id, 'DISLIKE');
+    } catch (err) {
       setIsDismissed(false);
-      toast.error('Lỗi kết nối máy chủ.');
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu trạng thái không thích.');
     }
   };
 
@@ -234,10 +213,6 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onIntera
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (!userId) {
-                    toast.info('Vui lòng đăng nhập để báo dị ứng.');
-                    return;
-                  }
                   setAllergyModalOpen(true);
                 }}
                 className={`size-7.5 rounded-xl border flex items-center justify-center text-xs transition-colors cursor-pointer ${
@@ -270,7 +245,6 @@ export const MonNgonCard: React.FC<MonNgonCardProps> = ({ dish, userId, onIntera
         isOpen={allergyModalOpen}
         onClose={() => setAllergyModalOpen(false)}
         dish={dish}
-        userId={userId || 0}
         onConfirmSuccess={() => {
           setIsDismissed(true);
           onDismiss?.(dish.id);

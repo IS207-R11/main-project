@@ -1,6 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
+use App\Services\JwtService;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
 /*
@@ -15,7 +17,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(LazilyRefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -44,7 +46,12 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Header Authorization với access token hợp lệ cho người dùng đã cho.
+ *
+ * @return array<string, string>
+ */
+function authHeaders(User $user): array
 {
-    // ..
+    return ['Authorization' => 'Bearer '.app(JwtService::class)->generateAccessToken($user)];
 }

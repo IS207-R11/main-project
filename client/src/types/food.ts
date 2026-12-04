@@ -1,4 +1,5 @@
-import type { FoodStatus } from "@/api/types/foods";
+/** Trạng thái thẻ món (giữ cho tương thích giao diện thẻ bài). */
+export type FoodStatus = "ACTIVE" | "PENDING" | "DISABLED";
 
 export type Rarity = "C" | "UC" | "SR" | "SSR";
 export type FoodRank = Rarity;

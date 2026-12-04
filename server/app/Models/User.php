@@ -4,86 +4,106 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * @property int $id
+ * @property string $email
+ * @property string $password_hash
+ * @property string $display_name
+ * @property string|null $avatar_url
+ * @property UserRole $role
+ * @property UserStatus $status
+ */
 class User extends Authenticatable
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $table = 'USERS';
-
-    protected $primaryKey = 'user_id';
-
-    public $timestamps = false;
+    protected $table = 'users';
 
     protected $fillable = [
         'email',
-        'username',
-        'address',
+        'password_hash',
+        'display_name',
+        'avatar_url',
         'role',
         'status',
-        'hashed_password',
     ];
 
     protected $hidden = [
-        'hashed_password',
+        'password_hash',
     ];
 
-    /**
-     * Get the password for the user.
-     */
-    public function getAuthPassword(): string
-    {
-        return $this->hashed_password;
-    }
-
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'role' => UserRole::class,
             'status' => UserStatus::class,
             'created_at' => 'datetime',
+            'updated_at' => 'datetime',
         ];
     }
 
-    public function favoriteFoods(): BelongsToMany
+    /** Alias giữ tương thích với payload JWT và client (`user_id`). */
+    public function getUserIdAttribute(): int
     {
-        return $this->belongsToMany(Food::class, 'FAVORITE_FOODS', 'user_id', 'food_id')
-            ->withPivot('note');
+        return (int) $this->id;
     }
 
-    public function hatedFoods(): BelongsToMany
+    public function getAuthPassword(): string
     {
-        return $this->belongsToMany(Food::class, 'HATED_FOODS', 'user_id', 'food_id')
-            ->withPivot('note');
+        return $this->password_hash;
     }
 
-    public function eatenFoods(): HasMany
+    public function hasRole(UserRole ...$roles): bool
     {
-        return $this->hasMany(EatenFood::class, 'user_id', 'user_id');
+        return in_array($this->role, $roles, true);
     }
 
-    public function gachaFoods(): HasMany
+    public function isAdmin(): bool
     {
-        return $this->hasMany(GachaFood::class, 'user_id', 'user_id');
+        return $this->role === UserRole::ADMIN;
     }
 
-    public function reports(): HasMany
+    /** ADMIN hoặc MODERATOR. */
+    public function isStaff(): bool
     {
-        return $this->hasMany(Report::class, 'author_id', 'user_id');
+        return $this->hasRole(UserRole::ADMIN, UserRole::MODERATOR);
     }
 
-    public function contributedFoods(): HasMany
+    public function isActive(): bool
     {
-        return $this->hasMany(Food::class, 'contributor_id', 'user_id');
+        return $this->status === UserStatus::ACTIVE;
+    }
+
+    public function allergyIngredients(): BelongsToMany
+    {
+        return $this->belongsToMany(NutritionIngredient::class, 'user_allergy_ingredients', 'user_id', 'ingredient_id');
+    }
+
+    public function dishInteractions(): HasMany
+    {
+        return $this->hasMany(UserDishInteraction::class, 'user_id');
+    }
+
+    public function eatenDishes(): HasMany
+    {
+        return $this->hasMany(UserEatenDish::class, 'user_id');
+    }
+
+    public function communityPosts(): HasMany
+    {
+        return $this->hasMany(CommunityPost::class, 'author_id');
+    }
+
+    public function feedbackReports(): HasMany
+    {
+        return $this->hasMany(FeedbackReport::class, 'author_id');
     }
 }

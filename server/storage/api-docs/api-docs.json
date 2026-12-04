@@ -12,13 +12,64 @@
         }
     ],
     "paths": {
+        "/admin/stats": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Số liệu tổng quan và chuỗi thời gian cho dashboard (ADMIN, MODERATOR)",
+                "operationId": "d5fcbecc2c3a02b8cedc6aa31e937499",
+                "parameters": [
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 90,
+                            "minimum": 7
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data}"
+                    },
+                    "403": {
+                        "description": "Không đủ quyền"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/admin/audit-logs": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Nhật ký kiểm toán (ADMIN)",
+                "operationId": "1851b21a771843b4fdda3930533b0f17",
+                "responses": {
+                    "200": {
+                        "description": "{data, total_records}"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/auth/signin": {
             "post": {
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "User sign in",
-                "description": "Authenticate user with username/email and password, returns access and refresh tokens",
+                "summary": "Đăng nhập bằng email (hoặc tên hiển thị) và mật khẩu",
                 "operationId": "3b511fa8d20576f762b94d044fe91438",
                 "requestBody": {
                     "required": true,
@@ -31,13 +82,14 @@
                                 ],
                                 "properties": {
                                     "username": {
+                                        "description": "Email hoặc tên hiển thị",
                                         "type": "string",
-                                        "example": "john_doe"
+                                        "example": "admin@angi.vn"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "Secret123!"
+                                        "example": "Admin@123"
                                     }
                                 },
                                 "type": "object"
@@ -47,32 +99,16 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Sign in successful",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "access_token": {
-                                            "type": "string"
-                                        },
-                                        "refresh_token": {
-                                            "type": "string"
-                                        },
-                                        "token_type": {
-                                            "type": "string",
-                                            "example": "Bearer"
-                                        },
-                                        "user": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "{access_token, refresh_token, token_type, user}"
                     },
                     "401": {
-                        "description": "Invalid credentials or disabled account"
+                        "description": "Sai thông tin đăng nhập hoặc tài khoản bị khóa"
+                    },
+                    "422": {
+                        "description": "Thiếu dữ liệu"
+                    },
+                    "429": {
+                        "description": "Đăng nhập sai quá nhiều lần"
                     }
                 }
             }
@@ -82,8 +118,7 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "User sign up",
-                "description": "Register a new user account with username, email, password, and address",
+                "summary": "Đăng ký tài khoản mới",
                 "operationId": "67fd37db7cecd428148771f4e12fb15a",
                 "requestBody": {
                     "required": true,
@@ -92,26 +127,24 @@
                             "schema": {
                                 "required": [
                                     "username",
+                                    "email",
                                     "password"
                                 ],
                                 "properties": {
                                     "username": {
+                                        "description": "Tên hiển thị",
                                         "type": "string",
-                                        "example": "new_user"
+                                        "example": "bep_nha_lan"
                                     },
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "new_user@example.com"
+                                        "example": "lan@example.com"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
                                         "example": "Secret123!"
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "example": "123 Nguyen Trai, Q1, HCMC"
                                     }
                                 },
                                 "type": "object"
@@ -121,10 +154,10 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "User created successfully"
+                        "description": "Đã tạo tài khoản"
                     },
                     "422": {
-                        "description": "Validation error"
+                        "description": "Dữ liệu không hợp lệ"
                     }
                 }
             }
@@ -134,31 +167,11 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "User sign out",
-                "description": "Invalidate refresh token and log user out",
+                "summary": "Đăng xuất: thu hồi refresh token",
                 "operationId": "e331a57ed9b27dc4b469e8e1ca2c3470",
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "username": {
-                                        "type": "string",
-                                        "example": "john_doe"
-                                    },
-                                    "refreshToken": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Signed out successfully"
+                        "description": "Đã đăng xuất"
                     }
                 }
             }
@@ -168,46 +181,14 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Refresh access token",
-                "description": "Provide a valid refresh token to get a new access token",
+                "summary": "Cấp access token mới từ refresh token",
                 "operationId": "0bf199e19c06d23a1bf8759c4648856a",
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "refreshToken": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Token refreshed successfully",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "access_token": {
-                                            "type": "string"
-                                        },
-                                        "token_type": {
-                                            "type": "string",
-                                            "example": "Bearer"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "{access_token, token_type}"
                     },
                     "401": {
-                        "description": "Invalid or expired refresh token"
+                        "description": "Refresh token không hợp lệ"
                     }
                 }
             }
@@ -217,8 +198,7 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Change user password",
-                "description": "Update password for a specific user (Allowed for OWNER and ADMIN; Admin does not need old password)",
+                "summary": "Đổi mật khẩu (chủ tài khoản cần mật khẩu cũ; ADMIN đặt lại không cần)",
                 "operationId": "dcfa1f46d3d8df589fd1818fdcbf2369",
                 "parameters": [
                     {
@@ -230,38 +210,15 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "newPassword"
-                                ],
-                                "properties": {
-                                    "oldPassword": {
-                                        "type": "string",
-                                        "format": "password"
-                                    },
-                                    "newPassword": {
-                                        "type": "string",
-                                        "format": "password"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Password changed successfully"
+                        "description": "Đã đổi mật khẩu"
                     },
-                    "401": {
-                        "description": "Unauthorized or incorrect old password"
+                    "403": {
+                        "description": "Không phải chủ tài khoản hoặc ADMIN"
                     },
-                    "404": {
-                        "description": "User not found"
+                    "422": {
+                        "description": "Mật khẩu không hợp lệ / mật khẩu cũ sai"
                     }
                 },
                 "security": [
@@ -271,1898 +228,808 @@
                 ]
             }
         },
-        "/foods": {
+        "/community/comments": {
+            "post": {
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Bình luận / gửi ảnh Cooksnap cho bài viết đã xuất bản",
+                "operationId": "857dbfbc5e34c0a20e39ef66c8f5bb8d",
+                "responses": {
+                    "201": {
+                        "description": "Đã bình luận"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập"
+                    },
+                    "404": {
+                        "description": "Bài viết không tồn tại hoặc chưa công khai"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/community/posts": {
             "get": {
                 "tags": [
-                    "Foods"
+                    "Community"
                 ],
-                "summary": "Get list of foods with filters, pagination, and sorting from V_FOODS_RANKED",
-                "operationId": "d0bcfb89a41dea9059c953cff927c2d7",
+                "summary": "Danh sách bài viết đã xuất bản",
+                "operationId": "bd20d01fe20c109aa60d93c524d65ef2",
                 "parameters": [
                     {
-                        "name": "page",
+                        "name": "topic_id",
                         "in": "query",
-                        "required": false,
                         "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
+                            "type": "integer"
                         }
                     },
                     {
                         "name": "search",
                         "in": "query",
-                        "required": false,
                         "schema": {
                             "type": "string"
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "exclude",
                         "in": "query",
-                        "required": false,
+                        "description": "Loại bài có nguyên liệu này",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
                         "schema": {
                             "type": "string",
                             "enum": [
-                                "ACTIVE",
+                                "newest",
+                                "popular"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 50
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data, total, page, per_page}"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Đăng công thức mới (trạng thái PENDING chờ duyệt)",
+                "operationId": "badd5b2046d997236180c6f345b6ceef",
+                "responses": {
+                    "201": {
+                        "description": "Đã gửi, chờ duyệt"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/community/posts/{id}": {
+            "get": {
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Chi tiết bài viết kèm bình luận",
+                "operationId": "01e25921294a01ff986fc3d36beb8b82",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data}"
+                    },
+                    "404": {
+                        "description": "Không tìm thấy hoặc không có quyền xem"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Xóa bài viết (tác giả hoặc kiểm duyệt viên)",
+                "operationId": "a3c5b498cb2ceef8c4f6401a26524595",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Đã xóa"
+                    },
+                    "403": {
+                        "description": "Không phải tác giả/kiểm duyệt viên"
+                    },
+                    "409": {
+                        "description": "Bài đã bị xóa"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/community/topics": {
+            "get": {
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Danh sách chủ đề cộng đồng",
+                "operationId": "dae3baf2c1d073f5bb160d65982d93da",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data}"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Community"
+                ],
+                "summary": "Tạo chủ đề mới (chặn trùng tên)",
+                "operationId": "6950733104c349d58f7cc0be432d6c19",
+                "responses": {
+                    "201": {
+                        "description": "Đã tạo"
+                    },
+                    "409": {
+                        "description": "{status: duplicate, suggested_topic}"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/system-dishes/{id}/interactions": {
+            "post": {
+                "tags": [
+                    "System dishes"
+                ],
+                "summary": "Bật/tắt tương tác FAVOURITE, DISLIKE, ALLERGY với món ăn",
+                "operationId": "3202eb3ef5531486d5f7932f2ea6ce9b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, interaction_type, active}"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/me/eaten": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Nhật ký ăn uống (lọc theo khoảng ngày, phân trang)",
+                "operationId": "cf34c5c0692f3e086af01000c400042d",
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data, total, total_calo}"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Ghi món đã ăn vào nhật ký",
+                "operationId": "7d0db284e5eaec33fe9a9d8c4a575bf3",
+                "responses": {
+                    "201": {
+                        "description": "Đã ghi"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/me/eaten/{id}": {
+            "put": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Sửa một mục trong nhật ký",
+                "operationId": "9b79153092ac817c606212016a62ca88",
+                "responses": {
+                    "200": {
+                        "description": "Đã cập nhật"
+                    },
+                    "404": {
+                        "description": "Không tìm thấy (hoặc không thuộc về bạn)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Xóa một mục khỏi nhật ký",
+                "operationId": "68111f7dd0746ed00f4c27f0c3adefcb",
+                "responses": {
+                    "200": {
+                        "description": "Đã xóa"
+                    },
+                    "404": {
+                        "description": "Không tìm thấy (hoặc không thuộc về bạn)"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/feedback-reports": {
+            "get": {
+                "tags": [
+                    "Feedback"
+                ],
+                "summary": "Danh sách góp ý (ADMIN, MODERATOR)",
+                "operationId": "4bd77818960380040f4f0f6c2c0ada7f",
+                "responses": {
+                    "200": {
+                        "description": "{data, total_records}"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Feedback"
+                ],
+                "summary": "Gửi góp ý / báo lỗi hệ thống",
+                "operationId": "f6cbe084f57266527316fc3189c27d9c",
+                "responses": {
+                    "201": {
+                        "description": "Đã gửi"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/feedback-reports/{id}/status": {
+            "put": {
+                "tags": [
+                    "Feedback"
+                ],
+                "summary": "Đổi trạng thái góp ý (ADMIN)",
+                "operationId": "e70ad6756adb3a22b745f2550f95636c",
+                "responses": {
+                    "200": {
+                        "description": "Đã cập nhật"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/me/profile": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Hồ sơ cá nhân: dị ứng, món yêu thích/không thích/dị ứng, bài đã đăng",
+                "operationId": "0dafe7ea50f660bce537de0607c494bc",
+                "responses": {
+                    "200": {
+                        "description": "{status, data}"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/me/allergies/{ingredientId}": {
+            "post": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Thêm nguyên liệu vào danh sách dị ứng",
+                "operationId": "89940d3b5729bb96a88277e8b1d5ca4a",
+                "parameters": [
+                    {
+                        "name": "ingredientId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, action: ADDED}"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Bỏ nguyên liệu khỏi danh sách dị ứng",
+                "operationId": "fa9c1373d5ee35b9705bb2106766173e",
+                "parameters": [
+                    {
+                        "name": "ingredientId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, action: REMOVED}"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/me/interactions/{dishId}/{type}": {
+            "delete": {
+                "tags": [
+                    "Me"
+                ],
+                "summary": "Hủy một tương tác (yêu thích/không thích/dị ứng) với món ăn",
+                "operationId": "fd275c18e080472f4198f2e0ad6e87d7",
+                "responses": {
+                    "200": {
+                        "description": "Đã hủy"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/mini-games/tinder": {
+            "get": {
+                "tags": [
+                    "Mini games"
+                ],
+                "summary": "Lấy danh sách món ngẫu nhiên để quẹt thẻ",
+                "operationId": "678b01e4773d6c749d1aed28ceabdab6",
+                "parameters": [
+                    {
+                        "name": "dietary",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "veg",
+                                "meat"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "session",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "price",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "under_30k",
+                                "30k_50k",
+                                "50k_100k",
+                                "over_100k",
+                                "under_50",
+                                "50_80",
+                                "80_120",
+                                "above_120"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, total, count, data}"
+                    }
+                }
+            }
+        },
+        "/mini-games/gacha": {
+            "post": {
+                "tags": [
+                    "Mini games"
+                ],
+                "summary": "Mở gói thẻ món ăn (ưu tiên món yêu thích)",
+                "operationId": "aa695a1a3a0ee059421a76c611d6ce8a",
+                "responses": {
+                    "200": {
+                        "description": "{status, pack_type, card_count, data}"
+                    }
+                }
+            }
+        },
+        "/moderation/reports": {
+            "get": {
+                "tags": [
+                    "Moderation"
+                ],
+                "summary": "Hàng đợi báo cáo vi phạm đang chờ (ADMIN, MODERATOR)",
+                "operationId": "7bf8ad1301052f25a6c5ed35dd941308",
+                "responses": {
+                    "200": {
+                        "description": "{status, data}"
+                    },
+                    "403": {
+                        "description": "Không đủ quyền"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Moderation"
+                ],
+                "summary": "Báo cáo vi phạm một bài viết/bình luận",
+                "operationId": "cb19aef2786b68ae2647dc628882089b",
+                "responses": {
+                    "201": {
+                        "description": "{status, report_id, auto_hidden}"
+                    },
+                    "404": {
+                        "description": "Nội dung không tồn tại"
+                    },
+                    "409": {
+                        "description": "Đã báo cáo nội dung này"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ / tự báo cáo nội dung của mình"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/moderation/reports/{id}/resolve": {
+            "post": {
+                "tags": [
+                    "Moderation"
+                ],
+                "summary": "Xử lý báo cáo: RESOLVE, DISMISS, DELETE_TARGET, BAN_USER (chỉ ADMIN)",
+                "operationId": "3e00affdc5ed2ced127145696fed5e25",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Đã xử lý"
+                    },
+                    "403": {
+                        "description": "Không đủ quyền"
+                    },
+                    "409": {
+                        "description": "Báo cáo đã được xử lý"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/moderation/posts": {
+            "get": {
+                "tags": [
+                    "Moderation"
+                ],
+                "summary": "Danh sách bài viết theo trạng thái để kiểm duyệt (mặc định PENDING)",
+                "operationId": "36cb705979a546c955704b8eb53b5061",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
                                 "PENDING",
-                                "DISABLED"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "sort_by",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "name",
-                                "created_at",
-                                "rating_score",
-                                "cd",
-                                "food_rank"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "sort_order",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "asc",
-                            "enum": [
-                                "asc",
-                                "desc"
+                                "PUBLISHED",
+                                "HIDDEN",
+                                "DELETED"
                             ]
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Paginated list of foods from V_FOODS_RANKED with total records in table",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "properties": {
-                                                    "food_id": {
-                                                        "type": "integer",
-                                                        "example": 1
-                                                    },
-                                                    "name": {
-                                                        "type": "string",
-                                                        "example": "Phở Bò"
-                                                    },
-                                                    "description": {
-                                                        "type": "string",
-                                                        "example": "Phở bò truyền thống",
-                                                        "nullable": true
-                                                    },
-                                                    "image_url": {
-                                                        "type": "string",
-                                                        "example": "https://res.cloudinary.com/...",
-                                                        "nullable": true
-                                                    },
-                                                    "status": {
-                                                        "type": "string",
-                                                        "example": "ACTIVE"
-                                                    },
-                                                    "created_at": {
-                                                        "type": "string",
-                                                        "example": "2026-03-01 12:00:00",
-                                                        "nullable": true
-                                                    },
-                                                    "contributor_id": {
-                                                        "type": "integer",
-                                                        "example": 1,
-                                                        "nullable": true
-                                                    },
-                                                    "rating_score": {
-                                                        "type": "number",
-                                                        "format": "float",
-                                                        "example": 12.5,
-                                                        "nullable": true
-                                                    },
-                                                    "cd": {
-                                                        "type": "number",
-                                                        "format": "float",
-                                                        "example": 0.04,
-                                                        "nullable": true
-                                                    },
-                                                    "food_rank": {
-                                                        "type": "string",
-                                                        "example": "SSR",
-                                                        "enum": [
-                                                            "SSR",
-                                                            "SR",
-                                                            "UC",
-                                                            "C"
-                                                        ]
-                                                    }
-                                                },
-                                                "type": "object"
-                                            }
-                                        },
-                                        "total_records": {
-                                            "type": "integer",
-                                            "example": 120
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
+                        "description": "{status, data, total}"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/moderation/posts/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Moderation"
+                ],
+                "summary": "Duyệt bài viết (PENDING/HIDDEN → PUBLISHED)",
+                "operationId": "1b62805ca46d33b15dbbb238b357639d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
                         }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Đã duyệt"
+                    },
+                    "409": {
+                        "description": "Trạng thái hiện tại không cho phép duyệt"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/moderation/posts/{id}/reject": {
+            "post": {
+                "tags": [
+                    "Moderation"
+                ],
+                "summary": "Từ chối bài viết đang chờ duyệt",
+                "operationId": "01228d6ba2cc33fab872fde7062589db",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Đã từ chối"
+                    },
+                    "409": {
+                        "description": "Bài không ở trạng thái chờ duyệt"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/nutrition-ingredients": {
+            "get": {
+                "tags": [
+                    "Nutrition"
+                ],
+                "summary": "Danh sách nguyên liệu dinh dưỡng",
+                "operationId": "710a9776b2c4192c5b4be0f704f4f600",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data}"
                     }
                 }
-            },
-            "put": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Create a new food item (User can only PUT, default status is PENDING)",
-                "operationId": "72078f194e76eb94b4ece951e7f7dd4d",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "name",
-                                    "description",
-                                    "image_url"
-                                ],
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "example": "Pho Bo"
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "example": "Vietnamese traditional beef noodle soup"
-                                    },
-                                    "image_url": {
-                                        "type": "string",
-                                        "example": "https://example.com/pho.jpg"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Food created with PENDING status"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/gacha": {
-            "post": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Smart Gacha API based on V_FOODS_RANKED",
-                "description": "Picks winner from top 10 ranked foods in V_FOODS_RANKED according to rating_score/cd.",
-                "operationId": "3e3c2a6dbcb6571c75311c8710c293db",
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "numberOfExcludedEaten": {
-                                        "type": "integer",
-                                        "example": 5
-                                    },
-                                    "typeOfExcludedEaten": {
-                                        "type": "string",
-                                        "default": "newest",
-                                        "enum": [
-                                            "newest",
-                                            "oldest",
-                                            "random"
-                                        ]
-                                    },
-                                    "excludedGachaSet": {
-                                        "type": "boolean",
-                                        "example": false
-                                    },
-                                    "foodSet": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        },
-                                        "example": [
-                                            1,
-                                            2,
-                                            3,
-                                            4,
-                                            5
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Gacha winner food from V_FOODS_RANKED",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "data": {
-                                            "properties": {
-                                                "food_id": {
-                                                    "type": "integer",
-                                                    "example": 1
-                                                },
-                                                "name": {
-                                                    "type": "string",
-                                                    "example": "Phở Bò"
-                                                },
-                                                "description": {
-                                                    "type": "string",
-                                                    "example": "Phở bò truyền thống",
-                                                    "nullable": true
-                                                },
-                                                "image_url": {
-                                                    "type": "string",
-                                                    "example": "https://res.cloudinary.com/...",
-                                                    "nullable": true
-                                                },
-                                                "status": {
-                                                    "type": "string",
-                                                    "example": "ACTIVE"
-                                                },
-                                                "created_at": {
-                                                    "type": "string",
-                                                    "example": "2026-03-01 12:00:00",
-                                                    "nullable": true
-                                                },
-                                                "contributor_id": {
-                                                    "type": "integer",
-                                                    "example": 1,
-                                                    "nullable": true
-                                                },
-                                                "rating_score": {
-                                                    "type": "number",
-                                                    "format": "float",
-                                                    "example": 12.5,
-                                                    "nullable": true
-                                                },
-                                                "cd": {
-                                                    "type": "number",
-                                                    "format": "float",
-                                                    "example": 0.04,
-                                                    "nullable": true
-                                                },
-                                                "food_rank": {
-                                                    "type": "string",
-                                                    "example": "SSR",
-                                                    "enum": [
-                                                        "SSR",
-                                                        "SR",
-                                                        "UC",
-                                                        "C"
-                                                    ]
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "No eligible food found"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                }
-            }
-        },
-        "/foods/{foodId}": {
-            "put": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Update a food item (ADMIN only)",
-                "operationId": "8ecf59be36b267c40f2bf5c0ab40ea2a",
-                "parameters": [
-                    {
-                        "name": "foodId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "name": {
-                                        "type": "string"
-                                    },
-                                    "description": {
-                                        "type": "string"
-                                    },
-                                    "image_url": {
-                                        "type": "string"
-                                    },
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "ACTIVE",
-                                            "PENDING",
-                                            "DISABLED"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Food updated successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Food not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Delete food item (ADMIN only)",
-                "operationId": "9f48dac34ea1ddb51f45e5bf599a6237",
-                "parameters": [
-                    {
-                        "name": "foodId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Food deleted successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Food not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/{foodId}/change-status": {
-            "put": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Approve or change food status (ADMIN or MODERATOR)",
-                "operationId": "315c4ca941c8230bd3f1cf12606478e5",
-                "parameters": [
-                    {
-                        "name": "foodId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "status"
-                                ],
-                                "properties": {
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "ACTIVE",
-                                            "PENDING",
-                                            "DISABLED"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Food status updated successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Food not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/favorite/{userId}": {
-            "get": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Get favorite foods of the logged in user (OWNER only)",
-                "operationId": "00ffcb2ea5be9f91b1ab8c4a199d49b2",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Favorite foods list"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "description": "Forbidden"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/favorite": {
-            "put": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Update favorite food note (OWNER only)",
-                "operationId": "74c3df49f776135bc98c18b0122af850",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "food_id"
-                                ],
-                                "properties": {
-                                    "food_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "example": "Updated note"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Favorite updated successfully"
-                    },
-                    "404": {
-                        "description": "Not in favorites"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "post": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Add food to favorites (OWNER only)",
-                "operationId": "1d3bacb1fb470bfef342272b5cd99ba6",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "food_id"
-                                ],
-                                "properties": {
-                                    "food_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "example": "Extra spicy please"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Added to favorites"
-                    },
-                    "404": {
-                        "description": "Food not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Remove food from favorites (OWNER only)",
-                "operationId": "eae72680c26bede74a811b8dc0c4ed0c",
-                "parameters": [
-                    {
-                        "name": "food_id",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Removed from favorites"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/hated/{userId}": {
-            "get": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Get hated foods of the logged in user (OWNER only)",
-                "operationId": "714cfca57ae9b2860dbaa88feb781639",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Hated foods list"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "description": "Forbidden"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/hated": {
-            "put": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Update hated food note (OWNER only)",
-                "operationId": "225f18c8c904500ffce021225eea9f92",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "food_id"
-                                ],
-                                "properties": {
-                                    "food_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "example": "Updated note"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Hated note updated"
-                    },
-                    "404": {
-                        "description": "Not in hated list"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "post": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Add food to hated list (OWNER only)",
-                "operationId": "b70a016181ddc35947012be8941dacf0",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "food_id"
-                                ],
-                                "properties": {
-                                    "food_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "example": "Allergic to peanuts"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Added to hated foods"
-                    },
-                    "404": {
-                        "description": "Food not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Remove food from hated list (OWNER only)",
-                "operationId": "f677f3d0cebbb281262257edb60c41cb",
-                "parameters": [
-                    {
-                        "name": "food_id",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Removed from hated list"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/eaten/{userId}": {
-            "get": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Get eaten foods history of the logged in user (OWNER only)",
-                "operationId": "8a17295835eb93ee3eca66fa089d7c6e",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "sort_order",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "desc",
-                            "enum": [
-                                "asc",
-                                "desc"
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Eaten foods list"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "description": "Forbidden"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/eaten": {
-            "post": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Record an eaten food entry (OWNER only)",
-                "operationId": "06a90d20b07426f4a839c21350a1a3a8",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "food_id"
-                                ],
-                                "properties": {
-                                    "food_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "example": "Ate for dinner with friends"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Eaten food recorded successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/foods/eaten/{foodId}": {
-            "put": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Update an eaten food record (OWNER only)",
-                "operationId": "20be00c7d36ce5484da00e2cb0bd1876",
-                "parameters": [
-                    {
-                        "name": "foodId",
-                        "in": "path",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "food_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "note": {
-                                        "type": "string",
-                                        "example": "Updated note"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Eaten food entry updated"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "description": "Entry not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Foods"
-                ],
-                "summary": "Delete eaten food entry (OWNER only)",
-                "operationId": "9954d5f580d5ec06afb333a7f86604fc",
-                "parameters": [
-                    {
-                        "name": "foodId",
-                        "in": "path",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "food_id",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "eaten_id",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Eaten food entry deleted"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "description": "Eaten food not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/health-profiles/{userId}": {
-            "get": {
-                "tags": [
-                    "Health Profiles"
-                ],
-                "summary": "Get list of health profiles for a user",
-                "operationId": "5a9046abf1463cef5fcb8922375e80d2",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "List of health profiles"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "post": {
-                "tags": [
-                    "Health Profiles"
-                ],
-                "summary": "Create a new health profile",
-                "operationId": "f9ebf19f59c5245af848a3ab10447bec",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "weight",
-                                    "height",
-                                    "date_of_measuring",
-                                    "measuring_method"
-                                ],
-                                "properties": {
-                                    "weight": {
-                                        "type": "number",
-                                        "format": "float",
-                                        "example": 65.5
-                                    },
-                                    "height": {
-                                        "type": "number",
-                                        "format": "float",
-                                        "example": 170
-                                    },
-                                    "date_of_measuring": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-09-20"
-                                    },
-                                    "measuring_method": {
-                                        "type": "string",
-                                        "enum": [
-                                            "STANDING",
-                                            "LAYING"
-                                        ]
-                                    },
-                                    "labor_level": {
-                                        "type": "string",
-                                        "enum": [
-                                            "LOW",
-                                            "MID",
-                                            "HEAVY"
-                                        ]
-                                    },
-                                    "maternity_status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "FIRST_3_MONTHS",
-                                            "MID_3_MONTHS",
-                                            "FINAL_3_MONTHS",
-                                            "BREASTFEEDING"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Health profile created successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/health-profiles/{userId}/{profileId}": {
-            "put": {
-                "tags": [
-                    "Health Profiles"
-                ],
-                "summary": "Update a health profile",
-                "operationId": "e9b88126908c54ae86ebba7c5a902e9f",
-                "parameters": [
-                    {
-                        "name": "userId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "profileId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "weight": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "height": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "date_of_measuring": {
-                                        "type": "string",
-                                        "format": "date"
-                                    },
-                                    "measuring_method": {
-                                        "type": "string",
-                                        "enum": [
-                                            "STANDING",
-                                            "LAYING"
-                                        ]
-                                    },
-                                    "labor_level": {
-                                        "type": "string",
-                                        "enum": [
-                                            "LOW",
-                                            "MID",
-                                            "HEAVY"
-                                        ]
-                                    },
-                                    "maternity_status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "FIRST_3_MONTHS",
-                                            "MID_3_MONTHS",
-                                            "FINAL_3_MONTHS",
-                                            "BREASTFEEDING"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Health profile updated successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Health profile not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/health-profiles/{profileId}": {
-            "delete": {
-                "tags": [
-                    "Health Profiles"
-                ],
-                "summary": "Delete a health profile (OWNER only)",
-                "operationId": "46009154674ca22e556ade6b4a96bd8a",
-                "parameters": [
-                    {
-                        "name": "profileId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Health profile deleted successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Health profile not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/nutritions": {
-            "get": {
-                "tags": [
-                    "Nutritions"
-                ],
-                "summary": "Get list of nutritions with search and sorting",
-                "operationId": "2b40e060b7ea7636b74350d09e0b22ce",
-                "parameters": [
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "sort_by",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "sort_order",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "asc",
-                            "enum": [
-                                "asc",
-                                "desc"
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Paginated list of nutritions"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Nutritions"
-                ],
-                "summary": "Create a new nutrition item (USER or ADMIN)",
-                "operationId": "e7f180b050ff938f1bee83bebedb3358",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "nutrition_name"
-                                ],
-                                "properties": {
-                                    "nutrition_name": {
-                                        "type": "string",
-                                        "example": "Protein"
-                                    },
-                                    "calories": {
-                                        "type": "number",
-                                        "format": "float",
-                                        "example": 4
-                                    },
-                                    "serving_size_g": {
-                                        "type": "number",
-                                        "format": "float",
-                                        "example": 100
-                                    },
-                                    "fat_total_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fat_saturated_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fat_trans_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "protein_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "sodium_mg": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "potassium_mg": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "cholesterol_mg": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "carbohydrates_total_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fiber_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "sugar_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Nutrition created successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/nutritions/options": {
-            "get": {
-                "tags": [
-                    "Nutritions"
-                ],
-                "summary": "Search nutritions and return top 5 options (ID and name only)",
-                "operationId": "4517f440ad1600bfb61f9a67529bb9b8",
-                "parameters": [
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Top 5 nutrition options"
-                    }
-                }
-            }
-        },
-        "/nutritions/{nutritionId}": {
-            "get": {
-                "tags": [
-                    "Nutritions"
-                ],
-                "summary": "Get details of a nutrition item",
-                "operationId": "2122e7ca4d5bcde5048c2237628ce682",
-                "parameters": [
-                    {
-                        "name": "nutritionId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Nutrition details"
-                    },
-                    "404": {
-                        "description": "Nutrition not found"
-                    }
-                }
-            },
-            "put": {
-                "tags": [
-                    "Nutritions"
-                ],
-                "summary": "Update nutrition item (ADMIN only)",
-                "operationId": "b310904c7844b11ac6329074479a81c5",
-                "parameters": [
-                    {
-                        "name": "nutritionId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "nutrition_name": {
-                                        "type": "string"
-                                    },
-                                    "calories": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "serving_size_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fat_total_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fat_saturated_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fat_trans_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "protein_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "sodium_mg": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "potassium_mg": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "cholesterol_mg": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "carbohydrates_total_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "fiber_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    },
-                                    "sugar_g": {
-                                        "type": "number",
-                                        "format": "float"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Nutrition updated successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Nutrition not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Nutritions"
-                ],
-                "summary": "Delete nutrition item (ADMIN only)",
-                "operationId": "0a448e1c8aa978bc885f65a9cc212c2d",
-                "parameters": [
-                    {
-                        "name": "nutritionId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Nutrition deleted successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "Nutrition not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/reports": {
-            "get": {
-                "tags": [
-                    "Reports"
-                ],
-                "summary": "Get list of reports (ADMIN or MODERATOR)",
-                "operationId": "81a8afd2aa3c69c6b5565682c3a78dd7",
-                "parameters": [
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 1
-                        }
-                    },
-                    {
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "status",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "RESOLVED",
-                                "PENDING"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "type",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "COMMENT",
-                                "ERROR"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "sort_by",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "resolved_at",
-                                "created_at"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "sort_order",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "desc",
-                            "enum": [
-                                "asc",
-                                "desc"
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Paginated list of reports"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "put": {
-                "tags": [
-                    "Reports"
-                ],
-                "summary": "Submit a feedback or error report (User can only PUT, default is PENDING)",
-                "operationId": "84eaf3c59d9ce7a08a6f2e5f515c6dd6",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "content"
-                                ],
-                                "properties": {
-                                    "type": {
-                                        "type": "string",
-                                        "default": "ERROR",
-                                        "enum": [
-                                            "COMMENT",
-                                            "ERROR"
-                                        ]
-                                    },
-                                    "title": {
-                                        "type": "string",
-                                        "example": "App issue on search"
-                                    },
-                                    "content": {
-                                        "type": "string",
-                                        "example": "Steps to reproduce the crash..."
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Report created successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/reports/{reportId}/change-status": {
-            "put": {
-                "tags": [
-                    "Reports"
-                ],
-                "summary": "Change status of a report (ADMIN only)",
-                "operationId": "46d9e264066d5a558c0ffdb9949d3914",
-                "parameters": [
-                    {
-                        "name": "reportId",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "status"
-                                ],
-                                "properties": {
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "RESOLVED",
-                                            "PENDING"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Report status updated successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "description": "Forbidden (Admin only)"
-                    },
-                    "404": {
-                        "description": "Report not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
             }
         },
         "/": {
@@ -2188,6 +1055,152 @@
                 }
             }
         },
+        "/system-dishes": {
+            "get": {
+                "tags": [
+                    "System dishes"
+                ],
+                "summary": "Danh sách món ăn hệ thống (lọc dị ứng nếu đã đăng nhập)",
+                "operationId": "226e8558682c8228aad647ddcb2f4c5c",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "giam_mo",
+                                "eat_clean",
+                                "co_xuong",
+                                "bo_mau",
+                                "tri_nao",
+                                "quick",
+                                "gan",
+                                "than"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, total, data: SystemDish[]}"
+                    },
+                    "422": {
+                        "description": "Tham số không hợp lệ"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "System dishes"
+                ],
+                "summary": "Tạo món ăn hệ thống, tự tính năng lượng (ADMIN)",
+                "operationId": "547d977edcd36773efddda08693075ac",
+                "responses": {
+                    "201": {
+                        "description": "Đã tạo món"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập"
+                    },
+                    "403": {
+                        "description": "Không phải ADMIN"
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/system-dishes/{slugOrId}": {
+            "get": {
+                "tags": [
+                    "System dishes"
+                ],
+                "summary": "Chi tiết món ăn theo slug hoặc id",
+                "operationId": "6f2246aac3795ded76b86d3c075f6466",
+                "parameters": [
+                    {
+                        "name": "slugOrId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{status, data: SystemDish}"
+                    },
+                    "404": {
+                        "description": "Không tìm thấy món"
+                    }
+                }
+            }
+        },
+        "/system-dishes/{id}": {
+            "delete": {
+                "tags": [
+                    "System dishes"
+                ],
+                "summary": "Xóa món ăn hệ thống (ADMIN)",
+                "operationId": "01b8c6cc563b13e24715a93ccfaaf945",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Đã xóa"
+                    },
+                    "403": {
+                        "description": "Không phải ADMIN"
+                    },
+                    "404": {
+                        "description": "Không tìm thấy món"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/upload/image": {
             "post": {
                 "tags": [
@@ -2206,7 +1219,7 @@
                                 ],
                                 "properties": {
                                     "image": {
-                                        "description": "Image file (max 5MB, format: jpeg, png, jpg, webp, gif, svg, avif)",
+                                        "description": "Image file (max 5MB, format: jpeg, png, jpg, webp, gif, avif)",
                                         "type": "string",
                                         "format": "binary"
                                     }
@@ -2269,42 +1282,59 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Get list of users with pagination and search (ADMIN or MODERATOR)",
+                "summary": "Danh sách người dùng có tìm kiếm, lọc, phân trang (ADMIN, MODERATOR)",
                 "operationId": "7208c29037df2b8bb02499ba39ed8a78",
                 "parameters": [
                     {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "USER",
+                                "MODERATOR",
+                                "ADMIN"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "ACTIVE",
+                                "DISABLED",
+                                "BANNED"
+                            ]
+                        }
+                    },
+                    {
                         "name": "page",
                         "in": "query",
-                        "required": false,
                         "schema": {
-                            "type": "integer",
-                            "default": 1
+                            "type": "integer"
                         }
                     },
                     {
                         "name": "pageSize",
                         "in": "query",
-                        "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 10
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
+                            "maximum": 100
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of users with pagination"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
+                        "description": "{data, total_records}"
                     }
                 },
                 "security": [
@@ -2319,7 +1349,7 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Get user details by ID (OWNER, ADMIN, or MODERATOR)",
+                "summary": "Thông tin người dùng (chủ tài khoản, ADMIN, MODERATOR)",
                 "operationId": "6946bbab7898f59a09e3c8e529a38907",
                 "parameters": [
                     {
@@ -2333,13 +1363,13 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "User details"
+                        "description": "{data: User}"
                     },
-                    "401": {
-                        "description": "Unauthorized"
+                    "403": {
+                        "description": "Không có quyền"
                     },
                     "404": {
-                        "description": "User not found"
+                        "description": "Không tìm thấy"
                     }
                 },
                 "security": [
@@ -2352,7 +1382,7 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Update user profile (OWNER or ADMIN; regular user cannot change role, status, created_at)",
+                "summary": "Cập nhật hồ sơ (chủ tài khoản hoặc ADMIN). Không đổi được vai trò/trạng thái ở đây.",
                 "operationId": "05028d02ea3e9a99abd6260cfe05b179",
                 "parameters": [
                     {
@@ -2364,37 +1394,12 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "username": {
-                                        "type": "string"
-                                    },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email"
-                                    },
-                                    "address": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "User updated successfully"
+                        "description": "Đã cập nhật"
                     },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "User not found"
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ"
                     }
                 },
                 "security": [
@@ -2407,7 +1412,7 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Delete user account (OWNER or ADMIN)",
+                "summary": "Xóa tài khoản (chủ tài khoản hoặc ADMIN)",
                 "operationId": "b3d28da5dc9de7fc1bd425f93b54ff7b",
                 "parameters": [
                     {
@@ -2421,13 +1426,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "User deleted successfully"
-                    },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "User not found"
+                        "description": "Đã xóa"
                     }
                 },
                 "security": [
@@ -2442,7 +1441,7 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Change user role (ADMIN only)",
+                "summary": "Đổi vai trò (ADMIN, không áp dụng cho chính mình)",
                 "operationId": "a18f72bc12ceb2de23748f75fc525835",
                 "parameters": [
                     {
@@ -2454,38 +1453,12 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "role"
-                                ],
-                                "properties": {
-                                    "role": {
-                                        "type": "string",
-                                        "enum": [
-                                            "ADMIN",
-                                            "MODERATOR",
-                                            "USER"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Role updated successfully"
+                        "description": "Đã đổi vai trò"
                     },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "User not found"
+                    "422": {
+                        "description": "Không hợp lệ"
                     }
                 },
                 "security": [
@@ -2500,7 +1473,7 @@
                 "tags": [
                     "Users"
                 ],
-                "summary": "Change user status (ADMIN or MODERATOR)",
+                "summary": "Khóa/mở tài khoản (ADMIN; MODERATOR chỉ với tài khoản USER)",
                 "operationId": "495937f0e48c9e05c38963d8851f0678",
                 "parameters": [
                     {
@@ -2512,38 +1485,12 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "status"
-                                ],
-                                "properties": {
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "ACTIVE",
-                                            "DISABLED",
-                                            "BANNED"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Status updated successfully"
+                        "description": "Đã đổi trạng thái"
                     },
-                    "401": {
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "description": "User not found"
+                    "403": {
+                        "description": "Không đủ quyền"
                     }
                 },
                 "security": [
@@ -2568,24 +1515,40 @@
     },
     "tags": [
         {
+            "name": "Admin",
+            "description": "Admin"
+        },
+        {
             "name": "Authentication",
             "description": "Authentication"
         },
         {
-            "name": "Foods",
-            "description": "Foods"
+            "name": "Community",
+            "description": "Community"
         },
         {
-            "name": "Health Profiles",
-            "description": "Health Profiles"
+            "name": "System dishes",
+            "description": "System dishes"
         },
         {
-            "name": "Nutritions",
-            "description": "Nutritions"
+            "name": "Me",
+            "description": "Me"
         },
         {
-            "name": "Reports",
-            "description": "Reports"
+            "name": "Feedback",
+            "description": "Feedback"
+        },
+        {
+            "name": "Mini games",
+            "description": "Mini games"
+        },
+        {
+            "name": "Moderation",
+            "description": "Moderation"
+        },
+        {
+            "name": "Nutrition",
+            "description": "Nutrition"
         },
         {
             "name": "System",

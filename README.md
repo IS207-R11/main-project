@@ -2,74 +2,105 @@
 
 Hệ thống gợi ý và quản lý món ăn thông minh AnGi (Full-stack: Next.js Client & Laravel Backend RESTful API).
 
+## Kiến trúc
+
+```
+Trình duyệt ──► Next.js (client/)  ──fetch + JWT──►  Laravel REST API (server/)  ──►  MySQL
+                chỉ giao diện,                        xác thực, phân quyền,
+                không truy cập CSDL                   nghiệp vụ, kiểm tra dữ liệu
+```
+
+- **Toàn bộ dữ liệu đi qua Laravel API** (`/api/...`). Frontend không còn route `src/app/api` và không truy cập CSDL trực tiếp. ESLint (`no-restricted-imports`) và CI client chặn việc import `mysql2`/`mysql`/`pg` hoặc tạo lại `src/app/api`.
+- Danh tính người dùng **luôn lấy từ JWT** ở server. Server bỏ qua `user_id`/`author_id`/`reporter_id` do client gửi lên.
+- Phân quyền: `USER`, `MODERATOR`, `ADMIN`.
+  - Thiếu hoặc sai token → `401`.
+  - Đủ token nhưng không đủ vai trò → `403`.
+  - Thao tác trên tài nguyên của người khác → `404`.
+- Mọi thao tác kiểm duyệt và quản trị được ghi vào **nhật ký kiểm toán** (`audit_logs`). Có thể xem ở Admin → "Nhật ký".
+
+```
+client/                 Next.js 15 (App Router), React 19, TypeScript, Tailwind, Vitest
+  src/api/              apiClient (tự refresh token) + endpoints + types khớp với Laravel
+  src/app/              các trang (admin, cộng đồng, món ăn, nhật ký, hồ sơ, mini-games…)
+server/                 Laravel 13, PHP 8.3, Pest 4, l5-swagger
+  app/Http/Controllers/ controllers REST (có chú thích OpenAPI)
+  database/migrations/  lược đồ CSDL
+  database/seeders/     tài khoản demo + kho món (data/catalog.json.gz) + dữ liệu cộng đồng
+  tests/Feature/        test luồng nghiệp vụ (chạy trên SQLite in-memory)
+```
+
 ---
 
 ## 1. Cài đặt và khởi chạy Backend (Server)
 
 ### Yêu cầu môi trường
 
-- **PHP**: Phiên bản 8.3 trở lên.
-- **Composer**: Phiên bản 2.x trở lên.
-- **PHP Extensions**: Đảm bảo đã bật các extension: `mbstring`, `openssl`, `pdo_mysql`, `mysqli`, `intl`, `curl`, `fileinfo`.
+- **PHP** 8.3 trở lên và **Composer** 2.x.
+- **PHP extensions**: `mbstring`, `openssl`, `pdo_mysql`, `pdo_sqlite`, `intl`, `curl`, `fileinfo`.
 
-### Bước 1: Cấu hình kết nối Database
-
-Đảm bảo tồn tại file `server/.env` chứa các biến kết nối cơ sở dữ liệu:
-
-- `DB_CONNECTION`: Loại kết nối (mặc định: `mysql`).
-- `DB_HOST`: Địa chỉ máy host server database.
-- `DB_PORT`: Số port server database (mặc định: `3306`).
-- `DB_DATABASE`: Tên database.
-- `DB_USERNAME`: Tên đăng nhập.
-- `DB_PASSWORD`: Mật khẩu.
-- `MYSQL_ATTR_SSL_CA`: Đường dẫn lưu chứng chỉ SSL (`ca.pem`) nếu kết nối Cloud Database có SSL.
-
-Kiểm tra kết nối tới cơ sở dữ liệu:
+### Bước 1: Cấu hình biến môi trường
 
 ```sh
 cd server
-php artisan db:show
+cp .env.example .env
+php artisan key:generate
 ```
 
-### Bước 2: Cài đặt các gói phụ thuộc (Composer Dependencies)
+Các biến quan trọng trong `server/.env`:
 
-Tại thư mục `server`, chạy lệnh:
+| Biến | Ý nghĩa |
+|---|---|
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Kết nối MySQL |
+| `MYSQL_ATTR_SSL_CA` | Đường dẫn chứng chỉ `ca.pem` khi dùng Cloud MySQL có SSL |
+| `JWT_SECRET` | **Bắt buộc.** Khoá ký JWT. Sinh bằng `php -r "echo bin2hex(random_bytes(32));"` |
+| `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL` | Thời hạn access token và refresh token, tính bằng giây (mặc định 3600 / 2592000) |
+| `CORS_ALLOWED_ORIGINS` | Danh sách origin của frontend, phân tách bằng dấu phẩy, ví dụ `http://localhost:3000,https://angi.vercel.app` |
+| `APP_DEBUG` | Đặt `false` trên môi trường production |
+
+> Chạy thử nhanh không cần MySQL: đặt `DB_CONNECTION=sqlite`, xoá dòng `DB_DATABASE`, rồi tạo file trống `database/database.sqlite`.
+
+### Bước 2: Cài đặt phụ thuộc, tạo bảng và dữ liệu mẫu
 
 ```sh
 composer install
+php artisan migrate --seed
 ```
 
-### Bước 3: Sinh tài liệu API Swagger (OpenAPI)
+Seeder sẽ tạo:
 
-Để sinh hoặc cập nhật tài liệu Swagger UI:
+- **Các tài khoản demo** sau (chỉ dùng cho môi trường dev/demo; seeder từ chối chạy khi `APP_ENV=production`):
+
+  | Vai trò | Email | Mật khẩu |
+  |---|---|---|
+  | ADMIN | `admin@angi.vn` | `Admin@123` |
+  | MODERATOR | `mod@angi.vn` | `Mod@12345` |
+  | USER | `user@angi.vn` | `User@12345` |
+
+- **Kho món chuẩn vị**, gồm khoảng 2.500 món và các nguyên liệu dinh dưỡng, lấy từ `database/seeders/data/catalog.json.gz`. Có thể xuất lại từ một CSDL đang có dữ liệu bằng `php artisan angi:export-catalog`.
+- **Dữ liệu cộng đồng mẫu**: các chủ đề và bài viết.
+
+### Bước 3: Sinh tài liệu API Swagger
 
 ```sh
 php artisan l5-swagger:generate
 ```
 
-### Bước 4: Khởi chạy Server Backend
-
-Chạy máy chủ phát triển cục bộ (Local Development Server):
+### Bước 4: Khởi chạy server
 
 ```sh
 php artisan serve
 ```
 
-Server sẽ chạy tại địa chỉ: **`http://localhost:8000`**
+- API: **`http://localhost:8000/api`**. Gọi `http://localhost:8000/api/` để kiểm tra server đang chạy (health check).
+- Swagger UI: `http://localhost:8000/api/documentation`
 
-- **Health Check Endpoint**: `http://localhost:8000/api/`
-- **Giao diện Swagger UI Documentation**: `http://localhost:8000/api/documentation`
+### Bước 5: Kiểm thử tự động
 
-### Bước 5: Chạy kiểm thử tự động (Automated Testing)
-
-Hệ thống tích hợp bộ kiểm thử tính năng hoàn chỉnh (Feature Tests) sử dụng Pest PHP:
+Test chạy trên **SQLite in-memory**, đã cấu hình sẵn trong `phpunit.xml`, nên **không đụng tới CSDL thật**.
 
 ```sh
-# Chạy toàn bộ test suite
-php artisan test
-
-# Chạy riêng API tests
-php artisan test --filter=ApiTest
+php artisan test --compact
+vendor/bin/pint --test        # kiểm tra định dạng mã
 ```
 
 ---
@@ -78,12 +109,9 @@ php artisan test --filter=ApiTest
 
 ### Yêu cầu môi trường
 
-- **Node.js**: Phiên bản 18.x trở lên (khuyên dùng Node.js 20 LTS trở lên).
-- **Trình quản lý gói**: `npm` (phiên bản 9.x trở lên).
+- **Node.js** 20 LTS trở lên, **npm** 9.x trở lên.
 
-### Bước 1: Cài đặt các gói phụ thuộc (npm Dependencies)
-
-Di chuyển vào thư mục `client` và tiến hành cài đặt:
+### Bước 1: Cài đặt phụ thuộc
 
 ```sh
 cd client
@@ -92,38 +120,44 @@ npm install
 
 ### Bước 2: Cấu hình biến môi trường
 
-Tạo hoặc cập nhật file `client/.env.local` (hoặc `client/.env`) để trỏ đến Backend API.
+Tạo file `client/.env.local`:
 
-> **Lưu ý:** Nếu không cấu hình biến môi trường này, ứng dụng sẽ tự động trỏ đến máy chủ API triển khai trên Render.
+```sh
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+```
 
-### Bước 3: Khởi chạy Client ở môi trường phát triển (Development)
+> Có sẵn mẫu `client/.env.example`. Nếu không đặt biến này, ứng dụng mặc định gọi `http://127.0.0.1:8000/api`. Khi triển khai frontend lên Vercel, đặt `NEXT_PUBLIC_API_URL` trong phần Environment Variables của Vercel. Ở backend, nhớ thêm domain frontend vào `CORS_ALLOWED_ORIGINS`.
 
-Khởi chạy máy chủ phát triển Next.js:
+### Bước 3: Khởi chạy ở môi trường phát triển
 
 ```sh
 npm run dev
 ```
 
-Ứng dụng Client sẽ chạy tại địa chỉ: **`http://localhost:3000`**.
+Ứng dụng chạy tại **`http://localhost:3000`**.
 
-### Bước 4: Các lệnh kiểm tra và đóng gói (Scripts)
+### Bước 4: Các lệnh kiểm tra và đóng gói
 
 ```sh
-# Kiểm tra lỗi kiểu dữ liệu TypeScript
-npm run typecheck
-
-# Kiểm tra định dạng và quy chuẩn mã nguồn với ESLint
-npm run lint
-
-# Tự động định dạng mã nguồn với Prettier
-npm run format
-
-# Chạy toàn bộ Unit & Component Tests với Vitest
-npm test
-
-# Đóng gói sản phẩm cho môi trường Production
-npm run build
-
-# Khởi chạy server production (sau khi đã build)
-npm run start
+npm run typecheck   # kiểm tra kiểu TypeScript
+npm run lint        # ESLint (gồm luật cấm truy cập CSDL từ FE)
+npm run format      # Prettier
+npm test            # Vitest
+npm run build       # build production
+npm run start       # chạy bản build
 ```
+
+---
+
+## 3. CI
+
+GitHub Actions có hai workflow:
+
+- `.github/workflows/ci-server.yml`:
+  - chạy `composer install`;
+  - kiểm tra định dạng bằng Pint;
+  - chạy `migrate --seed` trên SQLite;
+  - chạy Pest.
+- `.github/workflows/ci-client.yml`:
+  - kiểm tra kiến trúc, không cho phép `src/app/api` hay `mysql2`;
+  - chạy lint, Vitest và build (`next build` kiểm tra kiểu TypeScript).
