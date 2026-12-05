@@ -148,7 +148,7 @@ class AuthController extends Controller
         summary: 'Cấp access token mới từ refresh token',
         tags: ['Authentication'],
         responses: [
-            new OA\Response(response: 200, description: '{access_token, token_type}'),
+            new OA\Response(response: 200, description: '{access_token, refresh_token (mới, token cũ hết hạn sau 60 giây), token_type}'),
             new OA\Response(response: 401, description: 'Refresh token không hợp lệ'),
         ]
     )]
@@ -163,10 +163,14 @@ class AuthController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'], 401);
         }
 
+        // Xoay vòng: mỗi lần làm mới đều cấp refresh token mới, token cũ chỉ còn ân hạn ngắn.
+        $newRefreshToken = $this->jwtService->rotateRefreshToken($refreshToken, $user);
+
         return response()->json([
             'access_token' => $this->jwtService->generateAccessToken($user),
+            'refresh_token' => $newRefreshToken,
             'token_type' => 'Bearer',
-        ]);
+        ])->withCookie($this->refreshCookie($newRefreshToken));
     }
 
     #[OA\Post(
@@ -223,17 +227,7 @@ class AuthController extends Controller
     private function issueTokens(User $user, int $status = 200, ?string $message = null): JsonResponse
     {
         $refreshToken = $this->jwtService->generateRefreshToken($user);
-        $cookie = cookie(
-            self::REFRESH_COOKIE,
-            $refreshToken,
-            60 * 24 * 30,
-            '/',
-            null,
-            app()->isProduction(),
-            true,
-            false,
-            SymfonyCookie::SAMESITE_LAX,
-        );
+        $cookie = $this->refreshCookie($refreshToken);
 
         return response()->json(array_filter([
             'message' => $message,
@@ -242,5 +236,20 @@ class AuthController extends Controller
             'token_type' => 'Bearer',
             'user' => new UserResource($user),
         ], fn ($value) => $value !== null), $status)->withCookie($cookie);
+    }
+
+    private function refreshCookie(string $refreshToken): SymfonyCookie
+    {
+        return cookie(
+            self::REFRESH_COOKIE,
+            $refreshToken,
+            intdiv((int) config('services.jwt.refresh_ttl', 2592000), 60),
+            '/',
+            null,
+            app()->isProduction(),
+            true,
+            false,
+            SymfonyCookie::SAMESITE_LAX,
+        );
     }
 }

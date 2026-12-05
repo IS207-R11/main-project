@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Gate;
 use OpenApi\Attributes as OA;
 
 /**
- * Bài viết công thức của cộng đồng. Bài mới được xuất bản ngay (PUBLISHED);
- * quản trị viên chỉ ẩn/xóa khi có báo cáo vi phạm.
+ * Bài viết công thức của cộng đồng. Bài của người dùng thường vào hàng chờ (PENDING) để
+ * kiểm duyệt viên duyệt/từ chối; bài của ADMIN/MODERATOR được xuất bản ngay (PUBLISHED).
  */
 class CommunityPostController extends Controller
 {
@@ -116,11 +116,11 @@ class CommunityPostController extends Controller
 
     #[OA\Post(
         path: '/community/posts',
-        summary: 'Đăng công thức mới (xuất bản ngay, quản trị viên chỉ ẩn khi vi phạm)',
+        summary: 'Đăng công thức mới (USER: chờ duyệt PENDING; ADMIN/MODERATOR: xuất bản ngay)',
         security: [['bearerAuth' => []]],
         tags: ['Community'],
         responses: [
-            new OA\Response(response: 201, description: 'Đã đăng công thức thành công'),
+            new OA\Response(response: 201, description: 'Đã tạo bài viết (data.status = PENDING hoặc PUBLISHED)'),
             new OA\Response(response: 401, description: 'Chưa đăng nhập'),
             new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ'),
         ]
@@ -128,6 +128,9 @@ class CommunityPostController extends Controller
     public function store(StoreCommunityPostRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $author = $request->user();
+        // Bài của người dùng thường chờ kiểm duyệt; bài của ban quản trị được xuất bản ngay.
+        $publishNow = $author->isStaff();
 
         $post = CommunityPost::create([
             'topic_id' => $validated['topic_id'],
@@ -142,16 +145,20 @@ class CommunityPostController extends Controller
                 'text' => trim($step['text']),
                 'image' => $step['image'] ?? '',
             ])->all(),
-            'status' => PostStatus::PUBLISHED,
+            'status' => $publishNow ? PostStatus::PUBLISHED : PostStatus::PENDING,
         ]);
 
-        CommunityTopic::whereKey($post->topic_id)->increment('post_count');
+        if ($publishNow) {
+            CommunityTopic::whereKey($post->topic_id)->increment('post_count');
+        }
 
-        $this->audit->log($request->user(), 'POST_PUBLISHED', 'COMMUNITY_POST', $post->id);
+        $this->audit->log($author, $publishNow ? 'POST_PUBLISHED' : 'POST_SUBMITTED', 'COMMUNITY_POST', $post->id);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Đã đăng công thức thành công!',
+            'message' => $publishNow
+                ? 'Đã đăng công thức thành công!'
+                : 'Đã gửi công thức, bài viết đang chờ kiểm duyệt.',
             'data' => new CommunityPostResource($post->load(['author:id,display_name,avatar_url', 'topic:id,title'])),
         ], 201);
     }

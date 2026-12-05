@@ -9,6 +9,7 @@ use App\Models\CommunityPost;
 use App\Models\CommunityTopic;
 use App\Models\ModerationReport;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 beforeEach(function () {
     $this->author = User::factory()->create();
@@ -130,10 +131,104 @@ test('a moderator rejects a pending post with a reason', function () {
 
     $this->withHeaders(authHeaders($this->moderator))
         ->postJson("/api/moderation/posts/{$post->id}/reject", ['reason' => 'Thiếu ảnh minh họa'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'DELETED');
+
+    // Xóa mềm: bản ghi và lý do được giữ lại để tác giả xem lại trong hồ sơ.
+    $post->refresh();
+    expect($post->status)->toBe(PostStatus::DELETED)
+        ->and($post->reject_reason)->toBe('Thiếu ảnh minh họa')
+        ->and($post->reviewed_by)->toBe($this->moderator->id)
+        ->and($this->topic->fresh()->post_count)->toBe(0)
+        ->and(AuditLog::where('action', 'POST_REJECTED')->where('target_id', $post->id)->exists())->toBeTrue();
+
+    $this->flushHeaders();
+    $this->getJson("/api/community/posts/{$post->id}")->assertNotFound();
+});
+
+test('the author sees the rejection reason in their profile', function () {
+    $post = CommunityPost::factory()->for($this->topic, 'topic')->for($this->author, 'author')->create();
+
+    $this->withHeaders(authHeaders($this->moderator))
+        ->postJson("/api/moderation/posts/{$post->id}/reject", ['reason' => 'Trùng công thức đã có'])
         ->assertOk();
 
-    expect(CommunityPost::find($post->id))->toBeNull()
-        ->and($this->topic->fresh()->post_count)->toBe(0);
+    $this->withHeaders(authHeaders($this->author))->getJson('/api/me/profile')
+        ->assertOk()
+        ->assertJsonPath('data.posts.0.id', $post->id)
+        ->assertJsonPath('data.posts.0.status', 'DELETED')
+        ->assertJsonPath('data.posts.0.reject_reason', 'Trùng công thức đã có');
+});
+
+test('posts by staff are published immediately', function () {
+    $this->withHeaders(authHeaders($this->moderator))
+        ->postJson('/api/community/posts', validPostPayload($this->topic->id))
+        ->assertCreated()
+        ->assertJsonPath('data.status', 'PUBLISHED');
+
+    $post = CommunityPost::firstOrFail();
+    expect($this->topic->fresh()->post_count)->toBe(1)
+        ->and(AuditLog::where('action', 'POST_PUBLISHED')->where('target_id', $post->id)->exists())->toBeTrue();
+});
+
+test('submitting a post is recorded in the audit log without touching the topic counter', function () {
+    $this->withHeaders(authHeaders($this->author))
+        ->postJson('/api/community/posts', validPostPayload($this->topic->id))
+        ->assertCreated();
+
+    $post = CommunityPost::firstOrFail();
+    expect($this->topic->fresh()->post_count)->toBe(0)
+        ->and(AuditLog::where('action', 'POST_SUBMITTED')->where('target_id', $post->id)->where('actor_id', $this->author->id)->exists())->toBeTrue();
+});
+
+test('a moderator hides a published post and the action is audited', function () {
+    $post = CommunityPost::factory()->published()->for($this->topic, 'topic')->create();
+    $this->topic->update(['post_count' => 1]);
+
+    $this->withHeaders(authHeaders($this->moderator))
+        ->postJson("/api/moderation/posts/{$post->id}/hide")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'HIDDEN');
+
+    expect($post->fresh()->status)->toBe(PostStatus::HIDDEN)
+        ->and($this->topic->fresh()->post_count)->toBe(0)
+        ->and(AuditLog::where('action', 'POST_HIDDEN')->where('target_id', $post->id)->where('actor_id', $this->moderator->id)->exists())->toBeTrue();
+
+    $this->flushHeaders();
+    $this->getJson('/api/community/posts')->assertOk()->assertJsonCount(0, 'data');
+});
+
+test('a pending post cannot be hidden', function () {
+    $post = CommunityPost::factory()->for($this->topic, 'topic')->create();
+
+    $this->withHeaders(authHeaders($this->moderator))
+        ->postJson("/api/moderation/posts/{$post->id}/hide")
+        ->assertStatus(409);
+
+    expect($post->fresh()->status)->toBe(PostStatus::PENDING);
+});
+
+test('editing a post as a moderator is audited with the changed fields', function () {
+    $post = CommunityPost::factory()->published()->for($this->topic, 'topic')->create();
+
+    $this->withHeaders(authHeaders($this->moderator))
+        ->putJson("/api/moderation/posts/{$post->id}", ['title' => 'Tiêu đề đã sửa'])
+        ->assertOk()
+        ->assertJsonPath('data.title', 'Tiêu đề đã sửa');
+
+    $log = AuditLog::where('action', 'POST_EDITED')->where('target_id', $post->id)->firstOrFail();
+    expect($log->actor_id)->toBe($this->moderator->id)
+        ->and($log->meta['fields'] ?? null)->toBe(['title']);
+});
+
+test('the database rejects a duplicate report from the same user', function () {
+    $post = CommunityPost::factory()->published()->create();
+    $reporter = User::factory()->create();
+    $attributes = ['reporter_id' => $reporter->id, 'target_type' => 'POST', 'target_id' => $post->id, 'reason' => 'Spam', 'status' => 'PENDING'];
+
+    ModerationReport::create($attributes);
+
+    expect(fn () => ModerationReport::create($attributes))->toThrow(UniqueConstraintViolationException::class);
 });
 
 // T6

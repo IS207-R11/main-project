@@ -37,6 +37,8 @@ export interface RefreshTokenRequest {
 
 export interface RefreshTokenResponse {
   access_token: string;
+  /** Refresh token mới (xoay vòng); token cũ chỉ còn hiệu lực trong ân hạn ngắn. */
+  refresh_token?: string;
   token_type: string;
 }
 

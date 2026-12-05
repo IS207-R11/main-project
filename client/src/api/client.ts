@@ -28,6 +28,8 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
 
 const REFRESH_TOKEN_KEY = 'refresh_token';
+/** Khóa cũ từng lưu access token trong localStorage; chỉ còn dùng để dọn dẹp. */
+const LEGACY_ACCESS_TOKEN_KEY = 'auth_token';
 
 let inMemoryToken: string | null = null;
 let refreshInFlight: Promise<string | null> | null = null;
@@ -44,24 +46,18 @@ export const setRefreshToken = (token: string | null) => {
 export const getRefreshToken = (): string | null =>
   typeof window !== 'undefined' ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
 
+/**
+ * Access token chỉ được giữ trong bộ nhớ (không ghi localStorage) để mã độc chèn qua XSS
+ * khó đọc được. Sau khi tải lại trang, phiên được khôi phục bằng refresh token.
+ */
 export const setAuthToken = (token: string | null) => {
   inMemoryToken = token;
   if (typeof window !== 'undefined') {
-    if (token) {
-      localStorage.setItem('auth_token', token);
-    } else {
-      localStorage.removeItem('auth_token');
-    }
+    localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
   }
 };
 
-export const getAuthToken = (): string | null => {
-  if (inMemoryToken) return inMemoryToken;
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('auth_token');
-  }
-  return null;
-};
+export const getAuthToken = (): string | null => inMemoryToken;
 
 /**
  * Đổi refresh token lấy access token mới. Các request 401 đồng thời dùng chung một lần gọi.
@@ -78,8 +74,10 @@ export async function refreshAccessToken(): Promise<string | null> {
         body: JSON.stringify({ refreshToken }),
       });
       if (!res.ok) return null;
-      const data = (await res.json()) as { access_token?: string };
+      const data = (await res.json()) as { access_token?: string; refresh_token?: string };
       if (!data.access_token) return null;
+      // Server xoay vòng refresh token: lưu token mới, token cũ chỉ còn hiệu lực trong thời gian ân hạn ngắn.
+      if (data.refresh_token) setRefreshToken(data.refresh_token);
       setAuthToken(data.access_token);
       return data.access_token;
     } catch {

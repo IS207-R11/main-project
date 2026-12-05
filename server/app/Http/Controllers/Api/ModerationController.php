@@ -14,7 +14,6 @@ use App\Http\Resources\CommunityPostResource;
 use App\Http\Resources\ModerationReportResource;
 use App\Models\CommunityComment;
 use App\Models\CommunityPost;
-use App\Models\CommunityTopic;
 use App\Models\ModerationReport;
 use App\Services\ModerationService;
 use Illuminate\Http\JsonResponse;
@@ -179,7 +178,7 @@ class ModerationController extends Controller
             'cook_time' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $post->update([
+        $this->moderation->updatePost($post, $request->user(), [
             'title' => trim($validated['title']),
             'topic_id' => $validated['topic_id'] ?? $post->topic_id,
             'story' => array_key_exists('story', $validated) ? ($validated['story'] ?? null) : $post->story,
@@ -199,17 +198,7 @@ class ModerationController extends Controller
      */
     public function hidePost(Request $request, CommunityPost $post): JsonResponse
     {
-        if ($post->status !== PostStatus::HIDDEN) {
-            $wasPublished = $post->status === PostStatus::PUBLISHED;
-            $post->update([
-                'status' => PostStatus::HIDDEN,
-                'reviewed_by' => $request->user()->id,
-                'reviewed_at' => now(),
-            ]);
-            if ($wasPublished) {
-                CommunityTopic::whereKey($post->topic_id)->where('post_count', '>', 0)->decrement('post_count');
-            }
-        }
+        $this->moderation->hidePost($post, $request->user());
 
         return response()->json([
             'status' => 'success',

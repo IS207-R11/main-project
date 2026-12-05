@@ -182,7 +182,8 @@ export default function CreateRecipePage() {
         ingredients: filteredIngredients,
         steps: filteredSteps.map((s) => ({ text: s.text.trim(), image: s.image.trim() || null })),
       });
-      toast.success('Đã đăng công thức lên cộng đồng thành công!');
+      // Bài của người dùng thường chờ kiểm duyệt; server trả thông báo phù hợp với trạng thái bài.
+      toast.success(data.message || 'Đã gửi công thức thành công!');
       router.push(`/cong-dong/bai-viet/${data.data.id}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi khi đăng bài.');

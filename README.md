@@ -15,7 +15,9 @@ Trình duyệt ──► Next.js (client/)  ──fetch + JWT──►  Laravel 
 - Phân quyền: `USER`, `MODERATOR`, `ADMIN`.
   - Thiếu hoặc sai token → `401`.
   - Đủ token nhưng không đủ vai trò → `403`.
-  - Thao tác trên tài nguyên của người khác → `404`.
+  - Thao tác trên tài khoản của người khác → `403`. Riêng nhật ký ăn uống của người khác và bài viết chưa công khai → `404`, để không tiết lộ dữ liệu đó có tồn tại.
+- Luồng kiểm duyệt: bài của USER vào trạng thái `PENDING` → MODERATOR/ADMIN duyệt (`PUBLISHED`) hoặc từ chối (`DELETED`, có lý do, tác giả xem trong hồ sơ). Khi ≥ 3 người khác nhau báo cáo, bài tự chuyển `HIDDEN`. Bài của ADMIN/MODERATOR được xuất bản ngay.
+- Access token chỉ giữ trong bộ nhớ trình duyệt. Refresh token được xoay vòng sau mỗi lần làm mới (token cũ còn hiệu lực 60 giây).
 - Mọi thao tác kiểm duyệt và quản trị được ghi vào **nhật ký kiểm toán** (`audit_logs`). Có thể xem ở Admin → "Nhật ký".
 
 ```

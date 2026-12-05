@@ -114,7 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       let currentToken = getAuthToken();
 
-      if (currentToken && isTokenExpired(currentToken)) {
+      // Access token chỉ nằm trong bộ nhớ nên mất khi tải lại trang: khôi phục phiên bằng refresh token.
+      if ((!currentToken || isTokenExpired(currentToken)) && getRefreshToken()) {
         currentToken = await tryRefreshToken();
       }
 

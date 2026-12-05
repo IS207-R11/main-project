@@ -7,15 +7,28 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Xóa ảnh đã tải lên Cloudinary (hoặc fallback storage/public) khi bài viết/bình luận/món bị xóa.
+ *
+ * Ảnh do người dùng tải lên nằm trong thư mục riêng `foods/u{userId}/` (xem {@see self::userFolder()}).
+ * Khi biết chủ sở hữu, chỉ xóa ảnh trong thư mục của người đó: người dùng không thể dán URL ảnh
+ * của người khác vào bài mình rồi xóa bài để xóa luôn ảnh của họ.
  */
 class CloudinaryImageCleaner
 {
+    public const ROOT_FOLDER = 'foods';
+
+    /** Thư mục tải ảnh lên của một người dùng, ví dụ `foods/u12`. */
+    public static function userFolder(int $userId): string
+    {
+        return self::ROOT_FOLDER.'/u'.$userId;
+    }
+
     /**
-     * Xóa danh sách URL ảnh (tự bỏ qua URL rỗng, trùng lặp hoặc ảnh từ nguồn ngoài).
+     * Xóa danh sách URL ảnh (tự bỏ qua URL rỗng, trùng lặp, ảnh từ nguồn ngoài hoặc không thuộc chủ sở hữu).
      *
      * @param  iterable<int, ?string>  $urls
+     * @param  int|null  $ownerId  Chủ sở hữu ảnh; null = mọi ảnh trong thư mục `foods/` (chỉ dùng cho thao tác của ADMIN).
      */
-    public function deleteUrls(iterable $urls): void
+    public function deleteUrls(iterable $urls, ?int $ownerId = null): void
     {
         $unique = [];
         foreach ($urls as $url) {
@@ -29,14 +42,18 @@ class CloudinaryImageCleaner
         }
 
         foreach (array_keys($unique) as $url) {
-            $this->deleteUrl($url);
+            $this->deleteUrl($url, $ownerId);
         }
     }
 
-    public function deleteUrl(string $url): void
+    public function deleteUrl(string $url, ?int $ownerId = null): void
     {
         $publicId = $this->extractCloudinaryPublicId($url);
         if ($publicId !== null) {
+            if (! $this->isDeletable($publicId, $ownerId)) {
+                return;
+            }
+
             try {
                 cloudinary()->uploadApi()->destroy($publicId, [
                     'resource_type' => 'image',
@@ -54,13 +71,27 @@ class CloudinaryImageCleaner
         }
 
         // Hỗ trợ xóa ảnh fallback lưu ở disk public (/storage/foods/...)
-        if (preg_match('#/storage/(foods/[^\s?\#]+)#i', $url, $m)) {
+        if (preg_match('#/storage/(foods/[^\s?\#]+)#i', $url, $m) && $this->isDeletable($m[1], $ownerId)) {
             try {
                 Storage::disk('public')->delete($m[1]);
             } catch (\Throwable $e) {
                 Log::warning('Không thể xóa ảnh cục bộ', ['path' => $m[1], 'error' => $e->getMessage()]);
             }
         }
+    }
+
+    /**
+     * Ảnh chỉ được xóa khi nằm trong thư mục của chủ sở hữu (hoặc trong `foods/` khi không chỉ định chủ).
+     */
+    public function isDeletable(string $path, ?int $ownerId): bool
+    {
+        if (str_contains($path, '..')) {
+            return false;
+        }
+
+        $prefix = ($ownerId === null ? self::ROOT_FOLDER : self::userFolder($ownerId)).'/';
+
+        return str_starts_with($path, $prefix);
     }
 
     /**

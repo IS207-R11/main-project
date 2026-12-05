@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\CloudinaryImageCleaner;
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
 
@@ -105,7 +107,8 @@ class UploadController extends Controller
         }
 
         try {
-            $folder = 'foods';
+            // Mỗi người dùng một thư mục riêng: khi xóa bài chỉ được xóa ảnh do chính tác giả tải lên.
+            $folder = CloudinaryImageCleaner::userFolder($user->id);
             $uploadPreset = config('cloudinary.upload_preset');
 
             $options = [
@@ -141,7 +144,7 @@ class UploadController extends Controller
             // Fallback lưu trữ qua disk 'public' nếu Cloudinary chưa được cấu hình trên Render/máy chủ
             if ($isConfigError) {
                 try {
-                    $path = $file->store('foods', 'public');
+                    $path = $file->store($folder, 'public');
                     $localUrl = url('storage/'.$path);
 
                     return response()->json([
@@ -157,8 +160,11 @@ class UploadController extends Controller
                 }
             }
 
+            // Ghi chi tiết vào log máy chủ; không trả thông báo lỗi nội bộ/cấu hình cho người dùng.
+            Log::error('Tải ảnh lên thất bại', ['user_id' => $user->id, 'exception' => $e]);
+
             return response()->json([
-                'message' => 'Lỗi khi tải ảnh lên Cloudinary: '.$e->getMessage().'. Vui lòng cấu hình biến CLOUDINARY_URL (hoặc CLOUDINARY_CLOUD_NAME, CLOUDINARY_KEY, CLOUDINARY_SECRET) trên Render Dashboard.',
+                'message' => 'Không thể tải ảnh lên lúc này. Vui lòng thử lại sau.',
             ], 500);
         }
     }

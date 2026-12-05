@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\JwtService;
 use Illuminate\Support\Facades\Hash;
 
 test('a visitor can sign up with a strong password and receives tokens', function () {
@@ -90,6 +91,26 @@ test('refresh token issues a new access token and is revoked on sign out', funct
     $this->postJson('/api/auth/signout', ['refreshToken' => $refresh])->assertOk();
 
     $this->postJson('/api/auth/refresh-token', ['refreshToken' => $refresh])->assertUnauthorized();
+});
+
+test('refreshing rotates the refresh token and the old one expires after the grace period', function () {
+    $user = User::factory()->create();
+    $old = $this->postJson('/api/auth/signin', ['username' => $user->email, 'password' => 'Password123!'])->json('refresh_token');
+
+    $new = $this->postJson('/api/auth/refresh-token', ['refreshToken' => $old])
+        ->assertOk()
+        ->assertJsonStructure(['access_token', 'refresh_token'])
+        ->json('refresh_token');
+
+    expect($new)->not->toBe($old);
+
+    // Trong thời gian ân hạn, tab khác còn giữ token cũ vẫn làm mới được.
+    $this->postJson('/api/auth/refresh-token', ['refreshToken' => $old])->assertOk();
+
+    $this->travel(JwtService::ROTATION_GRACE_SECONDS + 1)->seconds();
+
+    $this->postJson('/api/auth/refresh-token', ['refreshToken' => $old])->assertUnauthorized();
+    $this->postJson('/api/auth/refresh-token', ['refreshToken' => $new])->assertOk();
 });
 
 test('the owner changes their password with the current password', function () {

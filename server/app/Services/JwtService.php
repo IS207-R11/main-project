@@ -15,6 +15,9 @@ use RuntimeException;
  */
 class JwtService
 {
+    /** Số giây token cũ còn dùng được sau khi đã xoay vòng. */
+    public const ROTATION_GRACE_SECONDS = 60;
+
     private string $secretKey;
 
     private int $accessTokenTtl;
@@ -55,7 +58,11 @@ class JwtService
 
         Cache::put($this->tokenKey($refreshToken), $user->id, $this->refreshTokenTtl);
 
-        $tokens = Cache::get($this->userKey($user->id), []);
+        // Bỏ các token đã hết hạn/thu hồi khỏi danh sách để danh sách không phình ra sau mỗi lần xoay vòng.
+        $tokens = array_values(array_filter(
+            Cache::get($this->userKey($user->id), []),
+            fn (string $token) => Cache::has($this->tokenKey($token)),
+        ));
         $tokens[] = $refreshToken;
         Cache::put($this->userKey($user->id), $tokens, $this->refreshTokenTtl);
 
@@ -101,6 +108,21 @@ class JwtService
         $userId = Cache::get($this->tokenKey($refreshToken));
 
         return $userId ? User::find($userId) : null;
+    }
+
+    /**
+     * Xoay vòng refresh token: cấp token mới và chỉ giữ token cũ thêm một khoảng ân hạn ngắn.
+     * Ân hạn giúp các tab cùng gửi refresh một lúc không đăng xuất lẫn nhau, trong khi token cũ
+     * bị lộ sẽ nhanh chóng vô dụng.
+     */
+    public function rotateRefreshToken(string $oldRefreshToken, User $user): string
+    {
+        $userId = Cache::get($this->tokenKey($oldRefreshToken));
+        if ((int) $userId === $user->id) {
+            Cache::put($this->tokenKey($oldRefreshToken), $user->id, self::ROTATION_GRACE_SECONDS);
+        }
+
+        return $this->generateRefreshToken($user);
     }
 
     public function revokeRefreshToken(string $refreshToken): void

@@ -14,6 +14,7 @@ use App\Models\CommunityPost;
 use App\Models\CommunityTopic;
 use App\Models\ModerationReport;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,13 +44,56 @@ class ModerationService
         return $this->transitionPost($post, PostStatus::PUBLISHED, $moderator, 'POST_APPROVED');
     }
 
+    /**
+     * Từ chối bài đang chờ duyệt: xóa mềm (PENDING → DELETED) và giữ lý do để tác giả xem lại trong hồ sơ.
+     */
     public function rejectPost(CommunityPost $post, User $moderator, ?string $reason): CommunityPost
     {
         if ($post->status !== PostStatus::PENDING) {
             throw new BusinessRuleViolation('Chỉ có thể từ chối bài viết đang chờ duyệt.');
         }
 
-        return $this->permanentlyDeletePost($post, $moderator, 'POST_REJECTED', ['reject_reason' => $reason]);
+        return $this->transitionPost($post, PostStatus::DELETED, $moderator, 'POST_REJECTED', ['reject_reason' => $reason]);
+    }
+
+    /**
+     * Kiểm duyệt viên chủ động ẩn bài khỏi Cộng đồng (PUBLISHED → HIDDEN). Gọi lại khi bài đã ẩn thì không làm gì.
+     */
+    public function hidePost(CommunityPost $post, User $moderator): CommunityPost
+    {
+        if ($post->status === PostStatus::HIDDEN) {
+            return $post;
+        }
+
+        return $this->transitionPost($post, PostStatus::HIDDEN, $moderator, 'POST_HIDDEN');
+    }
+
+    /**
+     * Kiểm duyệt viên sửa nội dung bài viết; chỉ ghi nhật ký khi thật sự có thay đổi.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updatePost(CommunityPost $post, User $moderator, array $attributes): CommunityPost
+    {
+        return DB::transaction(function () use ($post, $moderator, $attributes) {
+            $previousTopicId = (int) $post->topic_id;
+            $post->fill($attributes)->save();
+
+            $changes = array_keys(array_diff_key($post->getChanges(), array_flip(['updated_at'])));
+            if ($changes === []) {
+                return $post;
+            }
+
+            // post_count chỉ đếm bài PUBLISHED: chuyển chủ đề thì chuyển cả bộ đếm.
+            if (in_array('topic_id', $changes, true) && $post->status === PostStatus::PUBLISHED) {
+                CommunityTopic::whereKey($previousTopicId)->where('post_count', '>', 0)->decrement('post_count');
+                CommunityTopic::whereKey($post->topic_id)->increment('post_count');
+            }
+
+            $this->audit->log($moderator, 'POST_EDITED', 'COMMUNITY_POST', $post->id, ['fields' => $changes]);
+
+            return $post;
+        });
     }
 
     /**
@@ -85,6 +129,25 @@ class ModerationService
             throw new BusinessRuleViolation('Bạn đã báo cáo nội dung này trước đó.');
         }
 
+        try {
+            return $this->storeReport($reporter, $targetType, $targetId, $reason, $description, $target);
+        } catch (UniqueConstraintViolationException) {
+            // Hai request đồng thời cùng vượt qua kiểm tra ở trên: chỉ mục unique chặn bản thứ hai.
+            throw new BusinessRuleViolation('Bạn đã báo cáo nội dung này trước đó.');
+        }
+    }
+
+    /**
+     * @return array{report: ModerationReport, auto_hidden: bool}
+     */
+    private function storeReport(
+        User $reporter,
+        ReportTargetType $targetType,
+        int $targetId,
+        string $reason,
+        ?string $description,
+        CommunityPost|CommunityComment $target,
+    ): array {
         return DB::transaction(function () use ($reporter, $targetType, $targetId, $reason, $description, $target) {
             $report = ModerationReport::create([
                 'reporter_id' => $reporter->id,
@@ -199,10 +262,7 @@ class ModerationService
             ]));
 
             if ($next === PostStatus::DELETED) {
-                $imageUrls = $this->collectPostImageUrls($post);
-                if ($imageUrls !== []) {
-                    DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($imageUrls));
-                }
+                $this->cleanUpImagesAfterCommit($this->collectPostImages($post));
             }
 
             return $post;
@@ -259,7 +319,7 @@ class ModerationService
 
         return DB::transaction(function () use ($post, $current, $actor, $auditAction, $extra, $resolvePendingReports) {
             $postId = (int) $post->id;
-            $imageUrls = $this->collectPostImageUrls($post);
+            $imagesByOwner = $this->collectPostImages($post);
             $commentIds = CommunityComment::where('post_id', $postId)->pluck('id')->all();
 
             if ($resolvePendingReports) {
@@ -293,9 +353,7 @@ class ModerationService
                 'permanent' => true,
             ]));
 
-            if ($imageUrls !== []) {
-                DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($imageUrls));
-            }
+            $this->cleanUpImagesAfterCommit($imagesByOwner);
 
             $post->status = PostStatus::DELETED;
 
@@ -313,30 +371,28 @@ class ModerationService
 
         $commentId = (int) $target->id;
         $childComments = CommunityComment::where('parent_comment_id', $commentId)->get();
-        $commentPhotos = is_array($target->image_url) ? $target->image_url : [];
-        foreach ($childComments as $child) {
-            if (is_array($child->image_url)) {
-                $commentPhotos = array_merge($commentPhotos, $child->image_url);
-            }
+        $imagesByOwner = [];
+        foreach ([$target, ...$childComments] as $comment) {
+            $this->addCommentPhotos($imagesByOwner, $comment);
         }
 
         CommunityComment::where('parent_comment_id', $commentId)->delete();
         $target->delete();
         $this->audit->log($moderator, 'COMMENT_DELETED', 'COMMUNITY_COMMENT', $commentId, ['permanent' => true]);
 
-        if ($commentPhotos !== []) {
-            DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($commentPhotos));
-        }
+        $this->cleanUpImagesAfterCommit($imagesByOwner);
     }
 
     /**
-     * Thu thập toàn bộ URL ảnh bước nấu và ảnh Cooksnap trong bình luận của bài viết.
+     * Thu thập URL ảnh bước nấu (của tác giả bài) và ảnh Cooksnap (của người bình luận),
+     * gom theo người sở hữu để chỉ xóa ảnh do chính người đó tải lên.
      *
-     * @return list<string>
+     * @return array<int, list<string>>
      */
-    private function collectPostImageUrls(CommunityPost $post): array
+    private function collectPostImages(CommunityPost $post): array
     {
-        $urls = [];
+        $imagesByOwner = [];
+        $authorId = (int) $post->author_id;
         $steps = is_array($post->steps_json) ? $post->steps_json : [];
         foreach ($steps as $step) {
             if (! is_array($step)) {
@@ -344,26 +400,51 @@ class ModerationService
             }
             foreach (['image', 'image_url'] as $key) {
                 if (! empty($step[$key]) && is_string($step[$key])) {
-                    $urls[] = $step[$key];
+                    $imagesByOwner[$authorId][] = $step[$key];
                 }
             }
         }
 
-        $commentPhotos = CommunityComment::where('post_id', $post->id)
+        $comments = CommunityComment::where('post_id', $post->id)
             ->whereNotNull('image_url')
-            ->pluck('image_url');
-
-        foreach ($commentPhotos as $photos) {
-            if (is_array($photos)) {
-                foreach ($photos as $photoUrl) {
-                    if (is_string($photoUrl) && $photoUrl !== '') {
-                        $urls[] = $photoUrl;
-                    }
-                }
-            }
+            ->get(['id', 'user_id', 'image_url']);
+        foreach ($comments as $comment) {
+            $this->addCommentPhotos($imagesByOwner, $comment);
         }
 
-        return $urls;
+        return $imagesByOwner;
+    }
+
+    /**
+     * @param  array<int, list<string>>  $imagesByOwner
+     */
+    private function addCommentPhotos(array &$imagesByOwner, CommunityComment $comment): void
+    {
+        if (! is_array($comment->image_url)) {
+            return;
+        }
+
+        foreach ($comment->image_url as $photoUrl) {
+            if (is_string($photoUrl) && $photoUrl !== '') {
+                $imagesByOwner[(int) $comment->user_id][] = $photoUrl;
+            }
+        }
+    }
+
+    /**
+     * @param  array<int, list<string>>  $imagesByOwner
+     */
+    private function cleanUpImagesAfterCommit(array $imagesByOwner): void
+    {
+        if ($imagesByOwner === []) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($imagesByOwner) {
+            foreach ($imagesByOwner as $ownerId => $urls) {
+                $this->imageCleaner->deleteUrls($urls, (int) $ownerId);
+            }
+        });
     }
 
     private function findTarget(ReportTargetType $type, int $id): CommunityPost|CommunityComment|null
