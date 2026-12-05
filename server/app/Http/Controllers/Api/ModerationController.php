@@ -273,7 +273,7 @@ class ModerationController extends Controller
         $commentIds = $reports->where('target_type', ReportTargetType::COMMENT)->pluck('target_id')->unique();
 
         $postTitles = CommunityPost::whereIn('id', $postIds)->pluck('title', 'id');
-        $commentContents = CommunityComment::whereIn('id', $commentIds)->pluck('content', 'id');
+        $comments = CommunityComment::whereIn('id', $commentIds)->get(['id', 'post_id', 'content'])->keyBy('id');
 
         $counts = ModerationReport::query()
             ->selectRaw('target_type, target_id, COUNT(*) as total')
@@ -287,9 +287,14 @@ class ModerationController extends Controller
 
         foreach ($reports as $report) {
             $isPost = $report->target_type === ReportTargetType::POST;
-            $preview = $isPost ? $postTitles->get($report->target_id) : $commentContents->get($report->target_id);
+            $comment = $isPost ? null : $comments->get($report->target_id);
+            $preview = $isPost ? $postTitles->get($report->target_id) : $comment?->content;
+            $targetPostId = $isPost
+                ? ($postTitles->has($report->target_id) ? (int) $report->target_id : null)
+                : ($comment?->post_id ? (int) $comment->post_id : null);
 
             $report->setAttribute('target_title_preview', $preview ? Str::limit($preview, 120) : null);
+            $report->setAttribute('target_post_id', $targetPostId);
             $report->setAttribute('total_reports_for_target', $counts->get($report->target_type->value.':'.$report->target_id, 1));
         }
     }

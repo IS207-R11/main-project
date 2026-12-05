@@ -58,6 +58,7 @@ interface ModerationReportItem {
   status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
   created_at: string;
   target_title_preview: string | null;
+  target_post_id?: number | null;
   total_reports_for_target: number;
 }
 
@@ -867,6 +868,24 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                       </div>
 
                       <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto justify-end pt-3 lg:pt-0 border-t lg:border-t-0 border-border/80">
+                        {(report.target_post_id ?? (report.target_type === 'POST' ? report.target_id : null)) && (
+                          <Link
+                            href={`/cong-dong/bai-viet/${report.target_post_id ?? report.target_id}`}
+                            target="_blank"
+                          >
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-8 px-3 text-xs font-medium rounded-lg gap-1.5 cursor-pointer"
+                              title="Mở trang bài viết để xem nội dung bị báo cáo"
+                            >
+                              <FontAwesomeIcon icon={faEye} className="text-[11px] text-primary" />
+                              <span>Xem nội dung</span>
+                            </Button>
+                          </Link>
+                        )}
+
                         <Button
                           size="sm"
                           variant="outline"

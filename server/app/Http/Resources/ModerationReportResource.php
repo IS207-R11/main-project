@@ -30,6 +30,7 @@ class ModerationReportResource extends JsonResource
             'reviewed_by' => $this->reviewed_by,
             'created_at' => $this->created_at?->toDateTimeString(),
             'target_title_preview' => $this->whenHas('target_title_preview'),
+            'target_post_id' => $this->whenHas('target_post_id'),
             'total_reports_for_target' => $this->whenHas('total_reports_for_target', fn () => (int) $this->total_reports_for_target),
         ];
     }
