@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faShieldHalved,
@@ -22,10 +22,18 @@ import {
   faPencil,
   faEye,
   faMagnifyingGlass,
+  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
@@ -336,121 +344,108 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
     return true;
   });
 
+  const isAnyLoading = loadingAllPosts || loadingPosts || loadingReports;
+
   return (
-    <div className="space-y-6">
-      {/* Moderation Policy Notice */}
-      <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
-        <FontAwesomeIcon icon={faShieldHalved} className="text-amber-600 text-base mt-0.5 shrink-0" />
-        <div className="space-y-1">
-          <p className="font-bold">Quản Lý & Kiểm Duyệt Cộng Đồng Bếp Việt</p>
-          <p className="leading-relaxed text-muted-foreground">
-            Công thức mới từ thành viên được <strong>xuất bản ngay</strong>. Quản trị viên có thể quản lý, chỉnh sửa, ẩn hoặc xóa bài viết tại tab <strong>Quản Lý Bài Viết</strong> và xử lý các nội dung bị báo cáo vi phạm.
-          </p>
-        </div>
-      </div>
-
-      {/* Main SubTab Switcher */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setSubTab('ALL_POSTS')}
-            className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
-              subTab === 'ALL_POSTS'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'bg-muted hover:bg-muted/80 text-foreground'
-            }`}
-          >
-            <FontAwesomeIcon icon={faNewspaper} />
-            <span>Quản Lý Bài Viết</span>
-            <span
-              className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
+    <div className="space-y-5">
+      {/* Unified Editorial Control Surface (Subtabs + Refresh + Contextual Filters) */}
+      <div className="bg-card rounded-xl border border-border overflow-hidden">
+        {/* Top Row: Segmented Subtabs + Icon-Only Refresh */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-3.5">
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-muted/70 border border-border/80">
+            <button
+              type="button"
+              onClick={() => setSubTab('ALL_POSTS')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 ${
                 subTab === 'ALL_POSTS'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-primary/10 text-primary'
+                  ? 'bg-card text-foreground shadow-2xs border border-border/70'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
-              {allPostsTotal}
-            </span>
-          </button>
+              <FontAwesomeIcon icon={faNewspaper} className={`text-[11px] ${subTab === 'ALL_POSTS' ? 'text-primary' : ''}`} />
+              <span>Quản lý bài viết</span>
+              <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+                {allPostsTotal}
+              </span>
+            </button>
 
-          <button
-            onClick={() => setSubTab('PENDING_POSTS')}
-            className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
-              subTab === 'PENDING_POSTS'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'bg-muted hover:bg-muted/80 text-foreground'
-            }`}
-          >
-            <FontAwesomeIcon icon={faHourglassHalf} />
-            <span>Món Chờ Duyệt</span>
-            <span
-              className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
+            <button
+              type="button"
+              onClick={() => setSubTab('PENDING_POSTS')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 ${
                 subTab === 'PENDING_POSTS'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-primary/10 text-primary'
+                  ? 'bg-card text-foreground shadow-2xs border border-border/70'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
-              {pendingPosts.length}
-            </span>
-          </button>
+              <FontAwesomeIcon icon={faHourglassHalf} className={`text-[11px] ${subTab === 'PENDING_POSTS' ? 'text-amber-500' : ''}`} />
+              <span>Món chờ duyệt</span>
+              <span
+                className={`text-[11px] font-semibold tabular-nums ${
+                  pendingPosts.length > 0 ? 'text-amber-500' : 'text-muted-foreground'
+                }`}
+              >
+                {pendingPosts.length}
+              </span>
+            </button>
 
-          <button
-            onClick={() => setSubTab('REPORTS')}
-            className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
-              subTab === 'REPORTS'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'bg-muted hover:bg-muted/80 text-foreground'
-            }`}
-          >
-            <FontAwesomeIcon icon={faShieldHalved} />
-            <span>Báo Cáo Vi Phạm</span>
-            <span
-              className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
+            <button
+              type="button"
+              onClick={() => setSubTab('REPORTS')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 ${
                 subTab === 'REPORTS'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-destructive/15 text-destructive'
+                  ? 'bg-card text-foreground shadow-2xs border border-border/70'
+                  : 'text-muted-foreground hover:text-foreground border border-transparent'
               }`}
             >
-              {reports.length}
-            </span>
-          </button>
+              <FontAwesomeIcon icon={faShieldHalved} className={`text-[11px] ${subTab === 'REPORTS' ? 'text-destructive' : ''}`} />
+              <span>Báo cáo vi phạm</span>
+              <span
+                className={`text-[11px] font-semibold tabular-nums ${
+                  reports.length > 0 ? 'text-destructive' : 'text-muted-foreground'
+                }`}
+              >
+                {reports.length}
+              </span>
+            </button>
+          </div>
+
+          <Button
+            type="button"
+            onClick={() => {
+              fetchAllPosts();
+              fetchPendingPosts();
+              fetchReports();
+            }}
+            disabled={isAnyLoading}
+            variant="outline"
+            size="icon"
+            title="Làm mới"
+            aria-label="Làm mới"
+            className="size-9 rounded-lg border-border shrink-0 cursor-pointer"
+          >
+            <FontAwesomeIcon icon={faRotate} className={`text-xs ${isAnyLoading ? 'animate-spin' : ''}`} />
+          </Button>
         </div>
 
-        <Button
-          onClick={() => {
-            fetchAllPosts();
-            fetchPendingPosts();
-            fetchReports();
-          }}
-          variant="outline"
-          size="sm"
-          className="font-bold text-xs"
-        >
-          <FontAwesomeIcon icon={faRotate} className="mr-1.5" />
-          Làm mới
-        </Button>
-      </div>
-
-      {/* ================= VIEW 0: ALL COMMUNITY POSTS MANAGEMENT ================= */}
-      {subTab === 'ALL_POSTS' && (
-        <div className="space-y-4">
-          {/* Search & Status Filter */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3.5 rounded-2xl border border-border">
+        {/* Second Row: Contextual Search & Filter Bar (only when needed) */}
+        {subTab === 'ALL_POSTS' && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3 sm:px-3.5 py-3 border-t border-border/80 bg-muted/20">
             <div className="relative flex-1 max-w-md">
               <FontAwesomeIcon
                 icon={faMagnifyingGlass}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
               />
               <Input
                 type="text"
                 placeholder="Tìm theo tiêu đề hoặc nội dung bài viết..."
                 value={postSearch}
                 onChange={(e) => setPostSearch(e.target.value)}
-                className="pl-8 h-9 text-xs"
+                className="pl-9 h-9 text-xs sm:text-sm"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-background border border-border self-start sm:self-auto">
               {(
                 [
                   { id: 'ALL', label: 'Tất cả' },
@@ -462,10 +457,10 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                   key={st.id}
                   type="button"
                   onClick={() => setPostStatusFilter(st.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                     postStatusFilter === st.id
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {st.label}
@@ -473,21 +468,54 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
               ))}
             </div>
           </div>
+        )}
 
+        {subTab === 'REPORTS' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-3.5 py-3 border-t border-border/80 bg-muted/20">
+            <span className="text-xs font-medium text-muted-foreground">Lọc loại báo cáo</span>
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-background border border-border">
+              {(
+                [
+                  { id: 'ALL', label: `Tất cả (${reports.length})` },
+                  { id: 'POST', label: `Công thức (${reports.filter((r) => r.target_type === 'POST').length})` },
+                  { id: 'COMMENT', label: `Bình luận (${reports.filter((r) => r.target_type === 'COMMENT').length})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilterType(f.id)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                    filterType === f.id
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ================= VIEW 0: ALL COMMUNITY POSTS MANAGEMENT ================= */}
+      {subTab === 'ALL_POSTS' && (
+        <div className="space-y-3">
           {loadingAllPosts ? (
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-card border border-border space-y-3">
-                  <Skeleton className="h-5 w-48 rounded-full" />
+                <div key={idx} className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-5 w-2/3" />
                   <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-2/3" />
                 </div>
               ))}
             </div>
           ) : allPosts.length === 0 ? (
-            <div className="text-center py-14 p-8 rounded-2xl bg-card border border-border text-muted-foreground text-xs space-y-2">
-              <FontAwesomeIcon icon={faNewspaper} className="text-3xl text-muted-foreground/40 mb-2 block mx-auto" />
-              <p className="font-bold text-sm text-foreground">Không tìm thấy bài viết nào</p>
+            <div className="text-center py-14 p-8 rounded-xl bg-card border border-dashed border-border text-muted-foreground text-xs space-y-2">
+              <FontAwesomeIcon icon={faNewspaper} className="text-2xl text-muted-foreground/40 mb-2 block mx-auto" />
+              <p className="font-semibold text-sm text-foreground">Không tìm thấy bài viết nào</p>
               <p>Thử đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.</p>
             </div>
           ) : (
@@ -495,50 +523,62 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
               {allPosts.map((post) => {
                 const isProcessing = processingPostId === post.id;
                 const firstStepWithImage = post.steps?.find((s) => s.image || s.image_url);
-                const statusBadge =
+                const statusMeta =
                   post.status === 'PUBLISHED'
-                    ? { text: 'Đang hiển thị', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' }
+                    ? { text: 'Đang hiển thị', dot: 'bg-emerald-500', cls: 'text-emerald-600 dark:text-emerald-400' }
                     : post.status === 'HIDDEN'
-                    ? { text: 'Đang ẩn', cls: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30' }
+                    ? { text: 'Đang ẩn', dot: 'bg-amber-500', cls: 'text-amber-600 dark:text-amber-400' }
                     : post.status === 'DELETED'
-                    ? { text: 'Đã xóa', cls: 'bg-destructive/15 text-destructive border-destructive/30' }
-                    : { text: 'Chờ duyệt', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' };
+                    ? { text: 'Đã xóa', dot: 'bg-destructive', cls: 'text-destructive' }
+                    : { text: 'Chờ duyệt', dot: 'bg-amber-500', cls: 'text-amber-600 dark:text-amber-400' };
 
                 return (
-                  <div
+                  <article
                     key={post.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-primary/40 transition-all space-y-3"
+                    className="p-4 sm:p-5 rounded-xl bg-card border border-border hover:border-foreground/20 transition-colors space-y-4"
                   >
-                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
                       <div className="space-y-2 flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${statusBadge.cls}`}>
-                            {statusBadge.text}
-                          </Badge>
+                        {/* Clean Status + Topic + Date Row (no heavy pill stack) */}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                          <span className={`inline-flex items-center gap-1.5 font-semibold ${statusMeta.cls}`}>
+                            <span className={`size-2 rounded-full ${statusMeta.dot}`} />
+                            <span>{statusMeta.text}</span>
+                          </span>
                           {post.topic_title && (
-                            <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold">
-                              {post.topic_title}
-                            </Badge>
+                            <>
+                              <span className="text-border">·</span>
+                              <span className="font-medium text-primary">{post.topic_title}</span>
+                            </>
                           )}
-                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                            <FontAwesomeIcon icon={faClock} className="text-[10px]" />
+                          <span className="text-border">·</span>
+                          <span className="text-muted-foreground">
                             {new Date(post.created_at).toLocaleString('vi-VN')}
                           </span>
                         </div>
 
-                        <div>
-                          <h3 className="text-base font-extrabold text-foreground line-clamp-1">{post.title}</h3>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                            <span>
-                              Tác giả: <strong className="text-foreground">{post.author_name || 'Thành viên'}</strong>
-                            </span>
-                            <span>• {post.servings} người</span>
-                            <span>• {post.cook_time || '30 phút'}</span>
-                          </div>
+                        <h3 className="font-heading text-lg font-semibold text-foreground leading-snug line-clamp-1">
+                          {post.title}
+                        </h3>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/85 tabular-nums">
+                          <span className="text-muted-foreground">
+                            Tác giả: <strong className="font-semibold text-foreground">{post.author_name || 'Thành viên'}</strong>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <FontAwesomeIcon icon={faUsers} className="text-[11px] text-sky-500" />
+                            <span>{post.servings} người</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <FontAwesomeIcon icon={faClock} className="text-[11px] text-amber-500" />
+                            <span>{post.cook_time || '30 phút'}</span>
+                          </span>
                         </div>
 
                         {post.story && (
-                          <p className="text-xs text-muted-foreground italic line-clamp-2">{post.story}</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                            {post.story}
+                          </p>
                         )}
                       </div>
 
@@ -546,14 +586,14 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                         <img
                           src={firstStepWithImage.image || firstStepWithImage.image_url}
                           alt={post.title}
-                          className="w-20 h-20 rounded-xl object-cover border border-border shrink-0"
+                          className="w-full sm:w-24 h-40 sm:h-24 rounded-xl object-cover border border-border shrink-0"
                         />
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/80">
                       <Link href={`/cong-dong/bai-viet/${post.id}`} target="_blank">
-                        <Button size="sm" variant="outline" className="h-8 text-xs font-bold rounded-xl gap-1.5">
+                        <Button size="sm" variant="ghost" className="h-8 px-2.5 text-xs font-semibold text-foreground hover:text-primary rounded-lg gap-1.5 cursor-pointer">
                           <FontAwesomeIcon icon={faBookOpen} className="text-[11px]" />
                           <span>Xem bài</span>
                         </Button>
@@ -566,7 +606,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                             variant="outline"
                             disabled={isProcessing}
                             onClick={() => openEditModal(post)}
-                            className="h-8 text-xs font-bold rounded-xl gap-1.5"
+                            className="h-8 px-3 text-xs font-medium rounded-lg gap-1.5 cursor-pointer"
                           >
                             <FontAwesomeIcon icon={faPencil} className="text-[11px]" />
                             <span>Sửa</span>
@@ -579,7 +619,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                             variant="outline"
                             disabled={isProcessing}
                             onClick={() => handleManagePostAction(post, 'HIDE')}
-                            className="h-8 text-xs font-bold rounded-xl gap-1.5 text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
+                            className="h-8 px-3 text-xs font-medium rounded-lg gap-1.5 text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/10 cursor-pointer"
                           >
                             <FontAwesomeIcon icon={faEyeSlash} className="text-[11px]" />
                             <span>Ẩn bài</span>
@@ -591,7 +631,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                             size="sm"
                             disabled={isProcessing}
                             onClick={() => handleManagePostAction(post, 'PUBLISH')}
-                            className="h-8 text-xs font-bold rounded-xl gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                            className="h-8 px-3 text-xs font-semibold rounded-lg gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                           >
                             <FontAwesomeIcon icon={faEye} className="text-[11px]" />
                             <span>Hiện lại</span>
@@ -603,14 +643,14 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                           variant="outline"
                           disabled={isProcessing}
                           onClick={() => handleManagePostAction(post, 'DELETE')}
-                          className="h-8 text-xs font-bold rounded-xl gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+                          className="h-8 px-3 text-xs font-medium rounded-lg gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10 cursor-pointer"
                         >
                           <FontAwesomeIcon icon={faTrashCan} className="text-[11px]" />
                           <span>Xóa</span>
                         </Button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -620,112 +660,100 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
 
       {/* ================= VIEW 1: PENDING POSTS ================= */}
       {subTab === 'PENDING_POSTS' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {loadingPosts ? (
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-card border border-border space-y-3">
-                  <Skeleton className="h-5 w-48 rounded-full" />
+                <div key={idx} className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-5 w-2/3" />
                   <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-2/3" />
                 </div>
               ))}
             </div>
           ) : pendingPosts.length === 0 ? (
-            <div className="text-center py-16 p-8 rounded-2xl bg-card border border-border text-muted-foreground text-xs space-y-2">
-              <FontAwesomeIcon icon={faCheckCircle} className="text-3xl text-emerald-500 mb-2 block mx-auto" />
-              <p className="font-bold text-sm text-foreground">Không có món ăn nào đang chờ duyệt!</p>
+            <div className="text-center py-14 p-8 rounded-xl bg-card border border-dashed border-border text-muted-foreground text-xs space-y-2">
+              <FontAwesomeIcon icon={faCheckCircle} className="text-2xl text-emerald-500 mb-2 block mx-auto" />
+              <p className="font-semibold text-sm text-foreground">Không có món ăn nào đang chờ duyệt</p>
               <p>Tất cả công thức đăng từ cộng đồng đã được kiểm duyệt hoàn tất.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {pendingPosts.map((post) => {
                 const isProcessing = processingPostId === post.id;
                 const firstStepWithImage = post.steps?.find((s) => s.image || s.image_url);
 
                 return (
-                  <div
+                  <article
                     key={post.id}
-                    className="p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-primary/40 transition-all space-y-4"
+                    className="p-4 sm:p-5 rounded-xl bg-card border border-border hover:border-foreground/20 transition-colors space-y-4"
                   >
-                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                      {/* Left: Info */}
-                      <div className="space-y-2 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] font-black px-2.5 py-0.5 rounded-full">
-                            <FontAwesomeIcon icon={faHourglassHalf} className="mr-1" />
-                            Chờ duyệt (PENDING)
-                          </Badge>
-
+                    <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-400">
+                            <span className="size-2 rounded-full bg-amber-500" />
+                            <span>Chờ duyệt</span>
+                          </span>
                           {post.topic_title && (
-                            <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold">
-                              Chủ đề: {post.topic_title}
-                            </Badge>
+                            <>
+                              <span className="text-border">·</span>
+                              <span className="font-medium text-primary">{post.topic_title}</span>
+                            </>
                           )}
-
-                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                            <FontAwesomeIcon icon={faClock} className="text-[10px]" />
+                          <span className="text-border">·</span>
+                          <span className="text-muted-foreground">
                             {new Date(post.created_at).toLocaleString('vi-VN')}
                           </span>
                         </div>
 
-                        {/* Title & author */}
-                        <div className="space-y-1">
-                          <h3 className="text-base font-extrabold text-foreground hover:text-primary transition-colors">
-                            {post.title}
-                          </h3>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <span>
-                              Người gửi: <strong className="text-foreground">{post.author_name || 'Thành viên'}</strong>
-                            </span>
-                            <span>• Khẩu phần: {post.servings} người</span>
-                            <span>• Thời gian: {post.cook_time || '30 phút'}</span>
-                          </div>
+                        <h3 className="font-heading text-lg font-semibold text-foreground leading-snug">
+                          {post.title}
+                        </h3>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/85 tabular-nums">
+                          <span className="text-muted-foreground">
+                            Người gửi: <strong className="font-semibold text-foreground">{post.author_name || 'Thành viên'}</strong>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <FontAwesomeIcon icon={faUsers} className="text-[11px] text-sky-500" />
+                            <span>{post.servings} người</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <FontAwesomeIcon icon={faClock} className="text-[11px] text-amber-500" />
+                            <span>{post.cook_time || '30 phút'}</span>
+                          </span>
                         </div>
 
-                        {/* Story quote */}
                         {post.story && (
-                          <p className="text-xs text-muted-foreground italic line-clamp-2 bg-muted/30 p-2.5 rounded-xl border border-border/50">
-                            &quot;{post.story}&quot;
+                          <p className="text-xs sm:text-sm text-muted-foreground italic border-l-2 border-border pl-3 py-0.5 line-clamp-2">
+                            “{post.story}”
                           </p>
                         )}
 
-                        {/* Ingredients preview */}
                         {post.ingredients && post.ingredients.length > 0 && (
-                          <div className="text-xs text-muted-foreground flex flex-wrap gap-1.5 pt-1">
-                            <span className="font-bold text-foreground mr-1">Nguyên liệu:</span>
-                            {post.ingredients.slice(0, 5).map((ing, i) => (
-                              <span key={i} className="bg-muted px-2 py-0.5 rounded-md text-[11px]">
-                                {ing}
-                              </span>
-                            ))}
-                            {post.ingredients.length > 5 && (
-                              <span className="text-[11px] text-muted-foreground">
-                                +{post.ingredients.length - 5} nữa
-                              </span>
-                            )}
-                          </div>
+                          <p className="text-xs text-muted-foreground line-clamp-1">
+                            <strong className="text-foreground font-medium">Nguyên liệu:</strong>{' '}
+                            {post.ingredients.slice(0, 5).join(', ')}
+                            {post.ingredients.length > 5 ? ` (+${post.ingredients.length - 5})` : ''}
+                          </p>
                         )}
                       </div>
 
-                      {/* Right thumbnail preview if available */}
                       {(firstStepWithImage?.image || firstStepWithImage?.image_url) && (
-                        <div className="shrink-0 w-24 h-24 rounded-xl overflow-hidden border border-border">
-                          <img
-                            src={(firstStepWithImage.image || firstStepWithImage.image_url) as string}
-                            alt={post.title}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
+                        <img
+                          src={(firstStepWithImage.image || firstStepWithImage.image_url) as string}
+                          alt={post.title}
+                          className="w-full sm:w-24 h-40 sm:h-24 rounded-xl object-cover border border-border shrink-0"
+                        />
                       )}
                     </div>
 
-                    {/* Bottom Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/80">
                       <Link href={`/cong-dong/bai-viet/${post.id}`} target="_blank">
-                        <Button size="sm" variant="outline" className="text-xs font-semibold h-8 gap-1.5 cursor-pointer">
-                          <FontAwesomeIcon icon={faBookOpen} />
-                          <span>Xem chi tiết công thức</span>
+                        <Button size="sm" variant="ghost" className="h-8 px-2.5 text-xs font-semibold text-foreground hover:text-primary rounded-lg gap-1.5 cursor-pointer">
+                          <FontAwesomeIcon icon={faBookOpen} className="text-[11px]" />
+                          <span>Xem chi tiết</span>
                         </Button>
                       </Link>
 
@@ -735,9 +763,9 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                           variant="outline"
                           disabled={isProcessing}
                           onClick={() => handlePostAction(post.id, 'REJECT')}
-                          className="text-xs font-bold text-destructive hover:bg-destructive/10 border-destructive/30 h-8 gap-1.5 cursor-pointer"
+                          className="h-8 px-3 text-xs font-medium rounded-lg text-destructive hover:bg-destructive/10 border-destructive/30 gap-1.5 cursor-pointer"
                         >
-                          <FontAwesomeIcon icon={faXmark} />
+                          <FontAwesomeIcon icon={faXmark} className="text-[11px]" />
                           <span>Từ chối</span>
                         </Button>
 
@@ -745,14 +773,14 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                           size="sm"
                           disabled={isProcessing}
                           onClick={() => handlePostAction(post.id, 'APPROVE')}
-                          className="text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white h-8 gap-1.5 cursor-pointer shadow-sm"
+                          className="h-8 px-3.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer"
                         >
-                          <FontAwesomeIcon icon={faCheck} />
-                          <span>Duyệt Món (Accept)</span>
+                          <FontAwesomeIcon icon={faCheck} className="text-[11px]" />
+                          <span>Duyệt món</span>
                         </Button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -762,136 +790,89 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
 
       {/* ================= VIEW 2: REPORTS QUEUE ================= */}
       {subTab === 'REPORTS' && (
-        <div className="space-y-4">
-          {/* Filter Bar */}
-          <div className="flex items-center gap-2 bg-card p-3 rounded-2xl border border-border">
-            <span className="text-xs font-bold text-muted-foreground mr-1">Lọc báo cáo:</span>
-            <button
-              onClick={() => setFilterType('ALL')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                filterType === 'ALL'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted hover:bg-muted/80 text-foreground'
-              }`}
-            >
-              Tất cả ({reports.length})
-            </button>
-            <button
-              onClick={() => setFilterType('POST')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                filterType === 'POST'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted hover:bg-muted/80 text-foreground'
-              }`}
-            >
-              Công thức ({reports.filter((r) => r.target_type === 'POST').length})
-            </button>
-            <button
-              onClick={() => setFilterType('COMMENT')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                filterType === 'COMMENT'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted hover:bg-muted/80 text-foreground'
-              }`}
-            >
-              Bình luận ({reports.filter((r) => r.target_type === 'COMMENT').length})
-            </button>
-          </div>
-
+        <div className="space-y-3">
           {loadingReports ? (
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-card border border-border space-y-3">
-                  <Skeleton className="h-5 w-48 rounded-full" />
+                <div key={idx} className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+                  <Skeleton className="h-4 w-48" />
                   <Skeleton className="h-4 w-full" />
                   <Skeleton className="h-4 w-2/3" />
                 </div>
               ))}
             </div>
           ) : filteredReports.length === 0 ? (
-            <div className="text-center py-16 p-8 rounded-2xl bg-card border border-border text-muted-foreground text-xs">
-              Tuyệt vời! Không có báo cáo vi phạm nào đang chờ xử lý trong hệ thống.
+            <div className="text-center py-14 p-8 rounded-xl bg-card border border-dashed border-border text-muted-foreground text-xs space-y-2">
+              <FontAwesomeIcon icon={faCheckCircle} className="text-2xl text-emerald-500 mb-2 block mx-auto" />
+              <p className="font-semibold text-sm text-foreground">Không có báo cáo vi phạm nào đang chờ xử lý</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {filteredReports.map((report) => {
                 const isAutoHidden = report.total_reports_for_target >= 3;
                 const isProcessing = processingReportId === report.id;
 
                 return (
-                  <div
+                  <article
                     key={report.id}
-                    className={`p-5 rounded-2xl border transition-all ${
+                    className={`p-4 sm:p-5 rounded-xl border transition-colors space-y-3.5 ${
                       isAutoHidden
-                        ? 'bg-destructive/5 border-destructive/30'
-                        : 'bg-card border-border shadow-xs'
+                        ? 'bg-destructive/[0.04] border-destructive/35'
+                        : 'bg-card border-border hover:border-foreground/20'
                     }`}
                   >
                     <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                      {/* Info details */}
-                      <div className="space-y-2 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
-                              report.target_type === 'POST'
-                                ? 'bg-primary/10 text-primary border-primary/20'
-                                : 'bg-secondary/15 text-foreground border-secondary/30'
-                            }`}
-                          >
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                             <FontAwesomeIcon
                               icon={report.target_type === 'POST' ? faUtensils : faMessage}
-                              className="mr-1 text-[9px]"
+                              className="text-[11px] text-primary"
                             />
-                            {report.target_type === 'POST' ? 'Công thức Món' : 'Cooksnap / Bình luận'}
-                          </Badge>
-
-                          <Badge className="bg-destructive/15 text-destructive border-destructive/30 text-[10px] font-bold">
-                            Lý do: {report.reason}
-                          </Badge>
-
+                            <span>{report.target_type === 'POST' ? 'Công thức món' : 'Bình luận / Ảnh thành phẩm'}</span>
+                          </span>
+                          <span className="text-border">·</span>
+                          <span className="font-semibold text-destructive">Lý do: {report.reason}</span>
                           {isAutoHidden && (
-                            <Badge className="bg-destructive text-destructive-foreground text-[10px] font-black px-2 py-0.5 animate-pulse">
-                              <FontAwesomeIcon icon={faEyeSlash} className="mr-1" />
-                              Đã tự động ẩn ({report.total_reports_for_target} lượt báo cáo)
-                            </Badge>
+                            <>
+                              <span className="text-border">·</span>
+                              <span className="inline-flex items-center gap-1 font-semibold text-destructive">
+                                <FontAwesomeIcon icon={faEyeSlash} className="text-[11px]" />
+                                <span>Tự động ẩn ({report.total_reports_for_target} lượt)</span>
+                              </span>
+                            </>
                           )}
-
-                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                            <FontAwesomeIcon icon={faClock} className="text-[10px]" />
+                          <span className="text-border">·</span>
+                          <span className="text-muted-foreground">
                             {new Date(report.created_at).toLocaleString('vi-VN')}
                           </span>
                         </div>
 
-                        {/* Target Content Preview */}
-                        <div className="p-3 rounded-xl bg-muted/40 border border-border/70 space-y-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                            Nội dung bị báo cáo:
-                          </span>
-                          <p className="text-xs font-bold text-foreground line-clamp-2">
-                            {report.target_title_preview || '(Nội dung không còn tồn tại hoặc chưa rõ)'}
+                        <div className="border-l-2 border-primary/60 pl-3 py-0.5 space-y-0.5">
+                          <span className="text-[11px] text-muted-foreground block">Nội dung bị báo cáo</span>
+                          <p className="text-sm font-semibold text-foreground line-clamp-2">
+                            {report.target_title_preview || 'Nội dung không còn tồn tại hoặc chưa rõ'}
                           </p>
                         </div>
 
-                        {/* Reporter note */}
                         <div className="text-xs text-muted-foreground">
-                          <span className="font-semibold text-foreground">Người báo cáo: </span>
-                          {report.reporter_name || 'Người dùng ẩn danh'}
+                          Người báo cáo:{' '}
+                          <strong className="font-medium text-foreground">
+                            {report.reporter_name || 'Ẩn danh'}
+                          </strong>
                           {report.description && (
-                            <span className="italic block mt-0.5">
-                              &quot;Ghi chú: {report.description}&quot;
-                            </span>
+                            <span className="italic block mt-0.5">“{report.description}”</span>
                           )}
                         </div>
                       </div>
 
-                      {/* Action Buttons */}
-                      <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto justify-end pt-3 lg:pt-0 border-t lg:border-t-0 border-border">
+                      <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto justify-end pt-3 lg:pt-0 border-t lg:border-t-0 border-border/80">
                         <Button
                           size="sm"
                           variant="outline"
                           disabled={isProcessing}
                           onClick={() => handleReportAction(report.id, 'DISMISS')}
-                          className="text-xs font-semibold h-8 cursor-pointer"
+                          className="h-8 px-3 text-xs font-medium rounded-lg cursor-pointer"
                           title="Báo cáo sai - Bỏ qua"
                         >
                           Bỏ qua
@@ -902,9 +883,9 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                           variant="outline"
                           disabled={isProcessing}
                           onClick={() => handleReportAction(report.id, 'DELETE_TARGET')}
-                          className="text-xs font-bold text-destructive hover:bg-destructive/10 border-destructive/30 h-8 cursor-pointer gap-1.5"
+                          className="h-8 px-3 text-xs font-medium rounded-lg text-destructive hover:bg-destructive/10 border-destructive/30 cursor-pointer gap-1.5"
                         >
-                          <FontAwesomeIcon icon={faTrashCan} />
+                          <FontAwesomeIcon icon={faTrashCan} className="text-[11px]" />
                           <span>Xóa nội dung</span>
                         </Button>
 
@@ -913,15 +894,15 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                             size="sm"
                             disabled={isProcessing}
                             onClick={() => handleReportAction(report.id, 'BAN_USER')}
-                            className="text-xs font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90 h-8 cursor-pointer gap-1.5"
+                            className="h-8 px-3 text-xs font-semibold rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer gap-1.5"
                           >
-                            <FontAwesomeIcon icon={faUserSlash} />
+                            <FontAwesomeIcon icon={faUserSlash} className="text-[11px]" />
                             <span>Khóa tài khoản</span>
                           </Button>
                         )}
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -953,17 +934,25 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-foreground">Chủ đề</label>
-                <select
-                  value={editTopicId}
-                  onChange={(e) => setEditTopicId(Number(e.target.value))}
-                  className="w-full h-9 rounded-xl border border-input bg-background px-2.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                <Select
+                  value={String(editTopicId)}
+                  onValueChange={(val) => {
+                    if (val) setEditTopicId(Number(val));
+                  }}
                 >
-                  {topics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-9 rounded-lg bg-background border-input text-xs font-medium">
+                    <SelectValue placeholder="Chọn chủ đề">
+                      {topics.find((t) => t.id === editTopicId)?.title || 'Chọn chủ đề'}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {topics.map((t) => (
+                      <SelectItem key={t.id} value={String(t.id)}>
+                        {t.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">

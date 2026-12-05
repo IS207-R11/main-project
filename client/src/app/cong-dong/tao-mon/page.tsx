@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
@@ -17,6 +17,13 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import imageCompression from 'browser-image-compression';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAuth } from '@/context/AuthContext';
 import { communityApi, uploadApi } from '@/api';
 
@@ -132,7 +139,6 @@ export default function CreateRecipePage() {
         throw new Error('Không nhận được đường dẫn ảnh từ Cloudinary.');
       }
       updateStep(index, 'image', uploadedUrl);
-      toast.success(`Đã tải ảnh cho Bước ${index + 1} lên thành công!`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi khi tải ảnh lên Cloudinary.');
     } finally {
@@ -186,31 +192,36 @@ export default function CreateRecipePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24">
       {/* Top Breadcrumb */}
-      <div className="border-b border-border bg-card/60 backdrop-blur-md">
-        <div className="container mx-auto max-w-3xl px-4 py-3 flex items-center justify-between text-xs font-semibold">
-          <Link href="/cong-dong" className="text-muted-foreground hover:text-foreground flex items-center gap-1.5">
+      <div className="border-b border-border bg-card/75 backdrop-blur-sm">
+        <div className="container mx-auto max-w-3xl px-4 sm:px-6 py-3.5 flex items-center justify-between text-xs font-medium">
+          <Link href="/cong-dong" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors">
             <FontAwesomeIcon icon={faArrowLeft} />
-            <span>Quay lại Cộng Đồng</span>
+            <span>Quay lại Cộng đồng</span>
           </Link>
-          <span className="text-foreground font-bold">Chia Sẻ Công Thức Mới</span>
+          <span className="text-foreground font-semibold">Chia sẻ công thức mới</span>
         </div>
       </div>
 
-      <div className="container mx-auto max-w-3xl px-4 pt-8">
-        <form onSubmit={handleSubmit} className="space-y-8">
+      <div className="container mx-auto max-w-3xl px-4 sm:px-6 pt-6 sm:pt-8">
+        <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
           {/* Header Card */}
-          <div className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-5">
-            <div className="flex items-center gap-2 text-primary font-black text-xs uppercase tracking-wider">
-              <FontAwesomeIcon icon={faUtensils} />
-              <span>Đăng Công Thức Lên Cộng Đồng Bếp Việt</span>
+          <div className="bg-card p-4 sm:p-8 rounded-2xl border border-border space-y-5">
+            <div className="space-y-1 border-b border-border pb-4">
+              <p className="text-xs font-semibold text-primary">Cộng đồng Bếp Việt</p>
+              <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-foreground">
+                Viết công thức mới
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Công thức sẽ được xuất bản ngay sau khi gửi. Điền đầy đủ nguyên liệu và các bước để mọi người dễ nấu theo.
+              </p>
             </div>
 
             {/* Title */}
             <div className="space-y-1.5">
-              <label className="text-xs font-extrabold text-foreground">
-                Tên Món Ăn Của Bạn (*):
+              <label className="text-xs font-semibold text-foreground block">
+                Tên món ăn <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
@@ -218,100 +229,114 @@ export default function CreateRecipePage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="VD: Sườn non kho thơm đậm đà, chuẩn vị mẹ nấu..."
-                className="w-full bg-muted/40 border border-border rounded-2xl px-4 py-3 text-base font-bold focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="w-full h-11 bg-background border border-input rounded-lg px-3.5 text-base font-semibold text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               />
             </div>
 
             {/* Topic & Specs */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground">Chọn Chủ Đề:</label>
-                <select
-                  value={topicId}
-                  onChange={(e) => setTopicId(Number(e.target.value))}
-                  className="w-full bg-muted/40 border border-border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-primary"
+                <label className="text-xs font-semibold text-foreground block">Chủ đề</label>
+                <Select
+                  value={String(topicId)}
+                  onValueChange={(val) => {
+                    if (val) setTopicId(Number(val));
+                  }}
                 >
-                  {topics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-10 rounded-lg bg-background border-input text-sm font-medium">
+                    <SelectValue placeholder="Chọn chủ đề">
+                      {topics.find((t) => t.id === topicId)?.title || 'Chọn chủ đề'}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    {topics.map((t) => (
+                      <SelectItem key={t.id} value={String(t.id)}>
+                        {t.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground">Khẩu Phần (Người):</label>
+                <label className="text-xs font-semibold text-foreground block">Khẩu phần (người)</label>
                 <input
                   type="number"
                   min={1}
                   max={20}
                   value={servings}
                   onChange={(e) => setServings(Number(e.target.value))}
-                  className="w-full bg-muted/40 border border-border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-primary"
+                  className="w-full h-10 bg-background border border-input rounded-lg px-3.5 text-sm font-medium text-foreground tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-foreground">Thời Gian Nấu:</label>
+                <label className="text-xs font-semibold text-foreground block">Thời gian nấu</label>
                 <input
                   type="text"
                   value={cookTime}
                   onChange={(e) => setCookTime(e.target.value)}
                   placeholder="VD: 30 phút, 1 tiếng..."
-                  className="w-full bg-muted/40 border border-border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-primary"
+                  className="w-full h-10 bg-background border border-input rounded-lg px-3.5 text-sm font-medium text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
             </div>
 
             {/* Story */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground">
-                Câu Chuyện / Cảm Hứng Về Món Này:
+              <label className="text-xs font-semibold text-foreground block">
+                Câu chuyện hoặc mẹo nhỏ (tùy chọn)
               </label>
               <textarea
                 value={story}
                 onChange={(e) => setStory(e.target.value)}
                 placeholder="Chia sẻ lý do bạn thích món này, hoặc mẹo nhỏ giúp nấu ngon hơn..."
                 rows={3}
-                className="w-full bg-muted/40 border border-border rounded-2xl p-3.5 text-xs font-medium focus:outline-none focus:border-primary resize-none leading-relaxed"
+                className="w-full bg-background border border-input rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed transition-all"
               />
             </div>
           </div>
 
           {/* Ingredients Section */}
-          <div className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-extrabold text-base text-foreground">Nguyên Liệu (*):</h3>
+          <div className="bg-card p-4 sm:p-8 rounded-2xl border border-border space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
+              <div>
+                <h2 className="font-heading font-semibold text-lg text-foreground">
+                  Nguyên liệu <span className="text-destructive">*</span>
+                </h2>
+                <p className="text-xs text-muted-foreground">Mỗi dòng một nguyên liệu kèm định lượng</p>
+              </div>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={addIngredient}
-                className="rounded-xl text-xs font-bold gap-1 text-primary border-primary/30 hover:bg-primary/10"
+                className="gap-1.5 font-semibold"
               >
                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                <span>Thêm Nguyên Liệu</span>
+                <span>Thêm dòng</span>
               </Button>
             </div>
 
             <div className="space-y-2.5">
               {ingredients.map((ing, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <span className="size-6 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-xs font-bold shrink-0">
-                    {idx + 1}
+                <div key={idx} className="flex items-center gap-2.5">
+                  <span className="w-6 text-xs font-semibold text-muted-foreground text-right tabular-nums shrink-0">
+                    {idx + 1}.
                   </span>
                   <input
                     type="text"
                     value={ing}
                     onChange={(e) => updateIngredient(idx, e.target.value)}
                     placeholder="VD: 300g thịt bắp bò, 2 muỗng cà phê đường..."
-                    className="w-full bg-muted/40 border border-border rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-primary"
+                    className="w-full h-10 bg-background border border-input rounded-lg px-3.5 text-sm text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                   {ingredients.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeIngredient(idx)}
-                      className="size-8 rounded-xl text-muted-foreground hover:text-destructive flex items-center justify-center shrink-0 cursor-pointer"
+                      aria-label={`Xóa nguyên liệu ${idx + 1}`}
+                      className="size-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                       <FontAwesomeIcon icon={faTrash} className="text-xs" />
                     </button>
@@ -322,33 +347,39 @@ export default function CreateRecipePage() {
           </div>
 
           {/* Steps Section */}
-          <div className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-extrabold text-base text-foreground">Các Bước Thực Hiện (*):</h3>
+          <div className="bg-card p-4 sm:p-8 rounded-2xl border border-border space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
+              <div>
+                <h2 className="font-heading font-semibold text-lg text-foreground">
+                  Các bước thực hiện <span className="text-destructive">*</span>
+                </h2>
+                <p className="text-xs text-muted-foreground">Mô tả rõ từng bước, có thể đính kèm ảnh chụp thực tế</p>
+              </div>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={addStep}
-                className="rounded-xl text-xs font-bold gap-1 text-primary border-primary/30 hover:bg-primary/10"
+                className="gap-1.5 font-semibold"
               >
                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                <span>Thêm Bước</span>
+                <span>Thêm bước</span>
               </Button>
             </div>
 
             <div className="space-y-5">
               {steps.map((st, idx) => (
-                <div key={idx} className="bg-muted/30 p-4 rounded-2xl border border-border/80 space-y-3">
+                <div key={idx} className="space-y-3 pb-5 border-b border-border last:border-b-0 last:pb-0">
                   <div className="flex items-center justify-between">
-                    <span className="font-black text-xs text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold text-primary tabular-nums">
                       Bước {st.step}
                     </span>
                     {steps.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeStep(idx)}
-                        className="text-xs text-muted-foreground hover:text-destructive cursor-pointer"
+                        aria-label={`Xóa bước ${st.step}`}
+                        className="text-xs text-muted-foreground hover:text-destructive px-2 py-1 rounded-md hover:bg-destructive/10 transition-colors cursor-pointer"
                       >
                         <FontAwesomeIcon icon={faTrash} />
                       </button>
@@ -359,8 +390,8 @@ export default function CreateRecipePage() {
                     value={st.text}
                     onChange={(e) => updateStep(idx, 'text', e.target.value)}
                     placeholder={`Mô tả chi tiết bước ${st.step}...`}
-                    rows={2}
-                    className="w-full bg-card border border-border rounded-xl p-3 text-xs font-medium focus:outline-none focus:border-primary resize-none"
+                    rows={3}
+                    className="w-full bg-background border border-input rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed transition-all"
                   />
 
                   <div className="space-y-2.5">
@@ -369,12 +400,13 @@ export default function CreateRecipePage() {
                         <img
                           src={st.image}
                           alt={`Ảnh minh họa bước ${st.step}`}
-                          className="max-h-44 rounded-2xl object-cover border border-border shadow-xs"
+                          className="max-h-44 rounded-lg object-cover border border-border"
                         />
                         <button
                           type="button"
                           onClick={() => updateStep(idx, 'image', '')}
-                          className="absolute -top-2 -right-2 size-6 rounded-full bg-destructive text-white flex items-center justify-center shadow-md hover:brightness-110 cursor-pointer"
+                          aria-label={`Xóa ảnh bước ${st.step}`}
+                          className="absolute -top-2 -right-2 size-6 rounded-full bg-destructive text-white flex items-center justify-center shadow-sm hover:brightness-110 cursor-pointer"
                           title="Xóa ảnh"
                         >
                           <FontAwesomeIcon icon={faXmark} className="text-[10px]" />
@@ -382,9 +414,9 @@ export default function CreateRecipePage() {
                       </div>
                     ) : null}
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-3">
                       <label
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-bold text-foreground transition-colors ${
+                        className={`inline-flex items-center gap-2 px-3.5 h-9 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors ${
                           uploadingSteps[idx] ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
                         }`}
                       >
@@ -407,8 +439,8 @@ export default function CreateRecipePage() {
                           className="hidden"
                         />
                       </label>
-                      <span className="text-[11px] text-muted-foreground">
-                        JPG, PNG, WEBP (tối đa 5MB)
+                      <span className="text-xs text-muted-foreground">
+                        JPG, PNG, WEBP · tối đa 5MB
                       </span>
                     </div>
                   </div>
@@ -417,20 +449,20 @@ export default function CreateRecipePage() {
             </div>
           </div>
 
-          {/* Submit Button */}
-          <div className="flex justify-end gap-3 pt-2">
-            <Link href="/cong-dong">
-              <Button type="button" variant="outline" className="rounded-2xl text-xs font-bold">
+          {/* Submit Row */}
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-1">
+            <Link href="/cong-dong" className="w-full sm:w-auto">
+              <Button type="button" variant="outline" className="w-full sm:w-auto">
                 Hủy
               </Button>
             </Link>
             <Button
               type="submit"
               disabled={isSubmitting || Object.values(uploadingSteps).some(Boolean)}
-              className="rounded-2xl text-xs font-black px-8 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-md active:scale-95"
+              className="w-full sm:w-auto px-6 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground"
             >
-              <FontAwesomeIcon icon={faFloppyDisk} className="mr-2" />
-              {isSubmitting ? 'Đang Đăng...' : 'Đăng Công Thức Lên Cộng Đồng'}
+              <FontAwesomeIcon icon={faFloppyDisk} className="text-xs" />
+              <span>{isSubmitting ? 'Đang đăng...' : 'Đăng công thức'}</span>
             </Button>
           </div>
         </form>

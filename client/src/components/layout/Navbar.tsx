@@ -12,10 +12,7 @@ import {
   faCheck,
   faSun,
   faMoon,
-  faChevronDown,
-  faBookOpen,
-  faFileContract,
-  faUserShield,
+  faPlus,
 } from "@fortawesome/free-solid-svg-icons";
 import { useTimeTheme } from "@/context/TimeThemeContext";
 import type { ThemeMode } from "@/context/TimeThemeContext";
@@ -38,253 +35,196 @@ const themeOptions: { mode: ThemeMode; label: string; icon: typeof faSun }[] = [
 export const Navbar: React.FC = () => {
   const segment = useSelectedLayoutSegment();
   const { themeMode, colorTheme, setThemeMode } = useTimeTheme();
-
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isHomeActive = segment === null;
-  const isResourcesActive = segment === "tai-nguyen";
-  const isGuideActive = segment === "huong-dan";
+  const navItems = [
+    { href: "/", label: "Món chuẩn vị", active: segment === null },
+    { href: "/cong-dong", label: "Cộng đồng", active: segment === "cong-dong" },
+    { href: "/mini-games", label: "Gợi ý nhanh", active: segment === "mini-games" || segment === "tinder" },
+    { href: "/tai-nguyen", label: "Tra cứu món", active: segment === "tai-nguyen" },
+  ];
 
   return (
-    <>
-      <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-card/90 backdrop-blur-md transition-all duration-300 shadow-xs">
-        <div className="container mx-auto flex h-14 max-w-7xl items-center justify-between px-3 sm:px-6 gap-3">
-          {/* Brand Logo & Name */}
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-sm transition-colors duration-200">
+      <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-3.5 sm:px-6 gap-2 sm:gap-4">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        >
+          Chuyển đến nội dung chính
+        </a>
+
+        {/* Brand Logo & Wordmark */}
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 group cursor-pointer shrink-0"
+        >
+          <Image
+            src="/logos/main-logo.png"
+            alt="Logo Ăn gì?"
+            width={32}
+            height={32}
+            draggable={false}
+            className="h-8 w-auto object-contain shrink-0 select-none"
+            priority
+          />
+          <span className="font-heading font-bold text-xl tracking-tight text-foreground leading-none">
+            Ăn gì<span className="text-primary">?</span>
+          </span>
+        </Link>
+
+        {/* Desktop Nav Links — Editorial Hairline Active Indicator */}
+        <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-0.5 lg:gap-2 h-full min-w-0">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={`relative h-full inline-flex items-center px-2.5 lg:px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                item.active
+                  ? "text-foreground font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.active && (
+                <span className="absolute bottom-0 left-2.5 right-2.5 lg:left-3 lg:right-3 h-[2px] bg-primary" />
+              )}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Right Action Group — Single Solid Primary CTA + Clean Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link
-            href="/"
-            className="flex items-center gap-2.5 transition-transform hover:scale-102 group cursor-pointer shrink-0"
+            href="/cong-dong/tao-mon"
+            aria-label="Viết công thức"
+            title="Viết công thức"
+            className="inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm font-semibold w-9 sm:w-auto sm:px-3 md:w-9 md:px-0 lg:w-auto lg:px-3.5 h-9 rounded-lg transition-all duration-150 active:translate-y-px whitespace-nowrap shrink-0"
           >
-            <Image
-              src="/logos/main-logo.png"
-              alt="Logo Ăn gì?"
-              width={34}
-              height={34}
-              draggable={false}
-              className="h-8 w-auto object-contain shrink-0 select-none"
-              priority
-            />
-            <span className="font-heading font-black text-xl tracking-tight text-foreground flex items-center gap-0.5 leading-none">
-              ĂN GÌ<span className="text-secondary text-2xl leading-none">?</span>
-            </span>
+            <FontAwesomeIcon icon={faPlus} className="text-[11px]" />
+            <span className="hidden sm:inline md:hidden lg:inline">Viết công thức</span>
           </Link>
 
-          {/* Desktop Nav Links - Single Line & Compact */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-            {/* 1. Món Ngon Hệ Thống */}
-            <Link
-              href="/"
-              className={`relative px-3 py-1.5 text-xs lg:text-sm font-semibold whitespace-nowrap rounded-full transition-all duration-200 cursor-pointer ${
-                isHomeActive
-                  ? "bg-primary/10 text-primary font-bold shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
+          {/* Theme Mode Switcher */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-9 rounded-lg border-border bg-card hover:bg-muted text-foreground cursor-pointer shrink-0"
+                  title="Chế độ sáng / tối"
+                  aria-label="Chọn chế độ sáng tối"
+                >
+                  <FontAwesomeIcon
+                    icon={colorTheme === "dark" ? faMoon : faSun}
+                    className="text-xs text-muted-foreground"
+                  />
+                </Button>
+              }
+            />
+            <DropdownMenuContent
+              align="end"
+              className="w-48 bg-popover text-popover-foreground border border-border shadow-lg rounded-xl p-1.5 z-50"
             >
-              Món Ngon Chuẩn Vị
-            </Link>
+              <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground px-2.5 py-1.5">
+                Giao diện hiển thị
+              </DropdownMenuLabel>
+              {themeOptions.map((opt) => (
+                <DropdownMenuItem
+                  key={opt.mode}
+                  onClick={() => setThemeMode(opt.mode)}
+                  className="flex items-center justify-between text-xs font-medium rounded-lg cursor-pointer py-2 px-2.5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FontAwesomeIcon
+                      icon={opt.icon}
+                      className="text-muted-foreground text-xs w-3.5"
+                    />
+                    <span>{opt.label}</span>
+                  </div>
+                  {themeMode === opt.mode && (
+                    <FontAwesomeIcon icon={faCheck} className="text-primary text-xs" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-            {/* 2. Mạng xã hội Ẩm thực (Cookpad style) */}
-            <Link
-              href="/cong-dong"
-              className={`relative px-3 py-1.5 text-xs lg:text-sm font-semibold whitespace-nowrap rounded-full transition-all duration-200 cursor-pointer ${
-                segment === "cong-dong"
-                  ? "bg-primary/10 text-primary font-bold shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              Cộng Đồng Bếp Việt
-            </Link>
+          <UserNavMenu />
 
-            {/* 3. Mini-Games */}
-            <Link
-              href="/mini-games"
-              className={`relative px-3 py-1.5 text-xs lg:text-sm font-semibold whitespace-nowrap rounded-full transition-all duration-200 cursor-pointer ${
-                segment === "mini-games" || segment === "tinder"
-                  ? "bg-primary/10 text-primary font-bold shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              🎮 Mini-Games
-            </Link>
+          {/* Mobile Menu Toggle */}
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden rounded-lg size-9 border-border bg-card text-foreground cursor-pointer shrink-0"
+            aria-label={mobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
+            aria-expanded={mobileMenuOpen}
+          >
+            <FontAwesomeIcon icon={mobileMenuOpen ? faXmark : faBars} className="text-sm" />
+          </Button>
+        </div>
+      </div>
 
-            {/* 4. Kho Tàng */}
-            <Link
-              href="/tai-nguyen"
-              className={`relative px-3 py-1.5 text-xs lg:text-sm font-semibold whitespace-nowrap rounded-full transition-all duration-200 cursor-pointer ${
-                isResourcesActive
-                  ? "bg-primary/10 text-primary font-bold shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              Tra Cứu Món
-            </Link>
-          </nav>
-
-          {/* Right Action Group - Sleek & Compact */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Cookpad CTA: Đăng Món Mới */}
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-border bg-background/98 backdrop-blur-md px-4 py-4 space-y-4 max-h-[calc(100dvh-4rem)] overflow-y-auto shadow-lg">
+          <div className="flex flex-col gap-1">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={item.active ? "page" : undefined}
+                className={`px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
+                  item.active
+                    ? "bg-muted text-foreground font-semibold"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
             <Link
               href="/cong-dong/tao-mon"
-              className="inline-flex items-center gap-1 bg-gradient-to-r from-[#da4d2e] to-[#f2ac09] hover:brightness-105 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-xs hover:shadow transition-all duration-200 active:scale-95 whitespace-nowrap"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-primary text-primary-foreground"
             >
-              <span className="text-sm font-black leading-none">+</span>
-              <span className="hidden sm:inline">Viết món mới</span>
+              <FontAwesomeIcon icon={faPlus} className="text-xs" />
+              <span>Viết công thức mới</span>
             </Link>
+          </div>
 
-            {/* Compact Theme Mode Switcher (Icon Button) */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-8 rounded-full border-border/80 bg-background/60 hover:bg-muted text-foreground cursor-pointer shrink-0"
-                    title="Chế độ sáng / tối"
-                  >
-                    <FontAwesomeIcon
-                      icon={colorTheme === "dark" ? faMoon : faSun}
-                      className={colorTheme === "dark" ? "text-amber-400 text-xs" : "text-amber-500 text-xs"}
-                    />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-48 bg-popover text-popover-foreground border border-border shadow-2xl rounded-2xl p-1.5 z-50">
-                <DropdownMenuLabel className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2 py-1">
-                  Chế Độ Giao Diện
-                </DropdownMenuLabel>
-                {themeOptions.map((opt) => (
-                  <DropdownMenuItem
-                    key={opt.mode}
-                    onClick={() => setThemeMode(opt.mode)}
-                    className="flex items-center justify-between text-xs font-semibold rounded-xl cursor-pointer py-1.5 px-2.5"
-                  >
-                    <div className="flex items-center gap-2">
-                      <FontAwesomeIcon
-                        icon={opt.icon}
-                        className={
-                          opt.mode === "dark"
-                            ? "text-amber-400 text-xs"
-                            : opt.mode === "light"
-                            ? "text-amber-500 text-xs"
-                            : "text-primary text-xs"
-                        }
-                      />
-                      <span>{opt.label}</span>
-                    </div>
-                    {themeMode === opt.mode && (
-                      <FontAwesomeIcon icon={faCheck} className="text-primary text-xs" />
-                    )}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* User Account Nav Menu */}
-            <UserNavMenu />
-
-            {/* Mobile Menu Toggle Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden rounded-full size-8 text-foreground cursor-pointer shrink-0"
-              aria-label="Menu điều hướng"
+          <div className="pt-3 border-t border-border space-y-1">
+            <div className="px-3.5 pb-1 text-xs font-medium text-muted-foreground">
+              Thông tin & Hướng dẫn
+            </div>
+            <Link
+              href="/huong-dan/quy-dinh-dong-gop"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/60"
             >
-              <FontAwesomeIcon icon={mobileMenuOpen ? faXmark : faBars} className="text-sm" />
-            </Button>
+              Quy định đóng góp
+            </Link>
+            <Link
+              href="/huong-dan/dieu-khoan-su-dung"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/60"
+            >
+              Điều khoản sử dụng
+            </Link>
+            <Link
+              href="/huong-dan/chinh-sach-bao-mat"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/60"
+            >
+              Chính sách bảo mật
+            </Link>
           </div>
         </div>
-
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-border bg-card/95 px-4 py-4 backdrop-blur-md animate-in slide-in-from-top-2 space-y-3">
-            <div className="flex flex-col gap-1.5">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`px-4 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                  isHomeActive
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                🍲 Món Ngon Chuẩn Vị
-              </Link>
-              <Link
-                href="/cong-dong"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`px-4 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                  segment === "cong-dong"
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                👥 Cộng Đồng Bếp Việt
-              </Link>
-              <Link
-                href="/mini-games"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`px-4 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                  segment === "mini-games" || segment === "tinder"
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                🎮 Mini-Games (Tinder & Gacha)
-              </Link>
-              <Link
-                href="/tai-nguyen"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`px-4 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                  isResourcesActive
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                🔍 Tra Cứu Món Ăn
-              </Link>
-              <Link
-                href="/cong-dong/tao-mon"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer bg-gradient-to-r from-orange-500 to-amber-500 text-white"
-              >
-                ✍️ + Viết Món Mới
-              </Link>
-
-              {/* Guide Group Mobile */}
-              <div className="pt-2 pb-1 space-y-1 border-t border-border/50 mt-1">
-                <div className="px-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Hướng Dẫn
-                </div>
-                <Link
-                  href="/huong-dan/quy-dinh-dong-gop"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground rounded-xl"
-                >
-                  <FontAwesomeIcon icon={faBookOpen} className="text-secondary text-xs" />
-                  <span>Quy Định Đóng Góp</span>
-                </Link>
-                <Link
-                  href="/huong-dan/dieu-khoan-su-dung"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground rounded-xl"
-                >
-                  <FontAwesomeIcon icon={faFileContract} className="text-primary text-xs" />
-                  <span>Điều Khoản Sử Dụng</span>
-                </Link>
-                <Link
-                  href="/huong-dan/chinh-sach-bao-mat"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground rounded-xl"
-                >
-                  <FontAwesomeIcon icon={faUserShield} className="text-emerald-500 text-xs" />
-                  <span>Chính Sách Bảo Mật</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-      </header>
-    </>
+      )}
+    </header>
   );
 };
-

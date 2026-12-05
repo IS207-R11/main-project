@@ -109,12 +109,12 @@ export const StarryNightBackground: React.FC = () => {
           type: "dot",
           width,
           height,
-          quantity: 130,
+          quantity: 140,
           direction: 100,
           speed: [0.1, 0.45],
           starColor: "#ffffff",
-          starSize: [0.5, 3],
-          randomOpacity: [0.25, 1],
+          starSize: [0.8, 3],
+          randomOpacity: [0.35, 1],
           backgroundColor: "transparent",
         });
 

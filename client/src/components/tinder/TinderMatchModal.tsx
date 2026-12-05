@@ -34,10 +34,10 @@ interface TinderMatchModalProps {
 }
 
 const rarityGlows: Record<Rarity, string> = {
-  SSR: "from-amber-500/30 via-yellow-400/20 to-amber-600/30 border-amber-400/80 shadow-[0_0_50px_rgba(251,191,36,0.35)]",
-  SR: "from-purple-500/30 via-indigo-500/20 to-purple-600/30 border-purple-400/80 shadow-[0_0_45px_rgba(168,85,247,0.3)]",
-  UC: "from-sky-500/30 via-blue-500/20 to-cyan-600/30 border-sky-400/80 shadow-[0_0_40px_rgba(14,165,233,0.25)]",
-  C: "from-emerald-500/30 via-teal-500/20 to-emerald-600/30 border-emerald-500/70 shadow-[0_0_35px_rgba(16,185,129,0.25)]",
+  SSR: "border-amber-500/60",
+  SR: "border-primary/60",
+  UC: "border-emerald-500/60",
+  C: "border-border",
 };
 
 export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
@@ -105,7 +105,7 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className={`max-h-[85vh] h-[85vh] overflow-y-auto custom-scrollbar rounded-2xl border-2 bg-gradient-to-b ${glowStyle} bg-popover text-popover-foreground p-5 sm:p-7 shadow-2xl`}
+        className={`max-h-[90dvh] h-auto overflow-y-auto custom-scrollbar rounded-2xl border ${glowStyle} bg-card text-card-foreground p-4 sm:p-6 shadow-2xl`}
       >
         <DialogHeader className="sr-only">
           <DialogTitle>
@@ -118,28 +118,28 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
           {/* Top Celebration Title */}
           <div className="text-center space-y-2 mb-4">
             <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.15, type: "spring", stiffness: 300 }}
-              className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 font-black text-xs uppercase tracking-widest"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.1, duration: 0.2 }}
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-semibold text-xs tracking-wider uppercase"
             >
               <FontAwesomeIcon
                 icon={isSuperMatch ? faStar : faHeart}
-                className={isSuperMatch ? "text-amber-400" : "text-rose-500"}
+                className={isSuperMatch ? "text-amber-500" : "text-rose-500"}
               />
               <span>{isSuperMatch ? "SUPER MATCH!" : "IT'S A MATCH!"}</span>
             </motion.div>
 
-            <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-              Món Ăn Định Mệnh Của Bạn!
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+              Món ăn dành cho bạn hôm nay
             </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto">
-              Bạn đã chọn món này để thưởng thức. Chúc bạn có một bữa ăn ngon miệng và tràn đầy năng lượng!
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+              Bạn đã chốt món này để thưởng thức. Chúc bạn có một bữa ăn thật ngon miệng!
             </p>
           </div>
 
           {/* Matched Dish Card Display */}
-          <div className="rounded-2xl border border-border/80 bg-background/80 overflow-hidden shadow-lg mb-5">
+          <div className="rounded-xl border border-border bg-background overflow-hidden mb-5">
             <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-muted">
               <Image
                 src={imageSrc}
@@ -151,13 +151,16 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
                 className="h-full w-full object-cover select-none"
               />
 
+              {/* Subtle bottom gradient for title readability */}
+              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />
+
               {/* Rarity & Status over image */}
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                <Badge className="px-2.5 py-1 text-xs font-black rounded-full bg-primary text-primary-foreground shadow-md">
+                <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-md bg-primary text-primary-foreground shadow-xs">
                   {food.rarity}
-                </Badge>
+                </span>
                 {food.status === "PENDING" && (
-                  <Badge className="bg-amber-500 text-white text-xs px-2.5 py-1 rounded-full shadow-md">
+                  <Badge className="bg-amber-500 text-stone-950 text-[11px] font-semibold px-2.5 py-0.5 rounded-md">
                     Chờ duyệt
                   </Badge>
                 )}
@@ -165,26 +168,22 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
 
               {/* Dish Name & Rarity at bottom of image */}
               <div className="absolute bottom-3 left-3 right-3 text-white">
-                <div className="flex items-end justify-between gap-2">
-                  <div>
-                    <h3 className="text-xl sm:text-2xl font-black drop-shadow-md leading-tight">
-                      {cleanDisplayName}
-                    </h3>
-                    <p className="text-xs text-amber-300 font-semibold drop-shadow-sm mt-0.5">
-                      Độ hiếm: {food.rarity}
-                    </p>
-                  </div>
-                </div>
+                <h3 className="font-heading text-xl sm:text-2xl font-bold leading-tight">
+                  {cleanDisplayName}
+                </h3>
+                <p className="text-xs text-amber-300 font-medium mt-0.5">
+                  Hạng: {food.rarity}
+                </p>
               </div>
             </div>
 
             {/* Description Details in Modal */}
-            <div className="p-4 space-y-3">
-              <div className="text-xs sm:text-sm text-muted-foreground leading-relaxed bg-muted/40 p-3.5 rounded-2xl border border-border/40">
-                <span className="font-bold text-foreground block mb-1">Mô tả món ăn:</span>
+            <div className="p-4">
+              <div className="border-l-2 border-primary/70 pl-3.5 py-0.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <span className="font-semibold text-foreground block mb-1">Mô tả món ăn</span>
                 {food.description && food.description.trim() !== ""
                   ? food.description
-                  : "Món ăn ngon và hấp dẫn từ thực đơn hệ thống Ăn Gì."}
+                  : "Món ăn ngon và hấp dẫn từ thực đơn hệ thống Ăn gì?."}
               </div>
             </div>
           </div>
@@ -196,7 +195,7 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
                 href={`https://www.google.com/maps/search/${encodeURIComponent(`Quán ${cleanDisplayName}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-11 w-full rounded-2xl text-xs font-bold gap-2 px-3 border border-border bg-card hover:bg-muted text-foreground inline-flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                className="h-10 w-full rounded-lg text-xs font-semibold gap-2 px-3 border border-border bg-background hover:bg-muted text-foreground inline-flex items-center justify-center transition-colors cursor-pointer"
                 title={`Tìm quán ${cleanDisplayName} trên Google Maps`}
               >
                 <img
@@ -212,7 +211,7 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
                 href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`Công thức làm ${cleanDisplayName}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-11 w-full rounded-2xl text-xs font-bold gap-2 px-3 border border-border bg-card hover:bg-muted text-foreground inline-flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                className="h-10 w-full rounded-lg text-xs font-semibold gap-2 px-3 border border-border bg-background hover:bg-muted text-foreground inline-flex items-center justify-center transition-colors cursor-pointer"
                 title={`Xem công thức nấu ${cleanDisplayName} trên YouTube`}
               >
                 <img
@@ -233,10 +232,10 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
                   onClose();
                   router.push(`/tai-nguyen?search=${encodeURIComponent(cleanDisplayName)}`);
                 }}
-                className="h-11 w-full rounded-2xl text-xs font-bold gap-2 px-3 border border-border bg-card/70 hover:bg-muted text-foreground inline-flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                className="h-10 w-full rounded-lg text-xs font-semibold gap-2 px-3 border-border bg-background hover:bg-muted text-foreground inline-flex items-center justify-center cursor-pointer"
                 title="Khám phá món này trong Kho Tàng Món Ăn"
               >
-                <FontAwesomeIcon icon={faShareNodes} className="text-sm text-secondary" />
+                <FontAwesomeIcon icon={faShareNodes} className="text-xs text-primary" />
                 <span>Chia Sẻ</span>
               </Button>
 
@@ -244,9 +243,9 @@ export const TinderMatchModal: React.FC<TinderMatchModalProps> = ({
                 type="button"
                 variant="default"
                 onClick={onRestart}
-                className="h-11 w-full rounded-2xl text-xs font-bold gap-2 px-3 bg-primary text-primary-foreground hover:brightness-105 shadow-md inline-flex items-center justify-center cursor-pointer"
+                className="h-10 w-full rounded-lg text-xs font-semibold gap-2 px-3 bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center cursor-pointer"
               >
-                <FontAwesomeIcon icon={faRotate} className="text-sm" />
+                <FontAwesomeIcon icon={faRotate} className="text-xs" />
                 <span>Chơi Lại</span>
               </Button>
             </div>

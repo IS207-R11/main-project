@@ -7,6 +7,7 @@ import type { FeedbackType } from '@/api/types';
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -58,7 +59,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ open, onOpenChange }) 
         title: title.trim() || undefined,
         content: content.trim(),
       });
-      setMsg({ text: 'Cảm ơn bạn! Báo cáo/góp ý đã được gửi thành công.', type: 'success' });
+      setMsg({ text: 'Cảm ơn bạn! Phản hồi đã được gửi thành công.', type: 'success' });
       setTimeout(() => {
         setTitle('');
         setContent('');
@@ -74,24 +75,26 @@ export const ReportModal: React.FC<ReportModalProps> = ({ open, onOpenChange }) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-6 bg-popover text-popover-foreground border border-border shadow-2xl">
-        <DialogHeader className="space-y-1">
-          <DialogTitle className="text-xl font-extrabold text-foreground flex items-center gap-2">
-            <FontAwesomeIcon icon={faCommentDots} className="text-secondary" />
-            <span>Góp Ý & Báo Cáo Lỗi</span>
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Ý kiến của bạn giúp nhóm phát triển hoàn thiện trải nghiệm ứng dụng tốt hơn mỗi ngày.
+      <DialogContent className="max-w-md">
+        <DialogHeader className="pr-7 space-y-2 text-left">
+          <div className="flex items-center gap-2.5">
+            <span className="size-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faCommentDots} className="text-xs" />
+            </span>
+            <DialogTitle>Góp ý & Báo lỗi</DialogTitle>
+          </div>
+          <DialogDescription className="text-xs leading-relaxed">
+            Ý kiến của bạn giúp chúng tôi cải thiện công thức và trải nghiệm mỗi ngày.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {msg && (
             <div
-              className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
+              className={`border-l-2 pl-3 py-1 text-xs flex items-center gap-2 ${
                 msg.type === 'success'
-                  ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30'
-                  : 'bg-destructive/15 text-destructive border border-destructive/30'
+                  ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                  : 'border-destructive text-destructive'
               }`}
             >
               <FontAwesomeIcon icon={msg.type === 'success' ? faCheck : faTriangleExclamation} />
@@ -99,46 +102,48 @@ export const ReportModal: React.FC<ReportModalProps> = ({ open, onOpenChange }) 
             </div>
           )}
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Loại phản hồi</label>
-            <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground block">Loại phản hồi</label>
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-muted border border-border">
               <button
                 type="button"
                 onClick={() => setType('COMMENT')}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                className={`h-8.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   type === 'COMMENT'
-                    ? 'border-secondary bg-secondary/15 text-foreground'
-                    : 'border-border bg-muted/40 text-muted-foreground'
+                    ? 'bg-card text-foreground shadow-2xs'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Đóng Góp Ý Kiến
+                Đóng góp ý kiến
               </button>
               <button
                 type="button"
                 onClick={() => setType('ERROR')}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                className={`h-8.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   type === 'ERROR'
-                    ? 'border-rose-500 bg-rose-500/15 text-rose-500'
-                    : 'border-border bg-muted/40 text-muted-foreground'
+                    ? 'bg-card text-destructive shadow-2xs'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Báo Lỗi Ứng Dụng
+                Báo lỗi ứng dụng
               </button>
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Tiêu đề (tùy chọn)</label>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground block">Tiêu đề (tùy chọn)</label>
             <Input
               type="text"
-              placeholder="Tóm tắt nội dung..."
+              placeholder="Tóm tắt ngắn gọn nội dung..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Nội dung chi tiết *</label>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-foreground block">
+              Nội dung chi tiết <span className="text-destructive">*</span>
+            </label>
             <Textarea
               rows={4}
               placeholder="Mô tả cụ thể sự cố hoặc đề xuất tính năng mới..."
@@ -148,25 +153,26 @@ export const ReportModal: React.FC<ReportModalProps> = ({ open, onOpenChange }) 
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => onOpenChange(false)}
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={loading} className="font-bold gap-1.5">
+            <Button type="submit" size="sm" disabled={loading} className="font-semibold gap-1.5">
               {loading ? (
                 <Spinner />
               ) : (
                 <>
                   <FontAwesomeIcon icon={faPaperPlane} className="text-xs" />
-                  <span>Gửi Phản Hồi</span>
+                  <span>Gửi phản hồi</span>
                 </>
               )}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

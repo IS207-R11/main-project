@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faUtensils,
@@ -21,6 +21,13 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirm } from '@/context/ConfirmContext';
@@ -239,25 +246,33 @@ export const SystemDishesManager: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-4 rounded-2xl border border-border">
-        <div className="relative w-full sm:w-80">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 sm:p-3.5 rounded-xl border border-border">
+        <div className="relative w-full sm:max-w-sm">
           <FontAwesomeIcon
             icon={faMagnifyingGlass}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
           />
           <Input
             type="text"
             placeholder="Tìm theo tên món ăn chuẩn vị..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8"
+            className="pl-9 h-9 text-xs sm:text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <Button onClick={fetchDishes} variant="outline" size="sm" className="font-bold">
-            <FontAwesomeIcon icon={faRotate} className="mr-1.5" />
-            Làm mới
+        <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
+          <Button
+            type="button"
+            onClick={fetchDishes}
+            disabled={loading}
+            variant="outline"
+            size="icon"
+            title="Làm mới"
+            aria-label="Làm mới"
+            className="size-9 rounded-lg border-border shrink-0 cursor-pointer"
+          >
+            <FontAwesomeIcon icon={faRotate} className={`text-xs ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button
             onClick={() => {
@@ -273,10 +288,10 @@ export const SystemDishesManager: React.FC = () => {
               setIsAddModalOpen(true);
             }}
             size="sm"
-            className="font-bold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-9 px-3.5 rounded-lg font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 flex-1 sm:flex-initial cursor-pointer"
           >
             <FontAwesomeIcon icon={faPlus} className="text-xs" />
-            <span>Thêm Món Chuẩn Vị</span>
+            <span>Thêm món chuẩn vị</span>
           </Button>
         </div>
       </div>
@@ -300,17 +315,17 @@ export const SystemDishesManager: React.FC = () => {
           Không tìm thấy món ăn chuẩn vị nào. Bấm <strong>"Thêm Món Chuẩn Vị"</strong> để bổ sung.
         </div>
       ) : (
-        <div className="border border-border rounded-2xl overflow-hidden bg-card shadow-xs">
+        <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-muted/60 text-muted-foreground font-bold border-b border-border">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="bg-muted/40 text-muted-foreground font-semibold border-b border-border text-[11px] uppercase tracking-wider">
                 <tr>
-                  <th className="p-3">ID</th>
-                  <th className="p-3">Hình ảnh</th>
-                  <th className="p-3">Tên món ăn</th>
-                  <th className="p-3">Năng lượng chuẩn</th>
-                  <th className="p-3">Yêu thích</th>
-                  <th className="p-3 text-right whitespace-nowrap min-w-[150px]">Hành động</th>
+                  <th className="py-3 px-4">ID</th>
+                  <th className="py-3 px-4">Hình ảnh</th>
+                  <th className="py-3 px-4">Tên món ăn</th>
+                  <th className="py-3 px-4">Năng lượng</th>
+                  <th className="py-3 px-4">Yêu thích</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap min-w-[140px]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -370,14 +385,13 @@ export const SystemDishesManager: React.FC = () => {
 
       {/* CREATE SYSTEM DISH MODAL WITH LIVE NUTRITION CALCULATOR */}
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold flex items-center gap-2">
-              <FontAwesomeIcon icon={faUtensils} className="text-primary" />
-              <span>Thêm Món Ăn Chuẩn Vị & Tính Toán Dinh Dưỡng</span>
+        <DialogContent className="max-w-3xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader className="pr-8 text-left space-y-1.5 pb-4 border-b border-border">
+            <DialogTitle className="font-heading text-xl font-semibold">
+              Thêm món ăn chuẩn vị
             </DialogTitle>
-            <DialogDescription>
-              Chuẩn hóa theo Viện Dinh Dưỡng Quốc Gia và công thức từ Món Ngon Mỗi Ngày (Ajinomoto).
+            <DialogDescription className="text-xs leading-relaxed">
+              Chuẩn hóa theo bảng thành phần thực phẩm Việt Nam. Tổng năng lượng được tính tự động theo khối lượng và tỷ lệ thải bỏ.
             </DialogDescription>
           </DialogHeader>
 
@@ -435,8 +449,8 @@ export const SystemDishesManager: React.FC = () => {
             </div>
 
             {/* INGREDIENTS EDITOR WITH REAL-TIME CALORIES CALCULATION */}
-            <div className="p-4 rounded-2xl bg-muted/40 border border-border space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-muted/40 border border-border space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="font-bold text-xs uppercase tracking-wider text-foreground flex items-center gap-1.5">
                     <FontAwesomeIcon icon={faCalculator} className="text-primary" />
@@ -461,24 +475,32 @@ export const SystemDishesManager: React.FC = () => {
               {selectedIngredients.map((row, idx) => {
                 const ing = availableIngredients.find((i) => i.id === row.ingredient_id);
                 return (
-                  <div key={idx} className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-card p-2.5 rounded-xl border border-border/70">
-                    <div className="flex-1 min-w-[150px]">
-                      <select
-                        value={row.ingredient_id}
-                        onChange={(e) =>
-                          handleUpdateIngredientRow(idx, 'ingredient_id', Number(e.target.value))
-                        }
-                        className="w-full text-xs p-2 rounded-lg border border-input bg-background focus:ring-1 focus:ring-primary outline-hidden"
+                  <div key={idx} className="grid grid-cols-2 sm:flex sm:items-center gap-2 bg-card p-2.5 rounded-xl border border-border/70">
+                    <div className="col-span-2 sm:flex-1 sm:min-w-[180px]">
+                      <Select
+                        value={String(row.ingredient_id)}
+                        onValueChange={(val) => {
+                          if (val) handleUpdateIngredientRow(idx, 'ingredient_id', Number(val));
+                        }}
                       >
-                        {availableIngredients.map((ingItem) => (
-                          <option key={ingItem.id} value={ingItem.id}>
-                            {ingItem.name} ({ingItem.calo_per_100g} kcal/100g, bỏ {ingItem.refuse_rate}%)
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger size="sm" className="w-full h-8.5 rounded-lg bg-background border-input text-xs font-medium">
+                          <SelectValue placeholder="Chọn nguyên liệu">
+                            {ing
+                              ? `${ing.name} (${ing.calo_per_100g} kcal/100g, bỏ ${ing.refuse_rate}%)`
+                              : 'Chọn nguyên liệu'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          {availableIngredients.map((ingItem) => (
+                            <SelectItem key={ingItem.id} value={String(ingItem.id)}>
+                              {ingItem.name} ({ingItem.calo_per_100g} kcal/100g, bỏ {ingItem.refuse_rate}%)
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
-                    <div className="w-28">
+                    <div className="w-full sm:w-28">
                       <Input
                         placeholder="Hiển thị (vd: 2 củ)"
                         value={row.quantity_display}
@@ -489,7 +511,7 @@ export const SystemDishesManager: React.FC = () => {
                       />
                     </div>
 
-                    <div className="w-24">
+                    <div className="w-full sm:w-24">
                       <Input
                         type="number"
                         placeholder="Gram"
@@ -501,47 +523,44 @@ export const SystemDishesManager: React.FC = () => {
                       />
                     </div>
 
-                    <div className="w-20 text-right font-mono text-xs font-bold text-primary">
-                      {ing
-                        ? Math.round(
-                            (Number(row.weight_in_grams) *
-                              (1 - Number(ing.refuse_rate) / 100) *
-                              (Number(ing.calo_per_100g) / 100)) *
-                              10
-                          ) / 10
-                        : 0}{' '}
-                      kcal
-                    </div>
+                    <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:justify-end gap-2">
+                      <div className="sm:w-20 text-left sm:text-right font-mono text-xs font-bold text-primary">
+                        {ing
+                          ? Math.round(
+                              (Number(row.weight_in_grams) *
+                                (1 - Number(ing.refuse_rate) / 100) *
+                                (Number(ing.calo_per_100g) / 100)) *
+                                10
+                            ) / 10
+                          : 0}{' '}
+                        kcal
+                      </div>
 
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveIngredientRow(idx)}
-                      className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-                    >
-                      <FontAwesomeIcon icon={faTrashCan} />
-                    </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveIngredientRow(idx)}
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                      >
+                        <FontAwesomeIcon icon={faTrashCan} />
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
 
-              {/* LIVE FORMULA NUTRITION PREVIEW */}
-              <div className="pt-3 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-secondary/5 p-3 rounded-xl">
-                <div>
-                  <span className="text-[11px] text-muted-foreground font-mono block">
-                    Công thức: T = Σ [ Wi × (1 - Ri) × (Ni / 100) ]
-                  </span>
-                  <span className="text-xs text-foreground font-medium">
-                    Tổng cộng: {selectedIngredients.length} thành phần dinh dưỡng
-                  </span>
-                </div>
+              {/* LIVE NUTRITION PREVIEW */}
+              <div className="pt-3 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 tabular-nums">
+                <span className="text-xs text-muted-foreground">
+                  Tổng cộng <strong className="text-foreground font-semibold">{selectedIngredients.length}</strong> nguyên liệu đã chọn
+                </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-muted-foreground">Tổng calo ước tính:</span>
-                  <Badge className="bg-primary text-primary-foreground font-black text-sm px-3 py-1">
-                    <FontAwesomeIcon icon={faFire} className="mr-1.5" />
-                    {calculatedNutrition.total} kcal
-                  </Badge>
+                  <span className="text-xs text-muted-foreground">Tổng năng lượng ước tính:</span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary text-primary-foreground font-semibold text-xs">
+                    <FontAwesomeIcon icon={faFire} className="text-[11px]" />
+                    <span>{calculatedNutrition.total} kcal</span>
+                  </span>
                 </div>
               </div>
             </div>

@@ -45,12 +45,20 @@ const formatDay = (iso: string) => {
   return `${d}/${m}`;
 };
 
-const StatTile: React.FC<{ label: string; value: number; hint?: string; href?: string }> = ({ label, value, hint, href }) => {
+const StatTile: React.FC<{ label: string; value: number; hint?: string; href?: string; accent?: string }> = ({
+  label,
+  value,
+  hint,
+  href,
+  accent = 'border-t-border',
+}) => {
   const body = (
-    <div className="p-4 rounded-2xl bg-card border border-border h-full hover:border-primary/40 transition-colors">
-      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
-      <div className="text-2xl font-black text-foreground mt-1 tabular-nums">{value.toLocaleString('vi-VN')}</div>
-      {hint && <div className="text-[11px] text-muted-foreground mt-0.5">{hint}</div>}
+    <div className={`p-3.5 sm:p-4 rounded-xl bg-card border border-border border-t-2 ${accent} h-full hover:border-foreground/25 transition-colors`}>
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className="font-heading text-xl sm:text-2xl font-semibold text-foreground mt-1.5 tabular-nums">
+        {value.toLocaleString('vi-VN')}
+      </div>
+      {hint && <div className="text-[11px] text-muted-foreground mt-1">{hint}</div>}
     </div>
   );
   return href ? <Link href={href}>{body}</Link> : body;
@@ -107,13 +115,13 @@ export const AdminDashboard: React.FC = () => {
     >
       {/* Bộ lọc: một hàng phía trên biểu đồ */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/60 border border-border" role="group" aria-label="Khoảng thời gian">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/60 border border-border overflow-x-auto no-scrollbar max-w-full" role="group" aria-label="Khoảng thời gian">
           {RANGE_OPTIONS.map((d) => (
             <button
               key={d}
               onClick={() => setDays(d)}
               aria-pressed={days === d}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                 days === d ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -121,9 +129,17 @@ export const AdminDashboard: React.FC = () => {
             </button>
           ))}
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="text-xs font-bold gap-1.5">
-          <FontAwesomeIcon icon={faRotate} className={loading ? 'animate-spin' : ''} />
-          Làm mới
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={load}
+          disabled={loading}
+          title="Làm mới"
+          aria-label="Làm mới"
+          className="size-9 rounded-lg border-border shrink-0 cursor-pointer"
+        >
+          <FontAwesomeIcon icon={faRotate} className={`text-xs ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
 
@@ -142,28 +158,29 @@ export const AdminDashboard: React.FC = () => {
         </div>
       ) : stats ? (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <StatTile label="Bài chờ duyệt" value={stats.totals.pending_posts} hint="Cần kiểm duyệt" />
-            <StatTile label="Báo cáo chờ xử lý" value={stats.totals.pending_reports} hint="Hàng đợi vi phạm" />
-            <StatTile label="Góp ý chờ xử lý" value={stats.totals.pending_feedback} />
-            <StatTile label="Bữa ăn được ghi" value={stats.totals.eaten_logs} hint={`${days} ngày qua`} />
-            <StatTile label="Người dùng" value={stats.totals.users} hint={`+${stats.totals.new_users} trong ${days} ngày`} />
-            <StatTile label="Tài khoản bị khóa" value={stats.totals.banned_users} />
-            <StatTile label="Món chuẩn vị" value={stats.totals.system_dishes} />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+            <StatTile label="Bài chờ duyệt" value={stats.totals.pending_posts} hint="Cần kiểm duyệt" accent="border-t-amber-500" />
+            <StatTile label="Báo cáo chờ xử lý" value={stats.totals.pending_reports} hint="Hàng đợi vi phạm" accent="border-t-rose-500" />
+            <StatTile label="Góp ý chờ xử lý" value={stats.totals.pending_feedback} accent="border-t-orange-500" />
+            <StatTile label="Bữa ăn được ghi" value={stats.totals.eaten_logs} hint={`${days} ngày qua`} accent="border-t-emerald-500" />
+            <StatTile label="Người dùng" value={stats.totals.users} hint={`+${stats.totals.new_users} trong ${days} ngày`} accent="border-t-sky-500" />
+            <StatTile label="Tài khoản bị khóa" value={stats.totals.banned_users} accent="border-t-destructive" />
+            <StatTile label="Món chuẩn vị" value={stats.totals.system_dishes} accent="border-t-primary" />
             <StatTile
               label="Bài đã đăng"
               value={stats.posts_by_status.find((s) => s.status === 'PUBLISHED')?.total ?? 0}
+              accent="border-t-teal-500"
             />
           </div>
 
           {/* Hoạt động kiểm duyệt theo ngày */}
-          <section className="p-5 rounded-2xl bg-card border border-border space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <section className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div>
-                <h3 className="text-sm font-black text-foreground">Hoạt động cộng đồng theo ngày</h3>
+                <h3 className="font-heading text-base font-semibold text-foreground">Hoạt động cộng đồng theo ngày</h3>
                 <p className="text-[11px] text-muted-foreground">{days} ngày gần nhất</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <ul className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground" aria-label="Chú thích">
                   {SERIES.map((s) => (
                     <li key={s.key} className="flex items-center gap-1.5">
@@ -187,15 +204,15 @@ export const AdminDashboard: React.FC = () => {
 
             {showTable ? (
               <div className="max-h-72 overflow-auto rounded-xl border border-border">
-                <table className="w-full text-xs">
+                <table className="w-full min-w-[540px] text-xs">
                   <thead className="bg-muted/60 sticky top-0">
                     <tr>
-                      <th className="text-left px-3 py-2 font-semibold">Ngày</th>
+                      <th className="text-left px-3 py-2 font-semibold whitespace-nowrap">Ngày</th>
                       {SERIES.map((s) => (
-                        <th key={s.key} className="text-right px-3 py-2 font-semibold">{s.label}</th>
+                        <th key={s.key} className="text-right px-3 py-2 font-semibold whitespace-nowrap">{s.label}</th>
                       ))}
-                      <th className="text-right px-3 py-2 font-semibold">Bị từ chối</th>
-                      <th className="text-right px-3 py-2 font-semibold">Người dùng mới</th>
+                      <th className="text-right px-3 py-2 font-semibold whitespace-nowrap">Bị từ chối</th>
+                      <th className="text-right px-3 py-2 font-semibold whitespace-nowrap">Người dùng mới</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -252,8 +269,8 @@ export const AdminDashboard: React.FC = () => {
 
           <div className="grid md:grid-cols-2 gap-4">
             {/* Một chuỗi ⇒ một màu, không cần legend */}
-            <section className="p-5 rounded-2xl bg-card border border-border space-y-3">
-              <h3 className="text-sm font-black text-foreground">Bài viết theo trạng thái</h3>
+            <section className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+              <h3 className="font-heading text-base font-semibold text-foreground">Bài viết theo trạng thái</h3>
               <div className="h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -274,8 +291,8 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </section>
 
-            <section className="p-5 rounded-2xl bg-card border border-border space-y-3">
-              <h3 className="text-sm font-black text-foreground">Lý do bị báo cáo nhiều nhất</h3>
+            <section className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+              <h3 className="font-heading text-base font-semibold text-foreground">Lý do bị báo cáo nhiều nhất</h3>
               {stats.reports_by_reason.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Chưa có báo cáo vi phạm nào.</p>
               ) : (
@@ -300,8 +317,8 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
-            <section className="p-5 rounded-2xl bg-card border border-border space-y-3">
-              <h3 className="text-sm font-black text-foreground">Món được yêu thích nhất</h3>
+            <section className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+              <h3 className="font-heading text-base font-semibold text-foreground">Món được yêu thích nhất</h3>
               <ol className="space-y-2">
                 {stats.top_dishes.map((d, i) => (
                   <li key={d.id} className="flex items-center gap-3 text-xs">
@@ -315,8 +332,8 @@ export const AdminDashboard: React.FC = () => {
               </ol>
             </section>
 
-            <section className="p-5 rounded-2xl bg-card border border-border space-y-3">
-              <h3 className="text-sm font-black text-foreground">Thao tác quản trị gần đây</h3>
+            <section className="p-4 sm:p-5 rounded-xl bg-card border border-border space-y-3">
+              <h3 className="font-heading text-base font-semibold text-foreground">Thao tác quản trị gần đây</h3>
               {stats.recent_actions.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Chưa có thao tác nào được ghi nhận.</p>
               ) : (

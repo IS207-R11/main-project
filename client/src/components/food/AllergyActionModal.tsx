@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTriangleExclamation, faShieldHeart, faBan } from '@fortawesome/free-solid-svg-icons';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { systemDishesApi } from '@/api';
 
 interface IngredientItem {
@@ -62,8 +61,7 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
       await systemDishesApi.toggleInteraction(dish.id, 'ALLERGY', selectedIngredientIds);
       if (selectedIngredientIds.length > 0) {
         toast.warning(
-          `Đã chặn món "${dish.title}" và lưu ${selectedIngredientIds.length} nguyên liệu vào Hồ sơ dị ứng!`,
-          { icon: () => '🛡️' }
+          `Đã chặn món "${dish.title}" và lưu ${selectedIngredientIds.length} nguyên liệu vào Hồ sơ dị ứng!`
         );
       } else {
         toast.info(`Đã đưa món "${dish.title}" vào danh sách món dị ứng cá nhân.`);
@@ -79,80 +77,94 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md p-6 bg-card text-foreground rounded-3xl border border-border shadow-2xl">
-        <DialogHeader className="space-y-3">
-          <div className="size-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 flex items-center justify-center mx-auto text-xl">
-            <FontAwesomeIcon icon={faTriangleExclamation} />
+      <DialogContent className="max-w-md">
+        <DialogHeader className="pr-7 space-y-2 text-left">
+          <div className="flex items-center gap-2.5">
+            <span className="size-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faTriangleExclamation} className="text-sm" />
+            </span>
+            <DialogTitle>Đánh dấu dị ứng món ăn</DialogTitle>
           </div>
-          <DialogTitle className="text-xl font-extrabold text-center">
-            Xác Nhận Đánh Dấu Dị Ứng
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground text-center leading-relaxed">
-            Bạn có phản ứng dị ứng hoặc muốn tránh món <strong>"{dish.title}"</strong>?
+          <DialogDescription className="text-sm leading-relaxed">
+            Bạn muốn tránh món <strong className="text-foreground font-semibold">“{dish.title}”</strong>?
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 my-2">
-          <div className="bg-muted/40 p-3.5 rounded-2xl border border-border/60 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <FontAwesomeIcon icon={faShieldHeart} className="text-primary text-xs" />
-              <span>Chọn đích danh nguyên liệu gây dị ứng (tùy chọn):</span>
+        {/* Ingredient Selection — flat section without box-in-box nesting */}
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Chọn nguyên liệu gây dị ứng (tùy chọn)
+              </span>
+              {selectedIngredientIds.length > 0 && (
+                <span className="text-xs font-semibold text-primary tabular-nums">
+                  Đã chọn {selectedIngredientIds.length}
+                </span>
+              )}
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              Hệ thống sẽ cập nhật vào <strong>Hồ sơ dị ứng</strong> và tự động loại trừ mọi món khác chứa nguyên liệu này.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Hệ thống sẽ lưu vào Hồ sơ dị ứng và tự động ẩn các món khác chứa nguyên liệu đã chọn.
             </p>
+          </div>
 
-            {selectableIngredients.length > 0 ? (
-              <div className="grid grid-cols-2 gap-2 pt-1 max-h-40 overflow-y-auto pr-1">
-                {selectableIngredients.map((ing) => (
-                  <div
+          {selectableIngredients.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
+              {selectableIngredients.map((ing) => {
+                const checked = selectedIngredientIds.includes(ing.ingredient_id);
+                return (
+                  <label
                     key={ing.ingredient_id}
-                    onClick={() => toggleIngredient(ing.ingredient_id)}
-                    className={`flex items-center gap-2 p-2 rounded-xl text-xs font-medium border transition-all cursor-pointer select-none ${
-                      selectedIngredientIds.includes(ing.ingredient_id)
-                        ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300 font-bold'
-                        : 'bg-card border-border hover:bg-muted text-foreground'
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer select-none ${
+                      checked
+                        ? 'bg-primary/10 border-primary text-foreground font-semibold'
+                        : 'bg-background border-border hover:border-foreground/30 text-foreground'
                     }`}
                   >
                     <Checkbox
-                      checked={selectedIngredientIds.includes(ing.ingredient_id)}
+                      checked={checked}
                       onCheckedChange={() => toggleIngredient(ing.ingredient_id)}
-                      className="size-3.5"
+                      className="size-4 shrink-0"
                     />
                     <span className="truncate">{ing.name}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground italic">
-                (Món này chưa có chi tiết danh sách nguyên liệu hoặc dị ứng toàn phần)
-              </p>
-            )}
-          </div>
-
-          <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 text-xs flex items-start gap-2.5">
-            <FontAwesomeIcon icon={faBan} className="mt-0.5 text-xs shrink-0" />
-            <p className="leading-snug">
-              Món này sẽ bị ẩn vĩnh viễn khỏi trang Tra cứu và Mini-games của bạn. Bạn luôn có thể gỡ bỏ trạng thái này trong <strong>Hồ sơ cá nhân</strong>.
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground italic py-1">
+              Món này chưa có chi tiết danh sách nguyên liệu — hệ thống sẽ ẩn riêng món này.
             </p>
-          </div>
+          )}
+
+          {/* Quiet left-accent note instead of loud boxed alert */}
+          <p className="border-l-2 border-destructive/60 pl-3 py-0.5 text-xs text-muted-foreground leading-relaxed">
+            Món này sẽ được ẩn khỏi trang Tra cứu và Gợi ý nhanh. Bạn luôn có thể gỡ bỏ lại trong{' '}
+            <span className="font-medium text-foreground">Hồ sơ cá nhân</span>.
+          </p>
         </div>
 
-        <DialogFooter className="flex flex-row justify-end gap-2 pt-2">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSubmitting} className="rounded-xl">
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
             Hủy
           </Button>
           <Button
+            type="button"
             size="sm"
             onClick={handleConfirm}
             disabled={isSubmitting}
-            className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
           >
-            {isSubmitting ? 'Đang lưu...' : 'Xác Nhận Dị Ứng'}
+            {isSubmitting ? 'Đang lưu...' : 'Xác nhận dị ứng'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
-

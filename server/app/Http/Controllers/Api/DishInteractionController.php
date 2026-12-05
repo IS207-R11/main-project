@@ -9,6 +9,7 @@ use App\Models\SystemDish;
 use App\Models\User;
 use App\Models\UserDishInteraction;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
@@ -69,10 +70,15 @@ class DishInteractionController extends Controller
             return true;
         });
 
+        if ($type === InteractionType::FAVOURITE) {
+            Cache::increment('system_dishes:version');
+        }
+
         return response()->json([
             'status' => 'success',
             'interaction_type' => $type->value,
             'active' => $active,
+            'favourite_count' => (int) $dish->fresh()->favourite_count,
         ]);
     }
 }

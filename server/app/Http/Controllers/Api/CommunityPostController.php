@@ -58,7 +58,12 @@ class CommunityPostController extends Controller
                     ->orWhere('story', 'like', "%{$search}%")
                     ->orWhere('ingredients_json', 'like', "%{$search}%");
             }))
-            ->when($exclude !== '', fn (Builder $q) => $q->where('ingredients_json', 'not like', "%{$exclude}%"));
+            ->when($exclude !== '', function (Builder $q) use ($exclude) {
+                $terms = array_filter(array_map('trim', explode(',', $exclude)));
+                foreach ($terms as $term) {
+                    $q->where('ingredients_json', 'not like', "%{$term}%");
+                }
+            });
 
         $total = (clone $query)->count();
 

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat } from "next/font/google";
+import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import { config } from "@fortawesome/fontawesome-svg-core";
 config.autoAddCss = false;
@@ -9,18 +9,26 @@ import { AppProviders } from "@/components/providers/AppProviders";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
-const montserrat = Montserrat({
+const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
   variable: "--font-sans",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "sans-serif"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const lora = Lora({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-heading",
+  display: "swap",
+  fallback: ["Georgia", "serif"],
+  weight: ["500", "600", "700"],
 });
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF5EE" },
-    { media: "(prefers-color-scheme: dark)", color: "#4a1305" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF7F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#141210" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -114,7 +122,7 @@ export default function RootLayout({
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${montserrat.variable} font-sans`}
+      className={`${beVietnamPro.variable} ${lora.variable} font-sans`}
     >
       <head>
         {/* Instant theme determination script before render to avoid flash */}
@@ -162,10 +170,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-screen font-sans antialiased flex flex-col transition-colors duration-500">
+      <body className="min-h-screen min-h-dvh overflow-x-clip font-sans antialiased flex flex-col transition-colors duration-500">
         <AppProviders>
           <Navbar />
-          <main id="main-content" className="flex-1">
+          <main id="main-content" className="relative z-10 flex-1 w-full min-w-0">
             {children}
           </main>
           <Footer />

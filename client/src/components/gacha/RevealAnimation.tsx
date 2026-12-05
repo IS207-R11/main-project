@@ -23,7 +23,7 @@ export const RevealAnimation: React.FC<RevealAnimationProps> = ({
         highestRarity === "SSR"
           ? ["#f59e0b", "#fbbf24", "#f4a261", "#e76f51"]
           : highestRarity === "SR"
-          ? ["#a855f7", "#8b5cf6", "#6366f1", "#ec4899"]
+          ? ["#c84324", "#e05a3b", "#f97316", "#fb7185"]
           : highestRarity === "UC"
           ? ["#0ea5e9", "#38bdf8", "#06b6d4", "#3b82f6"]
           : ["#10b981", "#34d399", "#14b8a6", "#22c55e"];
@@ -58,8 +58,8 @@ export const RevealAnimation: React.FC<RevealAnimationProps> = ({
       bg: "from-amber-950/80 via-slate-950 to-black",
     },
     SR: {
-      text: "from-purple-200 via-purple-400 to-indigo-500",
-      bg: "from-indigo-950/80 via-slate-950 to-black",
+      text: "from-orange-200 via-rose-400 to-primary",
+      bg: "from-stone-950/90 via-stone-950 to-black",
     },
     UC: {
       text: "from-cyan-200 via-sky-400 to-blue-500",

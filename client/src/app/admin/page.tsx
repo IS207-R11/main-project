@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuth } from '@/context/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
@@ -49,6 +49,7 @@ import {
   faPlus,
   faPencil,
   faKey,
+  faRotate,
 } from '@fortawesome/free-solid-svg-icons';
 import { SystemDishesManager } from '@/components/admin/SystemDishesManager';
 import { ModerationManager } from '@/components/admin/ModerationManager';
@@ -225,28 +226,27 @@ export default function AdminPage() {
 
   return (
     <RoleGuard allowedRoles={['ADMIN', 'MODERATOR']}>
-      <div className="min-h-[calc(100vh-4rem)] py-10 px-4 sm:px-6">
-        <div className="container mx-auto max-w-6xl space-y-8">
+      <div className="min-h-[calc(100vh-4rem)] py-7 sm:py-10 px-4 sm:px-6">
+        <div className="container mx-auto max-w-6xl space-y-6 sm:space-y-8">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-6 rounded-2xl bg-card border border-border shadow-md">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <FontAwesomeIcon icon={faShieldHalved} className="text-secondary text-2xl" />
-                <h1 className="text-2xl font-black text-foreground">Cổng Quản Trị Hệ Thống</h1>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Quản lý món ăn, phân quyền người dùng và xử lý phản ánh • Vai trò:{' '}
-                <strong>{user?.role}</strong>
+          <header className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-border">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-primary">Quản trị hệ thống · Vai trò {user?.role}</p>
+              <h1 className="font-heading text-2xl sm:text-4xl font-semibold text-foreground tracking-tight">
+                Cổng quản trị <span className="text-primary">Ăn gì?</span>
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Quản lý cộng đồng, kho món ăn chuẩn vị, người dùng và phản ánh từ thành viên.
               </p>
             </div>
-          </div>
+          </header>
 
           {/* Navigation Tabs */}
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as AdminTab)} className="space-y-6">
             <UnderlineTabs
               layoutId="admin-tab-indicator"
-              align="left"
-              className="max-w-4xl"
+              align="center"
+              className="w-full"
               tabs={[
                 { value: 'dashboard', label: 'Tổng Quan', icon: <FontAwesomeIcon icon={faChartLine} /> },
                 { value: 'moderation', label: 'Quản Lý Cộng Đồng', icon: <FontAwesomeIcon icon={faShieldHalved} /> },
@@ -284,54 +284,75 @@ export default function AdminPage() {
             </TabsContent>
 
             <TabsContent value="users" className="space-y-4">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
+              {/* Unified Editorial Toolbar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 sm:p-3.5 rounded-xl border border-border">
+                <div className="relative w-full sm:max-w-sm">
                   <FontAwesomeIcon
                     icon={faMagnifyingGlass}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
                   />
                   <Input
                     type="text"
-                    placeholder="Tìm theo username, email..."
+                    placeholder="Tìm theo tên tài khoản, email..."
                     value={usersSearch}
                     onChange={(e) => {
                       setUsersSearch(e.target.value);
                       setUsersPage(1);
                     }}
-                    className="pl-8"
+                    className="pl-9 h-9 text-xs sm:text-sm"
                   />
                 </div>
-                <Button onClick={loadUsers} variant="outline" size="sm" className="font-bold">
-                  Làm mới
-                </Button>
+
+                <div className="flex items-center justify-between sm:justify-end gap-3">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    <strong className="text-foreground font-semibold">{usersTotal.toLocaleString('vi-VN')}</strong> tài khoản
+                  </span>
+                  <Button
+                    onClick={loadUsers}
+                    disabled={usersLoading}
+                    variant="outline"
+                    size="icon"
+                    title="Làm mới"
+                    aria-label="Làm mới"
+                    className="size-9 rounded-lg border-border shrink-0 cursor-pointer"
+                  >
+                    <FontAwesomeIcon icon={faRotate} className={`text-xs ${usersLoading ? 'animate-spin' : ''}`} />
+                  </Button>
+                </div>
               </div>
 
               {usersLoading ? (
-                <div className="border border-border rounded-2xl overflow-hidden bg-card shadow-xs">
+                <div className="border border-border rounded-xl overflow-hidden bg-card">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted/60 text-muted-foreground font-bold border-b border-border">
+                    <table className="w-full min-w-[680px] text-left text-xs">
+                      <thead className="bg-muted/40 text-muted-foreground font-semibold border-b border-border text-[11px] uppercase tracking-wider">
                         <tr>
-                          <th className="p-3">ID</th>
-                          <th className="p-3">Tài khoản</th>
-                          <th className="p-3">Email & Địa chỉ</th>
-                          <th className="p-3">Vai trò</th>
-                          <th className="p-3">Trạng thái</th>
-                          <th className="p-3 text-right whitespace-nowrap min-w-[160px]">Hành động</th>
+                          <th className="py-3 px-4">Tài khoản</th>
+                          <th className="py-3 px-4">Email & Ngày tham gia</th>
+                          <th className="py-3 px-4">Vai trò</th>
+                          <th className="py-3 px-4">Trạng thái</th>
+                          <th className="py-3 px-4 text-right whitespace-nowrap min-w-[140px]">Thao tác</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y border-border">
+                      <tbody className="divide-y divide-border/70">
                         {Array.from({ length: 6 }).map((_, idx) => (
                           <tr key={idx}>
-                            <td className="p-3"><Skeleton className="h-4 w-8" /></td>
-                            <td className="p-3"><Skeleton className="h-4 w-28" /></td>
-                            <td className="p-3 space-y-1.5">
-                              <Skeleton className="h-4 w-36" />
-                              <Skeleton className="h-3 w-44" />
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3">
+                                <Skeleton className="size-8 rounded-lg shrink-0" />
+                                <div className="space-y-1.5">
+                                  <Skeleton className="h-3.5 w-28" />
+                                  <Skeleton className="h-3 w-12" />
+                                </div>
+                              </div>
                             </td>
-                            <td className="p-3"><Skeleton className="h-7 w-20 rounded" /></td>
-                            <td className="p-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
-                            <td className="p-3 text-right whitespace-nowrap"><Skeleton className="h-7 w-28 ml-auto rounded-lg" /></td>
+                            <td className="py-3 px-4 space-y-1.5">
+                              <Skeleton className="h-3.5 w-40" />
+                              <Skeleton className="h-3 w-28" />
+                            </td>
+                            <td className="py-3 px-4"><Skeleton className="h-8 w-24 rounded-lg" /></td>
+                            <td className="py-3 px-4"><Skeleton className="h-4 w-24 rounded" /></td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap"><Skeleton className="h-8 w-24 ml-auto rounded-lg" /></td>
                           </tr>
                         ))}
                       </tbody>
@@ -339,55 +360,65 @@ export default function AdminPage() {
                   </div>
                 </div>
               ) : (
-                <div className="border border-border rounded-2xl overflow-hidden bg-card shadow-xs">
+                <div className="border border-border rounded-xl overflow-hidden bg-card">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted/60 text-muted-foreground font-bold border-b border-border">
+                    <table className="w-full min-w-[680px] text-left text-xs">
+                      <thead className="bg-muted/40 text-muted-foreground font-semibold border-b border-border text-[11px] uppercase tracking-wider">
                         <tr>
-                          <th className="p-3">ID</th>
-                          <th className="p-3">Tài khoản</th>
-                          <th className="p-3">Email & Địa chỉ</th>
-                          <th className="p-3">Vai trò</th>
-                          <th className="p-3">Trạng thái</th>
-                          <th className="p-3 text-right whitespace-nowrap min-w-[160px]">Hành động</th>
+                          <th className="py-3 px-4">Tài khoản</th>
+                          <th className="py-3 px-4">Email & Ngày tham gia</th>
+                          <th className="py-3 px-4">Vai trò</th>
+                          <th className="py-3 px-4">Trạng thái</th>
+                          <th className="py-3 px-4 text-right whitespace-nowrap min-w-[140px]">Thao tác</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border">
+                      <tbody className="divide-y divide-border/70">
                         {users.map((u) => {
                           if (actionUserId === u.user_id) {
                             return (
                               <tr key={u.user_id} className="bg-muted/20">
-                                <td className="p-3"><Skeleton className="h-4 w-8" /></td>
-                                <td className="p-3"><Skeleton className="h-4 w-28" /></td>
-                                <td className="p-3 space-y-1.5">
-                                  <Skeleton className="h-4 w-36" />
-                                  <Skeleton className="h-3 w-44" />
-                                </td>
-                                <td className="p-3"><Skeleton className="h-7 w-20 rounded" /></td>
-                                <td className="p-3"><Skeleton className="h-5 w-16 rounded-full" /></td>
-                                <td className="p-3 text-right whitespace-nowrap"><Skeleton className="h-7 w-28 ml-auto rounded-lg" /></td>
+                                <td className="py-3 px-4"><Skeleton className="h-8 w-36" /></td>
+                                <td className="py-3 px-4"><Skeleton className="h-8 w-44" /></td>
+                                <td className="py-3 px-4"><Skeleton className="h-8 w-24 rounded-lg" /></td>
+                                <td className="py-3 px-4"><Skeleton className="h-4 w-24 rounded" /></td>
+                                <td className="py-3 px-4 text-right whitespace-nowrap"><Skeleton className="h-8 w-24 ml-auto rounded-lg" /></td>
                               </tr>
                             );
                           }
 
-                          const statusColor =
+                          const statusMeta =
                             u.status === 'ACTIVE'
-                              ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+                              ? { label: 'Đang hoạt động', dot: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400' }
                               : u.status === 'DISABLED'
-                              ? 'bg-amber-500/15 text-amber-600 border-amber-500/30'
-                              : 'bg-destructive/15 text-destructive border-destructive/30';
+                              ? { label: 'Đã khóa', dot: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' }
+                              : { label: 'Bị cấm', dot: 'bg-destructive', text: 'text-destructive' };
+
+                          const initial = (u.username || 'U').charAt(0).toUpperCase();
 
                           return (
-                            <tr key={u.user_id} className="hover:bg-muted/40 transition-colors">
-                              <td className="p-3 font-mono text-muted-foreground">#{u.user_id}</td>
-                              <td className="p-3 font-bold text-foreground">{u.username}</td>
-                              <td className="p-3">
-                                <div>{u.email || '--'}</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  Tham gia: {u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '--'}
+                            <tr key={u.user_id} className="hover:bg-muted/30 transition-colors">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3">
+                                  <span className="size-8 rounded-lg bg-primary/10 border border-primary/20 text-primary font-semibold text-xs flex items-center justify-center shrink-0">
+                                    {initial}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-sm text-foreground leading-snug truncate max-w-[180px]">
+                                      {u.username}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                                      #{u.user_id}
+                                    </div>
+                                  </div>
                                 </div>
                               </td>
-                              <td className="p-3">
+                              <td className="py-3 px-4">
+                                <div className="text-foreground/90 font-medium">{u.email || '—'}</div>
+                                <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
+                                  Tham gia {u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '—'}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
                                 {isAdmin ? (
                                   <Select
                                     value={u.role}
@@ -395,42 +426,36 @@ export default function AdminPage() {
                                       if (val) handleUserRoleChange(u.user_id, val as UserRole);
                                     }}
                                   >
-                                    <SelectTrigger size="sm" className="h-8.5 min-w-32 text-xs font-bold">
-                                      <SelectValue />
+                                    <SelectTrigger size="sm" className="h-8.5 w-28 rounded-lg bg-background border-input text-xs font-semibold">
+                                      <SelectValue>{u.role}</SelectValue>
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent alignItemWithTrigger={false}>
                                       <SelectItem value="USER">USER</SelectItem>
-                                      {/* <SelectItem value="MODERATOR">MODERATOR</SelectItem> */}
                                       <SelectItem value="ADMIN">ADMIN</SelectItem>
                                     </SelectContent>
                                   </Select>
                                 ) : (
-                                  <Badge className="text-[10px] font-black px-2 py-0.5 rounded-full border">
+                                  <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-muted border border-border text-[11px] font-semibold text-foreground">
                                     {u.role}
-                                  </Badge>
+                                  </span>
                                 )}
                               </td>
-                              <td className="p-3">
-                                <Badge
-                                  className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${statusColor}`}
-                                >
-                                  {u.status === 'ACTIVE'
-                                    ? 'Đang hoạt động'
-                                    : u.status === 'DISABLED'
-                                    ? 'Đã khóa'
-                                    : 'Bị cấm'}
-                                </Badge>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-2 text-xs font-medium ${statusMeta.text}`}>
+                                  <span className={`size-2 rounded-full shrink-0 ${statusMeta.dot}`} />
+                                  <span>{statusMeta.label}</span>
+                                </span>
                               </td>
-                              <td className="p-3 text-right whitespace-nowrap">
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                                   {u.status === 'ACTIVE' ? (
                                     <Button
                                       size="sm"
                                       variant="outline"
                                       onClick={() => handleUserStatusChange(u.user_id, 'DISABLED')}
-                                      className="h-7 px-2 text-[11px] font-bold text-destructive hover:bg-destructive/10 border-destructive/30 shrink-0"
+                                      className="h-8 px-2.5 text-xs font-medium text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/5 rounded-lg shrink-0 cursor-pointer"
                                     >
-                                      <FontAwesomeIcon icon={faBan} className="mr-1" />
+                                      <FontAwesomeIcon icon={faBan} className="mr-1.5 text-[11px]" />
                                       Khóa
                                     </Button>
                                   ) : (
@@ -438,36 +463,23 @@ export default function AdminPage() {
                                       size="sm"
                                       variant="outline"
                                       onClick={() => handleUserStatusChange(u.user_id, 'ACTIVE')}
-                                      className="h-7 px-2 text-[11px] font-bold text-emerald-600 hover:bg-emerald-50 border-emerald-300 shrink-0"
+                                      className="h-8 px-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 rounded-lg shrink-0 cursor-pointer"
                                     >
-                                      <FontAwesomeIcon icon={faCheck} className="mr-1" />
-                                      Mở
+                                      <FontAwesomeIcon icon={faCheck} className="mr-1.5 text-[11px]" />
+                                      Mở khóa
                                     </Button>
                                   )}
                                   {isAdmin && (
-                                    <>
-                                      {/* <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => {
-                                          setPasswordModalUser(u);
-                                          setNewPasswordInput('');
-                                        }}
-                                        className="h-7 px-2 text-[11px] font-bold text-indigo-500 border-indigo-200 hover:bg-indigo-50 shrink-0"
-                                        title="Đặt lại mật khẩu"
-                                      >
-                                        <FontAwesomeIcon icon={faKey} />
-                                      </Button> */}
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => handleUserDelete(u.user_id)}
-                                        className="h-7 px-2 text-destructive hover:bg-destructive/10 shrink-0"
-                                        title="Xóa tài khoản"
-                                      >
-                                        <FontAwesomeIcon icon={faTrashCan} />
-                                      </Button>
-                                    </>
+                                    <Button
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      onClick={() => handleUserDelete(u.user_id)}
+                                      className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 cursor-pointer"
+                                      title="Xóa tài khoản"
+                                      aria-label="Xóa tài khoản"
+                                    >
+                                      <FontAwesomeIcon icon={faTrashCan} className="text-xs" />
+                                    </Button>
                                   )}
                                 </div>
                               </td>
@@ -491,12 +503,12 @@ export default function AdminPage() {
 
             {/* TAB 3: REPORT MANAGEMENT */}
             <TabsContent value="reports" className="space-y-4">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto flex-1">
-                  <div className="relative w-full sm:w-80">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 sm:p-3.5 rounded-xl border border-border">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto flex-1">
+                  <div className="relative w-full sm:max-w-xs">
                     <FontAwesomeIcon
                       icon={faMagnifyingGlass}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
                     />
                     <Input
                       type="text"
@@ -506,7 +518,7 @@ export default function AdminPage() {
                         setReportsSearch(e.target.value);
                         setReportsPage(1);
                       }}
-                      className="pl-8"
+                      className="pl-9 h-9 text-xs sm:text-sm"
                     />
                   </div>
 
@@ -519,7 +531,7 @@ export default function AdminPage() {
                       setReportsPage(1);
                     }}
                   >
-                    <SelectTrigger className="w-full sm:w-52">
+                    <SelectTrigger className="w-full sm:w-48 h-9 rounded-lg bg-background border-input text-xs sm:text-sm font-medium">
                       <SelectValue placeholder="Trạng thái">
                         {reportsStatus === 'all'
                           ? 'Tất cả'
@@ -530,7 +542,7 @@ export default function AdminPage() {
                           : 'Trạng thái'}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent alignItemWithTrigger={false}>
                       <SelectItem value="all">Tất cả</SelectItem>
                       <SelectItem value="PENDING">Chờ xử lý</SelectItem>
                       <SelectItem value="RESOLVED">Đã giải quyết</SelectItem>
@@ -538,9 +550,20 @@ export default function AdminPage() {
                   </Select>
                 </div>
 
-                <div className="flex gap-2 w-full sm:w-auto justify-end">
-                  <Button onClick={loadReports} variant="outline" size="sm" className="font-bold">
-                    Làm mới
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    <strong className="text-foreground font-semibold">{reportsTotal.toLocaleString('vi-VN')}</strong> phản ánh
+                  </span>
+                  <Button
+                    onClick={loadReports}
+                    disabled={reportsLoading}
+                    variant="outline"
+                    size="icon"
+                    title="Làm mới"
+                    aria-label="Làm mới"
+                    className="size-9 rounded-lg border-border shrink-0 cursor-pointer"
+                  >
+                    <FontAwesomeIcon icon={faRotate} className={`text-xs ${reportsLoading ? 'animate-spin' : ''}`} />
                   </Button>
                 </div>
               </div>
@@ -588,68 +611,76 @@ export default function AdminPage() {
                     }
 
                     return (
-                      <div
+                      <article
                         key={report.report_id}
-                        className="p-4 rounded-2xl bg-card border border-border shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                        className="p-4 sm:p-5 rounded-xl bg-card border border-border hover:border-foreground/20 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                       >
-                        <div className="space-y-1.5 max-w-2xl">
-                          <div className="flex items-center gap-2">
-                            <Badge
-                              className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                        <div className="space-y-1.5 max-w-2xl min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                            <span
+                              className={`font-semibold ${
                                 report.type === 'ERROR'
-                                  ? 'bg-destructive/15 text-destructive border-destructive/30'
-                                  : 'bg-secondary/15 text-secondary border-secondary/30'
+                                  ? 'text-destructive'
+                                  : 'text-primary'
                               }`}
                             >
-                              {report.type === 'ERROR' ? 'Báo Lỗi' : 'Góp Ý'}
-                            </Badge>
-                            <Badge
-                              className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                              {report.type === 'ERROR' ? 'Báo lỗi' : 'Góp ý'}
+                            </span>
+                            <span className="text-border">·</span>
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-medium ${
                                 report.status === 'RESOLVED'
-                                  ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
-                                  : 'bg-amber-500/15 text-amber-600 border-amber-500/30'
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-amber-600 dark:text-amber-400'
                               }`}
                             >
-                              {report.status === 'RESOLVED' ? 'Đã giải quyết' : 'Chờ xử lý'}
-                            </Badge>
-                            <span className="text-[11px] text-muted-foreground">
-                              Gửi bởi: <strong>{report.author?.username || 'Ẩn danh'}</strong> •{' '}
-                              {report.created_at || 'Mới đây'}
+                              <span
+                                className={`size-2 rounded-full ${
+                                  report.status === 'RESOLVED' ? 'bg-emerald-500' : 'bg-amber-500'
+                                }`}
+                              />
+                              <span>{report.status === 'RESOLVED' ? 'Đã giải quyết' : 'Chờ xử lý'}</span>
+                            </span>
+                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground">
+                              {report.author?.username || 'Ẩn danh'} · {report.created_at || 'Mới đây'}
                             </span>
                           </div>
                           {report.title && (
-                            <h4 className="font-bold text-sm text-foreground">{report.title}</h4>
+                            <h4 className="font-heading font-semibold text-base text-foreground leading-snug">
+                              {report.title}
+                            </h4>
                           )}
-                          <p className="text-xs text-muted-foreground leading-relaxed">
+                          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                             {report.content}
                           </p>
                         </div>
 
-                      {isAdmin && (
-                        <div className="shrink-0 self-end sm:self-center">
-                          {report.status !== 'RESOLVED' ? (
-                            <Button
-                              size="sm"
-                              onClick={() => handleReportStatusChange(report.report_id, 'RESOLVED')}
-                              className="font-bold text-xs gap-1.5"
-                            >
-                              <FontAwesomeIcon icon={faCircleCheck} />
-                              <span>Đã Giải Quyết</span>
-                            </Button>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleReportStatusChange(report.report_id, 'PENDING')}
-                              className="text-xs text-muted-foreground"
-                            >
-                              Mở Lại
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
+                        {isAdmin && (
+                          <div className="shrink-0 self-end sm:self-center">
+                            {report.status !== 'RESOLVED' ? (
+                              <Button
+                                size="sm"
+                                onClick={() => handleReportStatusChange(report.report_id, 'RESOLVED')}
+                                className="h-8 px-3 rounded-lg font-semibold text-xs gap-1.5 cursor-pointer"
+                              >
+                                <FontAwesomeIcon icon={faCircleCheck} className="text-[11px]" />
+                                <span>Đã giải quyết</span>
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleReportStatusChange(report.report_id, 'PENDING')}
+                                className="h-8 px-3 rounded-lg text-xs text-muted-foreground cursor-pointer"
+                              >
+                                Mở lại
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
                 })}
               </div>
             )}

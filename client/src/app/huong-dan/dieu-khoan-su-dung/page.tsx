@@ -2,89 +2,69 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faFileContract,
-  faArrowLeft,
-  faHandshake,
-  faUserShield,
-  faScaleBalanced,
-  faShieldHalved,
-} from "@fortawesome/free-solid-svg-icons";
-import { Button } from "@/components/ui/button";
+import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 
 export const metadata: Metadata = {
-  title: "Điều Khoản Sử Dụng | Ăn Gì?",
-  description: "Điều khoản sử dụng dịch vụ và nền tảng gợi ý ẩm thực Ăn Gì.",
+  title: "Điều Khoản Sử Dụng | Ăn gì?",
+  description: "Điều khoản sử dụng dịch vụ và nền tảng gợi ý ẩm thực Ăn gì?.",
 };
+
+const SECTIONS = [
+  {
+    num: "01",
+    title: "Mối quan hệ giữa bạn và Ăn gì?",
+    body: "Các điều khoản này định hình mối quan hệ giữa bạn và nền tảng Ăn gì?. Chúng tôi cung cấp kho công thức chuẩn vị Việt, công cụ gợi ý bữa ăn (Tinder & Gacha), lọc nguyên liệu dị ứng và nhật ký ăn uống. Khi sử dụng dịch vụ, bạn cam kết sử dụng đúng mục đích và có trách nhiệm.",
+  },
+  {
+    num: "02",
+    title: "Tôn trọng cộng đồng & hành vi bị cấm",
+    body: "Bạn không được sử dụng nền tảng để quấy rối, đăng tải nội dung sai lệch/độc hại, vi phạm quyền sở hữu trí tuệ hoặc can thiệp trái phép vào hệ thống kỹ thuật của Ăn gì? (bao gồm spam API hoặc khai thác lỗ hổng).",
+  },
+  {
+    num: "03",
+    title: "Nội dung do người dùng đóng góp",
+    body: "Bạn giữ quyền tác giả đối với công thức, mô tả và hình ảnh bạn tải lên. Khi đăng vào Cộng đồng Bếp Việt, bạn đồng ý cho phép Ăn gì? hiển thị và lưu trữ nội dung đó để phục vụ thành viên khác tham khảo.",
+  },
+  {
+    num: "04",
+    title: "Giới hạn trách nhiệm",
+    body: "Các chỉ số calo, dinh dưỡng và gợi ý món ăn được tính toán dựa trên dữ liệu tham khảo chuẩn hóa nhằm hỗ trợ bữa cơm hằng ngày, không thay thế tư vấn y tế chuyên sâu.",
+  },
+];
 
 export default function TermsOfServicePage() {
   return (
-    <div className="container mx-auto max-w-4xl px-4 sm:px-6 py-10 space-y-8 animate-in fade-in duration-300">
-      {/* Breadcrumb / Back button */}
-      <div>
-        <Link href="/">
-          <Button variant="ghost" size="sm" className="gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground rounded-full">
-            <FontAwesomeIcon icon={faArrowLeft} />
-            <span>Trang chủ</span>
-          </Button>
-        </Link>
-      </div>
+    <div className="container mx-auto max-w-3xl px-4 sm:px-6 py-10 pb-20 space-y-8">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <FontAwesomeIcon icon={faArrowLeft} className="text-[11px]" />
+        <span>Quay lại trang chủ</span>
+      </Link>
 
-      {/* Header Banner */}
-      <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-card via-card to-muted/40 border border-border shadow-md space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/15 text-secondary text-xs font-bold uppercase tracking-wider">
-          <FontAwesomeIcon icon={faFileContract} />
-          <span>Pháp lý & Quy định</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-heading font-black text-foreground tracking-tight">
-          Điều Khoản Sử Dụng
+      <header className="space-y-3 pb-6 border-b border-border">
+        <p className="text-xs font-semibold text-primary">Pháp lý & Quy định</p>
+        <h1 className="font-heading text-2xl sm:text-4xl font-semibold text-foreground tracking-tight leading-tight">
+          Điều khoản <span className="text-primary">sử dụng</span>
         </h1>
-        <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-          Chào mừng bạn đến với Ăn Gì. Bằng việc truy cập hoặc sử dụng ứng dụng, bạn đồng ý tuân thủ các điều khoản được quy định dưới đây.
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
+          Chào mừng bạn đến với Ăn gì?. Bằng việc truy cập hoặc sử dụng ứng dụng, bạn đồng ý tuân thủ các nguyên tắc dưới đây.
         </p>
-      </div>
+      </header>
 
-      {/* Terms Sections */}
-      <div className="grid gap-6 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-xs space-y-3">
-          <div className="flex items-center gap-2 text-foreground font-bold text-base">
-            <FontAwesomeIcon icon={faHandshake} className="text-primary" />
-            <span>1. Mối Quan Hệ Giữa Bạn Và Ăn Gì</span>
-          </div>
-          <p>
-            Các điều khoản này định hình mối quan hệ giữa bạn và dịch vụ Ăn Gì. Dịch vụ của chúng tôi cung cấp các công cụ gợi ý ẩm thực, vòng quay Gacha món ăn, và lưu trữ nhật ký sức khỏe cá nhân. Khi sử dụng dịch vụ, bạn cam kết sử dụng cho mục đích hợp pháp và có trách nhiệm.
-          </p>
-        </div>
-
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-xs space-y-3">
-          <div className="flex items-center gap-2 text-foreground font-bold text-base">
-            <FontAwesomeIcon icon={faUserShield} className="text-secondary" />
-            <span>2. Tôn Trọng Người Khác & Hành Vi Bị Cấm</span>
-          </div>
-          <p>
-            Bạn không được sử dụng dịch vụ để quấy rối, tải lên nội dung độc hại, vi phạm quyền sở hữu trí tuệ của người khác hoặc can thiệp trái phép vào hệ thống kỹ thuật của Ăn Gì (bao gồm việc spam API hoặc khai thác lỗ hổng bảo mật).
-          </p>
-        </div>
-
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-xs space-y-3">
-          <div className="flex items-center gap-2 text-foreground font-bold text-base">
-            <FontAwesomeIcon icon={faScaleBalanced} className="text-amber-500" />
-            <span>3. Nội Dung Do Người Dùng Tạo (UGC)</span>
-          </div>
-          <p>
-            Bạn giữ quyền sở hữu đối với nội dung (như tên món ăn, mô tả, ảnh chụp) bạn tải lên. Tuy nhiên, bằng việc đóng góp vào thư viện công cộng, bạn cấp cho Ăn Gì quyền hiển thị, phân phối và lập chỉ mục nội dung đó trên toàn bộ nền tảng để phục vụ cộng đồng.
-          </p>
-        </div>
-
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-xs space-y-3">
-          <div className="flex items-center gap-2 text-foreground font-bold text-base">
-            <FontAwesomeIcon icon={faShieldHalved} className="text-emerald-500" />
-            <span>4. Giới Hạn Trách Nhiệm</span>
-          </div>
-          <p>
-            Thông tin thực phẩm và gợi ý bữa ăn được cung cấp nhằm mục đích tham khảo và giải trí thường nhật.
-          </p>
-        </div>
+      <div className="bg-card rounded-2xl border border-border divide-y divide-border">
+        {SECTIONS.map((sec) => (
+          <section key={sec.num} className="p-5 sm:p-7 flex flex-col sm:flex-row gap-3 sm:gap-6">
+            <span className="font-heading text-xl font-semibold text-primary/80 tabular-nums shrink-0 sm:w-10">
+              {sec.num}
+            </span>
+            <div className="space-y-2 flex-1">
+              <h2 className="font-heading text-lg font-semibold text-foreground">{sec.title}</h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">{sec.body}</p>
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

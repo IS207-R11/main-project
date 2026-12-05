@@ -62,6 +62,11 @@ export interface SystemDish {
 export interface ListSystemDishesParams {
   search?: string;
   category?: DishCategory | string;
+  dietary?: 'all' | 'veg' | 'meat';
+  session?: 'all' | 'breakfast' | 'lunch' | 'snack' | 'dinner';
+  max_cook_time?: number;
+  calo_band?: 'under_400' | '400_600' | 'over_600';
+  sort?: 'popular' | 'newest' | 'calo_asc' | 'quickest';
   limit?: number;
   offset?: number;
 }

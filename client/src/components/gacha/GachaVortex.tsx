@@ -47,8 +47,8 @@ export const GachaVortex: React.FC<GachaVortexProps> = ({
   const particles = useMemo(() => {
     const colors = [
       "bg-amber-400 shadow-[0_0_12px_#fbbf24]",
-      "bg-purple-400 shadow-[0_0_12px_#c084fc]",
-      "bg-cyan-400 shadow-[0_0_12px_#38bdf8]",
+      "bg-orange-400 shadow-[0_0_12px_#fb923c]",
+      "bg-sky-400 shadow-[0_0_12px_#38bdf8]",
       "bg-rose-400 shadow-[0_0_12px_#fb7185]",
       "bg-emerald-400 shadow-[0_0_12px_#34d399]",
     ];
@@ -77,7 +77,7 @@ export const GachaVortex: React.FC<GachaVortexProps> = ({
     >
       {/* Background ambient radial aura */}
       <div className="absolute inset-0 pointer-events-none -z-10 flex items-center justify-center">
-        <div className="w-[600px] h-[600px] sm:w-[900px] sm:h-[900px] rounded-full bg-gradient-to-r from-amber-500/20 via-purple-600/25 to-cyan-500/20 blur-3xl opacity-75 animate-pulse" />
+        <div className="w-[600px] h-[600px] sm:w-[900px] sm:h-[900px] rounded-full bg-gradient-to-r from-amber-500/20 via-orange-600/25 to-emerald-500/20 blur-3xl opacity-75 animate-pulse" />
       </div>
 
       {/* Main Vortex Canvas Area */}
@@ -104,7 +104,7 @@ export const GachaVortex: React.FC<GachaVortexProps> = ({
 
         {/* Layer 3: Concentric Neon Orbital Rings */}
         <div className="absolute w-[98%] h-[98%] rounded-full border border-dashed border-amber-400/30 animate-vortex-clockwise pointer-events-none" />
-        <div className="absolute w-[78%] h-[78%] rounded-full border border-dotted border-purple-400/40 animate-vortex-counter pointer-events-none" />
+        <div className="absolute w-[78%] h-[78%] rounded-full border border-dotted border-orange-400/40 animate-vortex-counter pointer-events-none" />
         <div className="absolute w-[58%] h-[58%] rounded-full border-2 border-cyan-400/40 animate-vortex-clockwise pointer-events-none" />
 
         {/* Layer 4: Inward Ingestion Particles (Vortex Suction) */}
@@ -153,7 +153,7 @@ export const GachaVortex: React.FC<GachaVortexProps> = ({
             scale: { repeat: Infinity, duration: 2, ease: "easeInOut" },
             rotate: { repeat: Infinity, duration: 10, ease: "linear" },
           }}
-          className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center bg-radial from-white/90 via-amber-400/60 to-purple-600/40 animate-vortex-glow shadow-2xl"
+          className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center bg-radial from-white/90 via-amber-400/60 to-orange-600/40 animate-vortex-glow shadow-2xl"
         >
           {/* Internal Shimmering Light */}
           <div className="absolute inset-2 rounded-full bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center overflow-hidden border border-amber-300/60 shadow-inner">
@@ -203,7 +203,7 @@ export const GachaVortex: React.FC<GachaVortexProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.3 }}
-              className="text-base sm:text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-purple-200 to-cyan-200 tracking-wide drop-shadow-md text-center"
+              className="text-base sm:text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-orange-200 to-emerald-200 tracking-wide drop-shadow-md text-center"
             >
               {SUMMON_PHRASES[phraseIndex]}
             </motion.p>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
 import {
   Dialog,
@@ -16,15 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faUser,
-  faLock,
-  faEnvelope,
-  faArrowRightToBracket,
-  faUserPlus,
-  faCircleExclamation,
-} from '@fortawesome/free-solid-svg-icons';
-import { validatePassword, getPasswordErrors, validateUsername, validateEmail } from '@/lib/validation';
+import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { getPasswordErrors, validateUsername, validateEmail } from '@/lib/validation';
 import { PasswordInput } from '@/components/ui/password-input';
 import { formatApiError } from '@/lib/errorMapping';
 
@@ -57,7 +50,6 @@ export const AuthDialog: React.FC = () => {
       setLoginLoading(true);
       await login({ username: trimmedLogin, password: loginPassword });
       toast.success('Đăng nhập thành công!');
-      // Reset form
       setLoginUsername('');
       setLoginPassword('');
     } catch (err: unknown) {
@@ -86,7 +78,7 @@ export const AuthDialog: React.FC = () => {
     const pwdErrors = getPasswordErrors(regPassword);
     if (pwdErrors.length > 0) {
       setRegPasswordErrors(pwdErrors);
-      toast.error('Mật khẩu sai');
+      toast.error('Mật khẩu chưa đạt yêu cầu');
       return;
     }
 
@@ -103,7 +95,6 @@ export const AuthDialog: React.FC = () => {
         password: regPassword,
       });
       toast.success('Đăng ký tài khoản thành công!');
-      // Reset form
       setRegUsername('');
       setRegEmail('');
       setRegPassword('');
@@ -123,51 +114,42 @@ export const AuthDialog: React.FC = () => {
 
   return (
     <Dialog open={authModalOpen} onOpenChange={(open) => !open && closeAuthModal()}>
-      <DialogContent className="p-6 bg-popover text-popover-foreground border border-border shadow-2xl">
-        <DialogHeader className="text-center space-y-1">
-          <DialogTitle className="text-2xl font-extrabold tracking-tight text-foreground">
-            Tài Khoản Ăn Gì?
+      <DialogContent className="max-w-[440px]">
+        <DialogHeader className="pr-7 space-y-1.5 text-left">
+          <DialogTitle className="text-2xl">
+            Tài khoản <span className="text-primary">Ăn gì?</span>
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Đăng nhập để đồng bộ lịch sử ăn uống, quản lý món yêu thích và theo dõi hồ sơ sức khỏe
+          <DialogDescription className="text-xs leading-relaxed">
+            Đồng bộ lịch sử ăn uống, lưu món yêu thích và tự động lọc nguyên liệu dị ứng của bạn.
           </DialogDescription>
         </DialogHeader>
 
         <Tabs
           value={authModalTab}
           onValueChange={(val) => openAuthModal(val as 'login' | 'register')}
-          className="w-full mt-4 space-y-5"
+          className="w-full space-y-5"
         >
           <UnderlineTabs
             layoutId="auth-dialog-tab-indicator"
             align="full"
             tabs={[
-              {
-                value: 'login',
-                label: 'Đăng Nhập',
-                icon: <FontAwesomeIcon icon={faArrowRightToBracket} />,
-              },
-              {
-                value: 'register',
-                label: 'Tạo Tài Khoản',
-                icon: <FontAwesomeIcon icon={faUserPlus} />,
-              },
+              { value: 'login', label: 'Đăng nhập' },
+              { value: 'register', label: 'Tạo tài khoản' },
             ]}
             activeTab={authModalTab}
             onChange={(val) => openAuthModal(val as 'login' | 'register')}
           />
 
           {/* SIGN IN TAB */}
-          <TabsContent value="login">
-            <form onSubmit={handleLoginSubmit} className="flex flex-col gap-3.5">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faUser} className="text-muted-foreground text-[11px]" />
-                  <span>Tên đăng nhập hoặc Email</span>
+          <TabsContent value="login" className="mt-0">
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  Tên đăng nhập hoặc email
                 </label>
                 <Input
                   type="text"
-                  placeholder="Nhập username hoặc email của bạn..."
+                  placeholder="Nhập username hoặc email..."
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
                   disabled={loginLoading}
@@ -175,20 +157,19 @@ export const AuthDialog: React.FC = () => {
                 />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <FontAwesomeIcon icon={faLock} className="text-muted-foreground text-[11px]" />
-                    <span>Mật khẩu</span>
+                  <label className="text-xs font-semibold text-foreground">
+                    Mật khẩu
                   </label>
                   <button
                     type="button"
                     onClick={() => {
                       toast.info(
-                        'Vui lòng liên hệ Quản trị viên (Admin) hoặc đăng nhập bằng tài khoản khác nếu bạn quên mật khẩu.'
+                        'Vui lòng liên hệ Quản trị viên hoặc đăng nhập bằng tài khoản khác nếu bạn quên mật khẩu.'
                       );
                     }}
-                    className="text-[11px] font-semibold text-secondary hover:underline cursor-pointer"
+                    className="text-xs font-medium text-primary hover:underline cursor-pointer"
                   >
                     Quên mật khẩu?
                   </button>
@@ -205,7 +186,7 @@ export const AuthDialog: React.FC = () => {
               <Button
                 type="submit"
                 disabled={loginLoading}
-                className="w-full mt-2 font-bold cursor-pointer"
+                className="w-full font-semibold cursor-pointer"
               >
                 {loginLoading ? (
                   <span className="flex items-center gap-2">
@@ -213,33 +194,33 @@ export const AuthDialog: React.FC = () => {
                     <span>Đang đăng nhập...</span>
                   </span>
                 ) : (
-                  <span>Đăng Nhập Ngay</span>
+                  <span>Đăng nhập</span>
                 )}
               </Button>
 
-              <div className="text-center mt-2">
+              <p className="text-center text-xs text-muted-foreground pt-1">
+                Chưa có tài khoản?{' '}
                 <button
                   type="button"
                   onClick={() => openAuthModal('register')}
-                  className="text-xs text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  className="font-semibold text-primary hover:underline cursor-pointer"
                 >
-                  Chưa có tài khoản? <span className="font-bold underline text-secondary">Đăng ký mới</span>
+                  Đăng ký mới
                 </button>
-              </div>
+              </p>
             </form>
           </TabsContent>
 
           {/* SIGN UP TAB */}
-          <TabsContent value="register">
-            <form onSubmit={handleRegisterSubmit} className="flex flex-col gap-3.5">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faUser} className="text-muted-foreground text-[11px]" />
-                  <span>Tên đăng nhập *</span>
+          <TabsContent value="register" className="mt-0">
+            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  Tên đăng nhập <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="text"
-                  placeholder="Chọn username độc nhất (không dấu, không khoảng trắng)..."
+                  placeholder="Không dấu, không khoảng trắng..."
                   value={regUsername}
                   onChange={(e) => setRegUsername(e.target.value)}
                   disabled={regLoading}
@@ -247,14 +228,13 @@ export const AuthDialog: React.FC = () => {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faEnvelope} className="text-muted-foreground text-[11px]" />
-                  <span>Email *</span>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  Email <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="email"
-                  placeholder="example@gmail.com"
+                  placeholder="tenban@gmail.com"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   disabled={regLoading}
@@ -263,9 +243,8 @@ export const AuthDialog: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faLock} className="text-muted-foreground text-[11px]" />
-                  <span>Mật khẩu *</span>
+                <label className="text-xs font-semibold text-foreground block">
+                  Mật khẩu <span className="text-destructive">*</span>
                 </label>
                 <PasswordInput
                   placeholder="Tối thiểu 8 ký tự..."
@@ -280,17 +259,17 @@ export const AuthDialog: React.FC = () => {
                   disabled={regLoading}
                   required
                 />
-                <p className="text-[10px] text-muted-foreground">
-                  Ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+                <p className="text-[11px] text-muted-foreground">
+                  Gồm ít nhất 8 ký tự, chữ hoa, chữ thường, số và ký tự đặc biệt.
                 </p>
 
                 {regPasswordErrors.length > 0 && (
-                  <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs space-y-1.5 animate-in fade-in duration-200">
-                    <div className="font-semibold flex items-center gap-1.5 text-xs">
-                      <FontAwesomeIcon icon={faCircleExclamation} />
+                  <div className="border-l-2 border-destructive pl-3 py-1 text-destructive text-xs space-y-1">
+                    <div className="font-semibold flex items-center gap-1.5">
+                      <FontAwesomeIcon icon={faCircleExclamation} className="text-[11px]" />
                       <span>Mật khẩu chưa đạt yêu cầu:</span>
                     </div>
-                    <ul className="list-disc list-inside space-y-0.5 text-[11px] font-medium pl-1">
+                    <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                       {regPasswordErrors.map((errMsg, idx) => (
                         <li key={idx}>{errMsg}</li>
                       ))}
@@ -299,10 +278,9 @@ export const AuthDialog: React.FC = () => {
                 )}
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faLock} className="text-muted-foreground text-[11px]" />
-                  <span>Xác nhận mật khẩu *</span>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  Xác nhận mật khẩu <span className="text-destructive">*</span>
                 </label>
                 <PasswordInput
                   placeholder="Nhập lại mật khẩu..."
@@ -316,7 +294,7 @@ export const AuthDialog: React.FC = () => {
               <Button
                 type="submit"
                 disabled={regLoading}
-                className="w-full mt-2 font-bold cursor-pointer"
+                className="w-full font-semibold cursor-pointer"
               >
                 {regLoading ? (
                   <span className="flex items-center gap-2">
@@ -324,19 +302,20 @@ export const AuthDialog: React.FC = () => {
                     <span>Đang tạo tài khoản...</span>
                   </span>
                 ) : (
-                  <span>Tạo Tài Khoản</span>
+                  <span>Tạo tài khoản</span>
                 )}
               </Button>
 
-              <div className="text-center mt-2">
+              <p className="text-center text-xs text-muted-foreground pt-1">
+                Đã có tài khoản?{' '}
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="text-xs text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  className="font-semibold text-primary hover:underline cursor-pointer"
                 >
-                  Đã có tài khoản? <span className="font-bold underline text-secondary">Đăng nhập</span>
+                  Đăng nhập
                 </button>
-              </div>
+              </p>
             </form>
           </TabsContent>
         </Tabs>

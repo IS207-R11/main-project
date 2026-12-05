@@ -37,7 +37,7 @@ export function UnderlineTabs<T extends string = string>({
       role="tablist"
       className={cn(
         "relative flex items-center border-b border-border/60 w-full overflow-x-auto no-scrollbar",
-        align === "center" && "justify-center",
+        align === "center" && "md:justify-center",
         align === "full" && "justify-stretch",
         className
       )}
@@ -54,7 +54,7 @@ export function UnderlineTabs<T extends string = string>({
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.value)}
             className={cn(
-              "relative flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm tracking-normal transition-colors duration-200 cursor-pointer select-none whitespace-nowrap outline-none",
+              "relative flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm tracking-normal transition-colors duration-200 cursor-pointer select-none whitespace-nowrap shrink-0 outline-none",
               align === "full" ? "flex-1" : "flex-initial",
               isActive
                 ? "text-foreground font-bold"

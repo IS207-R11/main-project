@@ -186,25 +186,25 @@ export const TinderCardStack: React.FC<TinderCardStackProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative flex flex-col items-center justify-between w-full max-w-lg mx-auto min-h-[550px] sm:min-h-[610px] px-2"
+      className="relative flex flex-col items-center justify-between w-full max-w-lg mx-auto min-h-[490px] sm:min-h-[600px] px-1 sm:px-2"
     >
       {/* ================= TOP TINDER HEADER & STATUS BAR ================= */}
-      <div className="w-full flex items-center justify-between px-2 sm:px-4 py-2 text-xs font-bold">
+      <div className="w-full flex items-center justify-between px-2 sm:px-4 py-2 text-xs font-semibold">
         {/* Brand / Mode Indicator */}
         <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-full bg-gradient-to-tr from-rose-500 to-orange-500 flex items-center justify-center text-white shadow-xs">
+          <div className="size-7 rounded-lg bg-primary/12 border border-primary/25 flex items-center justify-center text-primary">
             <FontAwesomeIcon icon={faFire} className="text-xs" />
           </div>
-          <span className="font-extrabold tracking-tight text-foreground text-sm">
+          <span className="font-heading font-semibold tracking-tight text-foreground text-sm sm:text-base">
             Tinder Ẩm Thực
           </span>
         </div>
 
         {/* Progress Badge */}
         {!isDeckFinished && (
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted/80 border border-border/60 text-muted-foreground text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card border border-border text-muted-foreground text-xs font-medium tabular-nums">
             <span>Món</span>
-            <strong className="text-foreground">{currentIndex + 1}</strong>
+            <strong className="text-foreground font-semibold">{currentIndex + 1}</strong>
             <span>/</span>
             <span>{foods.length}</span>
           </div>
@@ -274,7 +274,7 @@ export const TinderCardStack: React.FC<TinderCardStackProps> = ({
       </AnimatePresence>
 
       {/* ================= CARD STACK CONTAINER ================= */}
-      <div className="relative w-full h-[520px] sm:h-[560px] flex items-center justify-center">
+      <div className="relative w-full h-[430px] sm:h-[520px] md:h-[560px] flex items-center justify-center">
         {!isDeckFinished ? (
           <div className="relative w-full h-full flex items-center justify-center">
             {/* Render cards from bottom to top so top card is on top */}
@@ -299,41 +299,41 @@ export const TinderCardStack: React.FC<TinderCardStackProps> = ({
         ) : (
           /* ================= DECK EMPTY STATE ================= */
           <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
+            initial={{ scale: 0.96, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="w-full max-w-[360px] sm:max-w-[380px] p-7 rounded-3xl border border-border bg-card text-card-foreground shadow-xl text-center space-y-4 my-auto"
+            className="w-full max-w-[360px] sm:max-w-[380px] p-6 sm:p-7 rounded-2xl border border-border bg-card text-card-foreground text-center space-y-4 my-auto"
           >
-            <div className="h-16 w-16 mx-auto rounded-full bg-secondary/15 flex items-center justify-center text-secondary">
-              <FontAwesomeIcon icon={faListCheck} className="text-2xl" />
+            <div className="size-12 mx-auto rounded-xl bg-primary/12 border border-primary/25 flex items-center justify-center text-primary">
+              <FontAwesomeIcon icon={faListCheck} className="text-lg" />
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="text-xl font-black text-foreground">
-                Đã Duyệt Hết Các Món!
+              <h3 className="font-heading text-xl font-semibold text-foreground">
+                Đã duyệt hết các món
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Bạn đã lướt qua tất cả {foods.length} món trong danh sách gợi ý mà chưa chọn món nào. Hãy thử quẹt lại hoặc nới lỏng bộ lọc nhé!
               </p>
             </div>
 
-            <div className="pt-2 space-y-2.5">
+            <div className="pt-2 space-y-2">
               <Button
                 type="button"
                 onClick={onRestartAll}
-                className="w-full rounded-2xl text-xs font-bold py-2.5 bg-primary text-primary-foreground hover:brightness-105 shadow-md gap-2 cursor-pointer"
+                className="w-full rounded-lg text-xs font-semibold h-10 bg-primary text-primary-foreground hover:bg-primary/90 gap-2 cursor-pointer"
               >
                 <FontAwesomeIcon icon={faRotateRight} />
-                <span>Quẹt Lại Từ Đầu</span>
+                <span>Quẹt lại từ đầu</span>
               </Button>
 
               <Button
                 type="button"
                 variant="outline"
                 onClick={onOpenFilters}
-                className="w-full rounded-2xl text-xs font-bold py-2.5 border-border bg-card hover:bg-muted text-foreground gap-2 cursor-pointer"
+                className="w-full rounded-lg text-xs font-semibold h-10 border-border bg-card hover:bg-muted text-foreground gap-2 cursor-pointer"
               >
-                <FontAwesomeIcon icon={faArrowLeft} className="text-secondary" />
-                <span>Quay Lại</span>
+                <FontAwesomeIcon icon={faArrowLeft} className="text-primary" />
+                <span>Quay lại bộ lọc</span>
               </Button>
             </div>
           </motion.div>

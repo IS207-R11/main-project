@@ -57,6 +57,11 @@ class SystemDishController extends Controller
         $filters = [
             'search' => $request->validated('search') ?? $request->validated('q'),
             'category' => $request->validated('category'),
+            'dietary' => $request->validated('dietary'),
+            'session' => $request->validated('session'),
+            'max_cook_time' => $request->validated('max_cook_time') ? (int) $request->validated('max_cook_time') : null,
+            'calo_band' => $request->validated('calo_band'),
+            'sort' => $request->validated('sort') ?? 'popular',
             'limit' => (int) ($request->validated('limit') ?? 20),
             'offset' => (int) ($request->validated('offset') ?? 0),
         ];
@@ -66,11 +71,41 @@ class SystemDishController extends Controller
             $this->dishes->excludeUnsafeFor($query, $user);
             $this->dishes->search($query, $filters['search']);
             $this->dishes->category($query, $filters['category']);
+            $this->dishes->dietary($query, $filters['dietary']);
+            $this->dishes->session($query, $filters['session']);
+
+            if ($filters['max_cook_time'] !== null) {
+                $query->whereNotNull('cook_time_minutes')
+                    ->where('cook_time_minutes', '>', 0)
+                    ->where('cook_time_minutes', '<=', $filters['max_cook_time']);
+            }
+
+            if ($filters['calo_band'] === 'under_400') {
+                $query->where('total_calo', '>', 0)->where('total_calo', '<=', 400);
+            } elseif ($filters['calo_band'] === '400_600') {
+                $query->whereBetween('total_calo', [400, 600]);
+            } elseif ($filters['calo_band'] === 'over_600') {
+                $query->where('total_calo', '>', 600);
+            }
 
             $total = (clone $query)->count();
 
             $this->dishes->withUserFlags($query, $user);
-            $items = $query->orderByDesc('favourite_count')->orderBy('id')
+            if ($filters['sort'] === 'newest') {
+                $query->orderByDesc('created_at')->orderByDesc('id');
+            } elseif ($filters['sort'] === 'calo_asc') {
+                $query->orderByRaw('CASE WHEN total_calo IS NULL OR total_calo <= 0 THEN 1 ELSE 0 END')
+                    ->orderBy('total_calo')
+                    ->orderBy('id');
+            } elseif ($filters['sort'] === 'quickest') {
+                $query->orderByRaw('CASE WHEN cook_time_minutes IS NULL OR cook_time_minutes <= 0 THEN 1 ELSE 0 END')
+                    ->orderBy('cook_time_minutes')
+                    ->orderBy('id');
+            } else {
+                $query->orderByDesc('favourite_count')->orderBy('id');
+            }
+
+            $items = $query
                 ->skip($filters['offset'])
                 ->take($filters['limit'])
                 ->get();

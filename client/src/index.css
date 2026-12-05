@@ -5,18 +5,18 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 /* =========================================================================
-   BRAND TYPOGRAPHY (Montserrat - 100% Vietnamese Diacritics Support)
+   EDITORIAL TYPOGRAPHY (Lora Display + Be Vietnam Pro UI - 100% Vietnamese)
    ========================================================================= */
 
 @theme inline {
-  --font-sans: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif;
-  --font-heading: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-sans), 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-heading), 'Lora', Georgia, serif;
 
-  /* Official Brand Color Palette (AnGi Guidelines) */
-  --color-brand-brown: #4a1305;
-  --color-brand-orange: #da4d2e;
-  --color-brand-yellow: #f2ac09;
-  --color-brand-green: #95e738;
+  /* Brand Palette (Warm Editorial Terracotta & Paper) */
+  --color-brand-brown: #1F1814;
+  --color-brand-orange: #C84324;
+  --color-brand-yellow: #D48A18;
+  --color-brand-green: #3D7A47;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -48,49 +48,44 @@
 }
 
 /* =========================================================================
-   OFFICIAL BRAND THEMES (AnGi Brand Guidelines)
-   Palette:
-     - Nâu đậm:  #4a1305
-     - Cam đỏ:   #da4d2e
-     - Vàng cam: #f2ac09
-     - Xanh cốm: #95e738
+   EDITORIAL CULINARY THEME SYSTEM (90-95% Neutral + Single Terracotta Accent)
    ========================================================================= */
 
 :root,
 [data-theme="light"],
 [data-time-theme="morning"] {
-  --theme-bg-start: #FAF5EE;
-  --theme-bg-end: #F4EAD9;
-  --theme-text: #4a1305;
-  --theme-secondary: #f2ac09;
-  --theme-cta: #da4d2e;
-  --theme-cta-text: #ffffff;
-  --theme-nav: rgba(250, 245, 238, 0.94);
-  --theme-border: rgba(74, 19, 5, 0.08);
+  --theme-bg-start: #FAF7F2;
+  --theme-bg-end: #FAF7F2;
+  --theme-text: #1F1814;
+  --theme-secondary: #C88318;
+  --theme-cta: #C84324;
+  --theme-cta-text: #FFFFFF;
+  --theme-nav: #FAF7F2;
+  --theme-border: rgba(31, 24, 20, 0.1);
 
-  --background: #FAF5EE;
-  --foreground: #4a1305;
+  --background: #FAF7F2;
+  --foreground: #1F1814;
   --card: #FFFFFF;
-  --card-foreground: #4a1305;
+  --card-foreground: #1F1814;
   --popover: #FFFFFF;
-  --popover-foreground: #4a1305;
-  --primary: #da4d2e;
+  --popover-foreground: #1F1814;
+  --primary: #C84324;
   --primary-foreground: #FFFFFF;
-  --secondary: #f2ac09;
-  --secondary-foreground: #4a1305;
-  --muted: #F2E7D8;
-  --muted-foreground: #7E6356;
-  --accent: #FDF1DE;
-  --accent-foreground: #da4d2e;
-  --destructive: #da4d2e;
+  --secondary: #C88318;
+  --secondary-foreground: #1F1814;
+  --muted: #F2ECE2;
+  --muted-foreground: #665A52;
+  --accent: #F6EFE5;
+  --accent-foreground: #C84324;
+  --destructive: #C03221;
   --destructive-foreground: #FFFFFF;
-  --border: #E8D9C5;
-  --input: #E4D2BD;
-  --ring: #da4d2e;
-  --radius: 0.75rem;
+  --border: #E6DDD0;
+  --input: #DDD2C3;
+  --ring: #C84324;
+  --radius: 0.625rem;
 
-  --badge-glow: rgba(218, 77, 46, 0.18);
-  --card-shadow: 0 4px 16px -2px rgba(74, 19, 5, 0.07), 0 2px 6px -1px rgba(74, 19, 5, 0.04);
+  --badge-glow: rgba(200, 67, 36, 0.14);
+  --card-shadow: 0 1px 2px rgba(31, 24, 20, 0.05), 0 8px 24px -12px rgba(31, 24, 20, 0.08);
 }
 
 .dark,
@@ -100,33 +95,33 @@
   --theme-bg-end: #12100E;
   --theme-text: #F5F0EB;
   --theme-secondary: #FA8C16;
-  --theme-cta: #EF4444;
+  --theme-cta: #E05A3B;
   --theme-cta-text: #FFFFFF;
   --theme-nav: rgba(28, 25, 23, 0.94);
   --theme-border: rgba(235, 225, 215, 0.1);
 
   --background: #171513;
   --foreground: #F5F0EB;
-  --card: #211E1C;
+  --card: rgba(33, 30, 28, 0.45);
   --card-foreground: #F5F0EB;
-  --popover: #211E1C;
+  --popover: rgba(29, 26, 24, 0.95);
   --popover-foreground: #F5F0EB;
-  --primary: #EF4444;
+  --primary: #E05A3B;
   --primary-foreground: #FFFFFF;
   --secondary: #FA8C16;
   --secondary-foreground: #FFFFFF;
-  --muted: #2C2825;
+  --muted: rgba(44, 40, 37, 0.65);
   --muted-foreground: #A89F97;
   --accent: #332822;
   --accent-foreground: #FA8C16;
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --border: #332E2A;
-  --input: #38322E;
-  --ring: #EF4444;
-  --radius: 0.75rem;
+  --border: rgba(255, 245, 235, 0.12);
+  --input: rgba(255, 245, 235, 0.14);
+  --ring: #E05A3B;
+  --radius: 0.625rem;
 
-  --badge-glow: rgba(239, 68, 68, 0.2);
+  --badge-glow: rgba(224, 90, 59, 0.2);
   --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
 }
 
@@ -145,7 +140,8 @@
     background: linear-gradient(180deg, var(--theme-bg-start) 0%, var(--theme-bg-end) 100%);
     color: var(--foreground);
     min-height: 100vh;
-    transition: background 0.6s ease-in-out, color 0.4s ease-in-out;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background 0.6s ease-in-out, color 0.35s ease;
   }
   /* Scrollbar inside modal dialogs */
   [data-slot="dialog-content"],
@@ -180,26 +176,24 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: var(--primary);
   }
-  h1, h2, h3, h4, h5, h6, .font-heading {
-    font-family: var(--font-heading), 'Montserrat', system-ui, sans-serif;
-    letter-spacing: -0.015em;
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading), 'Lora', Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+  h4, h5, h6 {
+    font-family: var(--font-sans), 'Be Vietnam Pro', system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
   h1 {
-    font-weight: 800;
+    font-weight: 600;
   }
   h2 {
-    font-weight: 700;
+    font-weight: 600;
   }
   h3 {
-    font-weight: 700;
-  }
-  h4 {
     font-weight: 600;
   }
-  h5 {
-    font-weight: 600;
-  }
-  h6 {
+  h4, h5, h6 {
     font-weight: 600;
   }
   button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"] {
@@ -348,25 +342,46 @@
   animation: vortex-shimmer 2.5s linear infinite;
 }
 
-/* =========================================================================
-   REACT TOASTIFY CUSTOM TYPOGRAPHY & AESTHETICS
-   ========================================================================= */
-.Toastify__toast-container {
-  font-family: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif !important;
-  z-index: 99999 !important;
+/* Editorial Hero Entrance & Quiet Micro-interactions (Taste-Skill) */
+@keyframes editorial-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.Toastify__toast {
-  font-family: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif !important;
-  border-radius: 1rem !important;
-  font-weight: 600 !important;
-  font-size: 0.8125rem !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.18), 0 8px 10px -6px rgba(0, 0, 0, 0.12) !important;
+.editorial-enter {
+  animation: editorial-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.Toastify__toast-body {
-  font-family: var(--font-sans), 'Montserrat', system-ui, -apple-system, sans-serif !important;
-  font-weight: 600 !important;
-  line-height: 1.45 !important;
-  letter-spacing: -0.01em !important;
+@media (prefers-reduced-motion: reduce) {
+  .editorial-enter {
+    animation: none;
+  }
 }
+
+/* Editorial underline hover link */
+.editorial-link {
+  position: relative;
+}
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial-link:hover::after {
+  transform: scaleX(1);
+}
+
+

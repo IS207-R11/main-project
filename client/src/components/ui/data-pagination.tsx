@@ -57,20 +57,20 @@ export const DataPagination: React.FC<DataPaginationProps> = ({
     <div
       className={`flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 text-xs text-muted-foreground ${className}`}
     >
-      <div className="font-medium text-[11px] sm:text-xs">
+      <div className="font-medium text-[11px] sm:text-xs text-center sm:text-left">
         Hiển thị <strong className="text-foreground font-bold">{startRecord}</strong> -{' '}
         <strong className="text-foreground font-bold">{endRecord}</strong> trong{' '}
         <strong className="text-foreground font-bold">{totalRecords}</strong> bản ghi (Trang{' '}
         <strong className="text-foreground font-bold">{currentPage}</strong> / {totalPages})
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1">
         <Button
           variant="outline"
           size="sm"
           disabled={currentPage <= 1 || isLoading}
           onClick={() => onPageChange(1)}
-          className="h-8 w-8 p-0"
+          className="hidden sm:inline-flex h-8 w-8 p-0"
           title="Trang đầu"
         >
           <FontAwesomeIcon icon={faAnglesLeft} className="text-[10px]" />
@@ -80,14 +80,18 @@ export const DataPagination: React.FC<DataPaginationProps> = ({
           size="sm"
           disabled={currentPage <= 1 || isLoading}
           onClick={() => onPageChange(currentPage - 1)}
-          className="h-8 px-2 gap-1 text-xs font-semibold"
+          className="h-8 px-2.5 gap-1 text-xs font-semibold"
           title="Trang trước"
         >
           <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
-          <span className="hidden sm:inline">Trước</span>
+          <span>Trước</span>
         </Button>
 
-        <div className="flex items-center gap-1 mx-1">
+        <span className="sm:hidden px-2.5 text-xs font-semibold text-foreground tabular-nums">
+          {currentPage} / {totalPages}
+        </span>
+
+        <div className="hidden sm:flex items-center gap-1 mx-1">
           {getPageNumbers().map((p, idx) =>
             p === '...' ? (
               <span key={`ellipsis-${idx}`} className="px-1 text-muted-foreground select-none">
@@ -115,10 +119,10 @@ export const DataPagination: React.FC<DataPaginationProps> = ({
           size="sm"
           disabled={currentPage >= totalPages || isLoading}
           onClick={() => onPageChange(currentPage + 1)}
-          className="h-8 px-2 gap-1 text-xs font-semibold"
+          className="h-8 px-2.5 gap-1 text-xs font-semibold"
           title="Trang sau"
         >
-          <span className="hidden sm:inline">Sau</span>
+          <span>Sau</span>
           <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
         </Button>
         <Button
@@ -126,7 +130,7 @@ export const DataPagination: React.FC<DataPaginationProps> = ({
           size="sm"
           disabled={currentPage >= totalPages || isLoading}
           onClick={() => onPageChange(totalPages)}
-          className="h-8 w-8 p-0"
+          className="hidden sm:inline-flex h-8 w-8 p-0"
           title="Trang cuối"
         >
           <FontAwesomeIcon icon={faAnglesRight} className="text-[10px]" />

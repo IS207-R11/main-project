@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -21,6 +20,12 @@ import {
 } from "@/components/ui/select";
 import { useGameSettings } from "@/context/GameSettingsContext";
 import { systemDishesApi } from "@/api";
+import { RotateCcw, Check, Search, Minus, Plus } from "lucide-react";
+import {
+  DietaryType,
+  MealSessionType,
+  isFoodMatchingFilter,
+} from "@/lib/foodFilter";
 
 /** Món có thể chọn vào bộ món riêng của mini-game (id = id món hệ thống). */
 interface FoodOption {
@@ -28,23 +33,6 @@ interface FoodOption {
   name: string;
   description?: string;
 }
-import {
-  RotateCcw,
-  Check,
-  Search,
-  Salad,
-  Clock,
-  ShieldAlert,
-  SlidersHorizontal,
-} from "lucide-react";
-import {
-  ALLERGY_OPTIONS,
-  MEAL_SESSION_OPTIONS,
-  AllergyType,
-  DietaryType,
-  MealSessionType,
-  isFoodMatchingFilter,
-} from "@/lib/foodFilter";
 
 interface GameSettingsDialogProps {
   open: boolean;
@@ -70,7 +58,6 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
   const [foodSearch, setFoodSearch] = useState("");
   const [showFoodPicker, setShowFoodPicker] = useState(false);
 
-  // Load sample food options for specific food selection
   useEffect(() => {
     if (open && availableFoods.length === 0) {
       systemDishesApi
@@ -90,39 +77,34 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
 
   const isGacha = activeTab === "gacha";
 
-  const currentDietary: DietaryType = (isGacha ? gachaSettings.dietary : tinderSettings.dietary) || "all";
-  const currentAllergies: string[] = (isGacha ? gachaSettings.allergies : tinderSettings.allergies) || [];
-  const currentMealSession: MealSessionType = (isGacha ? gachaSettings.mealSession : tinderSettings.mealSession) || "all";
-  const selectedFoodSet = isGacha ? gachaSettings.foodSet : tinderSettings.foodSet;
+  const currentDietary: DietaryType =
+    (isGacha ? gachaSettings.dietary : tinderSettings.dietary) || "all";
+  const currentAllergies: string[] =
+    (isGacha ? gachaSettings.allergies : tinderSettings.allergies) || [];
+  const currentMealSession: MealSessionType =
+    (isGacha ? gachaSettings.mealSession : tinderSettings.mealSession) || "all";
+  const selectedFoodSet = isGacha
+    ? gachaSettings.foodSet
+    : tinderSettings.foodSet;
+  const excludedCount = isGacha
+    ? gachaSettings.numberOfExcludedEaten
+    : tinderSettings.numberOfExcludedEaten;
+  const excludeOrder = isGacha
+    ? gachaSettings.typeOfExcludedEaten
+    : tinderSettings.typeOfExcludedEaten;
+  const excludePrevious = isGacha
+    ? gachaSettings.excludedGachaSet
+    : tinderSettings.excludedGachaSet;
 
-  const setDietary = (diet: DietaryType) => {
+  const setExcludedCount = (next: number) => {
+    const clean = Math.max(0, Math.min(200, Math.floor(next) || 0));
     if (isGacha) {
-      updateGachaSettings({ dietary: diet });
+      updateGachaSettings({ numberOfExcludedEaten: clean });
     } else {
-      updateTinderSettings({ dietary: diet });
+      updateTinderSettings({ numberOfExcludedEaten: clean });
     }
   };
 
-  const setMealSession = (session: MealSessionType) => {
-    if (isGacha) {
-      updateGachaSettings({ mealSession: session });
-    } else {
-      updateTinderSettings({ mealSession: session });
-    }
-  };
-
-  const toggleAllergy = (allergy: AllergyType) => {
-    const next = currentAllergies.includes(allergy)
-      ? currentAllergies.filter((a) => a !== allergy)
-      : [...currentAllergies, allergy];
-    if (isGacha) {
-      updateGachaSettings({ allergies: next });
-    } else {
-      updateTinderSettings({ allergies: next });
-    }
-  };
-
-  // Toggle food selection in foodSet
   const toggleFoodInSet = (foodId: number) => {
     if (isGacha) {
       const current = gachaSettings.foodSet;
@@ -147,105 +129,154 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
     }
   };
 
-  const matchingFoodsCount = availableFoods.length > 0
-    ? availableFoods.filter((f) =>
-        isFoodMatchingFilter(f, {
-          dietary: currentDietary,
-          allergies: currentAllergies,
-          mealSession: currentMealSession,
-        })
-      ).length
-    : 0;
+  const matchingFoodsCount =
+    availableFoods.length > 0
+      ? availableFoods.filter((f) =>
+          isFoodMatchingFilter(f, {
+            dietary: currentDietary,
+            allergies: currentAllergies,
+            mealSession: currentMealSession,
+          })
+        ).length
+      : 0;
 
   const filteredFoods = availableFoods.filter((f) =>
     f.name.toLowerCase().includes(foodSearch.toLowerCase())
   );
 
+  const excludeOrderLabel =
+    excludeOrder === "newest"
+      ? "Mới ăn gần nhất"
+      : excludeOrder === "oldest"
+      ? "Đã ăn từ lâu"
+      : "Chọn ngẫu nhiên";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl p-6 bg-card text-card-foreground border border-border shadow-2xl">
-        <DialogHeader className="space-y-1.5 text-left pb-2 border-b border-border/60">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-lg font-bold text-foreground">
-              {isGacha ? "Tùy chỉnh vòng quay" : "Tùy chỉnh quẹt món"}
-            </DialogTitle>
-            {availableFoods.length > 0 && (
-              <Badge className="bg-primary/15 text-primary border-primary/30 text-xs px-2.5 py-0.5 font-bold">
-                Phù hợp: {matchingFoodsCount} món
-              </Badge>
-            )}
-          </div>
+      <DialogContent className="max-w-lg">
+        <DialogHeader className="pr-8 text-left space-y-1.5 pb-4 border-b border-border">
+          <DialogTitle className="text-xl">
+            {isGacha ? "Tùy chỉnh vòng quay" : "Tùy chỉnh quẹt món"}
+          </DialogTitle>
+          <DialogDescription className="text-xs leading-relaxed tabular-nums">
+            {availableFoods.length > 0
+              ? `Hiện có ${matchingFoodsCount.toLocaleString("vi-VN")} món phù hợp để đưa vào gợi ý.`
+              : "Tùy chỉnh số lượng món, quy tắc loại trừ lịch sử và giới hạn thực đơn."}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-3">
-          {/* ================= 4. TINDER SỐ LƯỢNG MÓN ================= */}
+        <div className="flex flex-col gap-5">
+          {/* 1. Số lượng món mỗi lượt (Tinder only) */}
           {!isGacha && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-foreground">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-foreground">
                   Số lượng món mỗi lượt
                 </label>
-                <span className="text-xs font-bold text-primary">
+                <span className="text-xs font-semibold text-primary tabular-nums">
                   {tinderSettings.numberOfResult} món
                 </span>
               </div>
-              <Input
-                type="number"
-                min={1}
-                max={50}
-                value={tinderSettings.numberOfResult}
-                onChange={(e) => {
-                  const val = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1));
-                  updateTinderSettings({ numberOfResult: val });
-                }}
-                className="h-9 text-xs"
-              />
-              <p className="text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Giảm số lượng món"
+                  onClick={() =>
+                    updateTinderSettings({
+                      numberOfResult: Math.max(1, tinderSettings.numberOfResult - 1),
+                    })
+                  }
+                >
+                  <Minus className="size-3.5" />
+                </Button>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={String(tinderSettings.numberOfResult)}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "");
+                    const val = Math.max(1, Math.min(50, parseInt(digits, 10) || 1));
+                    updateTinderSettings({ numberOfResult: val });
+                  }}
+                  className="text-center font-semibold tabular-nums"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Tăng số lượng món"
+                  onClick={() =>
+                    updateTinderSettings({
+                      numberOfResult: Math.min(50, tinderSettings.numberOfResult + 1),
+                    })
+                  }
+                >
+                  <Plus className="size-3.5" />
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
                 Số thẻ món ăn xuất hiện trong mỗi bộ quẹt (từ 1 đến 50 món).
               </p>
             </div>
           )}
 
-          {/* ================= 5. BỎ QUA MÓN ĐÃ ĂN ================= */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-foreground">
+          {/* 2. Bỏ qua món đã ăn — clean stepper without leading-zero bug */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-foreground">
                 Bỏ qua món đã ăn
               </label>
-              <span className="text-xs font-semibold text-muted-foreground">
-                {(isGacha ? gachaSettings.numberOfExcludedEaten : tinderSettings.numberOfExcludedEaten) > 0
-                  ? `${isGacha ? gachaSettings.numberOfExcludedEaten : tinderSettings.numberOfExcludedEaten} món`
-                  : "Không bỏ qua"}
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                {excludedCount > 0 ? `${excludedCount} món` : "Không bỏ qua"}
               </span>
             </div>
-            <Input
-              type="number"
-              min={0}
-              value={isGacha ? gachaSettings.numberOfExcludedEaten : tinderSettings.numberOfExcludedEaten}
-              onChange={(e) => {
-                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                if (isGacha) {
-                  updateGachaSettings({ numberOfExcludedEaten: val });
-                } else {
-                  updateTinderSettings({ numberOfExcludedEaten: val });
-                }
-              }}
-              placeholder="0 (không bỏ qua)"
-              className="h-9 text-xs"
-            />
-            <p className="text-[11px] text-muted-foreground">
-              Số món ăn trong lịch sử ẩm thực của bạn muốn tạm ẩn đi để đổi vị.
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Giảm số món bỏ qua"
+                disabled={excludedCount <= 0}
+                onClick={() => setExcludedCount(excludedCount - 1)}
+              >
+                <Minus className="size-3.5" />
+              </Button>
+              <Input
+                type="text"
+                inputMode="numeric"
+                value={excludedCount === 0 ? "" : String(excludedCount)}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "");
+                  setExcludedCount(digits ? parseInt(digits, 10) : 0);
+                }}
+                placeholder="0"
+                className="text-center font-semibold tabular-nums"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Tăng số món bỏ qua"
+                onClick={() => setExcludedCount(excludedCount + 1)}
+              >
+                <Plus className="size-3.5" />
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Số món trong lịch sử ăn uống bạn muốn tạm ẩn đi để đổi vị.
             </p>
           </div>
 
-          {/* 6. Cách chọn món đã ăn để ẩn (nếu số lượng > 0) */}
-          {(isGacha ? gachaSettings.numberOfExcludedEaten : tinderSettings.numberOfExcludedEaten) > 0 && (
-            <div className="space-y-1.5 animate-in fade-in duration-200">
-              <label className="text-xs font-bold text-foreground">
+          {/* 3. Thứ tự bỏ qua món đã ăn */}
+          {excludedCount > 0 && (
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-semibold text-foreground">
                 Thứ tự bỏ qua món đã ăn
               </label>
               <Select
-                value={isGacha ? gachaSettings.typeOfExcludedEaten : tinderSettings.typeOfExcludedEaten}
+                value={excludeOrder}
                 onValueChange={(val) => {
                   if (!val) return;
                   const v = val as "newest" | "oldest" | "random";
@@ -256,16 +287,12 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
                   }
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full h-10 rounded-lg bg-background border-input text-sm font-medium">
                   <SelectValue placeholder="Chọn thứ tự bỏ qua...">
-                    {((isGacha ? gachaSettings.typeOfExcludedEaten : tinderSettings.typeOfExcludedEaten) === "newest"
-                      ? "Mới ăn gần nhất"
-                      : (isGacha ? gachaSettings.typeOfExcludedEaten : tinderSettings.typeOfExcludedEaten) === "oldest"
-                      ? "Đã ăn từ lâu"
-                      : "Chọn ngẫu nhiên")}
+                    {excludeOrderLabel}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={false}>
                   <SelectItem value="newest">Mới ăn gần nhất</SelectItem>
                   <SelectItem value="oldest">Đã ăn từ lâu</SelectItem>
                   <SelectItem value="random">Chọn ngẫu nhiên</SelectItem>
@@ -274,12 +301,19 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
             </div>
           )}
 
-          {/* ================= 7. ẨN MÓN TỪNG QUAY TRÚNG ================= */}
-          <div className="flex items-start gap-3 p-3 rounded-2xl bg-muted/40 border border-border/50">
+          {/* 4. Ẩn món từng quay trúng */}
+          <label
+            htmlFor="excludeGachaToggle"
+            className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer select-none ${
+              excludePrevious
+                ? "border-primary/50 bg-primary/[0.06]"
+                : "border-border bg-background hover:border-foreground/25"
+            }`}
+          >
             <input
               id="excludeGachaToggle"
               type="checkbox"
-              checked={isGacha ? gachaSettings.excludedGachaSet : tinderSettings.excludedGachaSet}
+              checked={excludePrevious}
               onChange={(e) => {
                 const val = e.target.checked;
                 if (isGacha) {
@@ -288,39 +322,39 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
                   updateTinderSettings({ excludedGachaSet: val });
                 }
               }}
-              className="w-4 h-4 mt-0.5 rounded border-border text-primary focus:ring-primary cursor-pointer accent-primary shrink-0"
+              className="size-4 mt-0.5 rounded border-input text-primary focus:ring-primary cursor-pointer accent-primary shrink-0"
             />
-            <label htmlFor="excludeGachaToggle" className="cursor-pointer select-none space-y-0.5">
-              <div className="text-xs font-bold text-foreground">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-foreground">
                 Ẩn món từng quay trúng
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              </span>
+              <span className="text-xs text-muted-foreground leading-relaxed">
                 Không gợi ý lại những món bạn đã từng quay ra trong các lần trước.
-              </p>
-            </label>
-          </div>
+              </span>
+            </div>
+          </label>
 
-          {/* ================= 8. GIỚI HẠN MÓN CỤ THỂ ================= */}
-          <div className="space-y-2 pt-1 border-t border-border/50">
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="text-xs font-bold text-foreground block">
+          {/* 5. Giới hạn món cụ thể */}
+          <div className="flex flex-col gap-3 pt-4 border-t border-border">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-xs font-semibold text-foreground">
                   Giới hạn món cụ thể
-                </label>
-                <span className="text-[11px] text-muted-foreground">
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {selectedFoodSet.length > 0
                     ? `Đã chọn ${selectedFoodSet.length} món`
-                    : "Chọn từ tất cả món ăn"}
+                    : "Đang chọn từ tất cả món ăn"}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2 shrink-0">
                 {selectedFoodSet.length > 0 && (
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="xs"
                     onClick={clearFoodSet}
-                    className="h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                   >
                     Xóa chọn
                   </Button>
@@ -330,7 +364,7 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
                   variant="outline"
                   size="sm"
                   onClick={() => setShowFoodPicker(!showFoodPicker)}
-                  className="h-7 px-2.5 text-xs font-medium rounded-xl"
+                  className="text-xs font-semibold"
                 >
                   {showFoodPicker ? "Thu gọn" : "Chọn món"}
                 </Button>
@@ -338,18 +372,18 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
             </div>
 
             {showFoodPicker && (
-              <div className="space-y-2 p-3 bg-muted/30 rounded-2xl border border-border/50 animate-in fade-in duration-200">
+              <div className="flex flex-col gap-3 pt-1">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
+                  <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
                     type="text"
                     value={foodSearch}
                     onChange={(e) => setFoodSearch(e.target.value)}
                     placeholder="Tìm tên món..."
-                    className="h-8 pl-8 text-xs bg-background"
+                    className="h-9 pl-9 text-xs"
                   />
                 </div>
-                <div className="max-h-40 overflow-y-auto flex flex-wrap gap-1.5 pt-1">
+                <div className="max-h-44 overflow-y-auto custom-scrollbar flex flex-wrap gap-2 pr-1">
                   {filteredFoods.map((f) => {
                     const isSelected = selectedFoodSet.includes(f.food_id);
                     return (
@@ -357,19 +391,19 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
                         key={f.food_id}
                         type="button"
                         onClick={() => toggleFoodInSet(f.food_id)}
-                        className={`text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`text-xs px-3 py-1.5 rounded-lg border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-bold shadow-2xs"
-                            : "bg-background border-border text-foreground hover:bg-muted"
+                            ? "bg-primary text-primary-foreground border-primary font-semibold"
+                            : "bg-background border-border text-foreground hover:border-foreground/30"
                         }`}
                       >
-                        {isSelected && <Check className="w-3 h-3" />}
+                        {isSelected && <Check className="size-3.5 shrink-0" />}
                         <span>{f.name}</span>
                       </button>
                     );
                   })}
                   {filteredFoods.length === 0 && (
-                    <span className="text-xs text-muted-foreground py-2 px-1">
+                    <span className="text-xs text-muted-foreground py-2">
                       Không tìm thấy món ăn phù hợp.
                     </span>
                   )}
@@ -379,15 +413,15 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
           </div>
         </div>
 
-        <DialogFooter className="flex flex-row items-center justify-between gap-2 pt-3 border-t border-border/60">
+        <DialogFooter className="sm:justify-between">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={isGacha ? resetGachaSettings : resetTinderSettings}
-            className="text-xs text-muted-foreground hover:text-foreground gap-1.5 h-8 px-2.5"
+            className="text-xs text-muted-foreground hover:text-foreground gap-1.5"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="size-3.5" />
             <span>Mặc định</span>
           </Button>
 
@@ -395,7 +429,7 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
             type="button"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="h-8 px-4 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:brightness-105 cursor-pointer shadow-xs"
+            className="px-5 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
           >
             Hoàn tất
           </Button>
@@ -404,4 +438,3 @@ export const GameSettingsDialog: React.FC<GameSettingsDialogProps> = ({
     </Dialog>
   );
 };
-

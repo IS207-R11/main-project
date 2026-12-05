@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { useAuth } from '@/context/AuthContext';
-import { usersApi, authApi, meApi } from '@/api';
+import { usersApi, authApi, meApi, uploadApi } from '@/api';
+import imageCompression from 'browser-image-compression';
 import type { ProfilePost } from '@/api/types';
 import { validatePassword } from '@/lib/validation';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -26,6 +27,9 @@ import {
   faShieldHeart,
   faBookOpen,
   faPenToSquare,
+  faCamera,
+  faSpinner,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { AllergyProfileTab } from '@/components/profile/AllergyProfileTab';
 
@@ -47,6 +51,7 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
 
   // Bài viết cộng đồng của tôi
@@ -116,6 +121,46 @@ export default function ProfilePage() {
   const userId = user.user_id ?? user.id;
   const shownName = user.display_name || user.username;
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    e.target.value = '';
+    if (!rawFile) return;
+
+    if (!rawFile.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP, GIF).');
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      let fileToUpload: File = rawFile;
+      if (rawFile.size > 1024 * 1024) {
+        fileToUpload = await imageCompression(rawFile, {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 800,
+          useWebWorker: true,
+        });
+      }
+
+      if (fileToUpload.size >= 5 * 1024 * 1024) {
+        toast.error('Ảnh vượt quá giới hạn 5MB. Vui lòng chọn ảnh nhỏ hơn.');
+        return;
+      }
+
+      const res = await uploadApi.uploadImage(fileToUpload);
+      const uploadedUrl = res.data?.secure_url || res.data?.url || '';
+      if (!uploadedUrl) {
+        throw new Error('Không nhận được đường dẫn ảnh sau khi tải lên.');
+      }
+      setAvatarUrl(uploadedUrl);
+      toast.success('Đã tải ảnh đại diện lên. Bấm "Lưu thay đổi" để cập nhật hồ sơ.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi tải ảnh đại diện lên.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -182,45 +227,47 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] py-10 px-4 sm:px-6">
-      <div className="container mx-auto max-w-3xl space-y-8">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4 p-6 rounded-2xl bg-card border border-border shadow-md">
-          <div className="flex items-center gap-4">
+    <div className="min-h-[calc(100vh-4rem)] py-7 sm:py-10 px-4 sm:px-6">
+      <div className="container mx-auto max-w-3xl space-y-6 sm:space-y-8">
+        <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-card border border-border">
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 w-full sm:w-auto">
             {user.avatar_url ? (
               <img
                 src={user.avatar_url}
                 alt={shownName}
-                className="size-16 rounded-2xl object-cover border border-secondary/30"
+                className="size-14 sm:size-16 rounded-xl object-cover border border-border shrink-0"
               />
             ) : (
-              <div className="size-16 rounded-2xl bg-secondary/20 text-secondary flex items-center justify-center font-extrabold text-2xl border border-secondary/30">
+              <div className="size-14 sm:size-16 rounded-xl bg-primary/15 text-primary flex items-center justify-center font-heading font-semibold text-xl sm:text-2xl border border-primary/25 shrink-0">
                 {shownName.charAt(0).toUpperCase()}
               </div>
             )}
-            <div>
+            <div className="space-y-1 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black text-foreground">{shownName}</h1>
-                <Badge className="text-xs font-bold px-2.5 py-0.5 rounded-full">{user.role}</Badge>
+                <h1 className="font-heading text-xl sm:text-2xl font-semibold text-foreground truncate max-w-full">{shownName}</h1>
+                <Badge variant="outline" className="text-[11px] font-semibold px-2 py-0.5 rounded-md border-border text-muted-foreground">
+                  {user.role}
+                </Badge>
                 <Badge
                   variant={user.status === 'ACTIVE' ? 'default' : 'destructive'}
-                  className="text-xs font-bold px-2 py-0.5 rounded-full"
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
                 >
-                  {user.status || 'ACTIVE'}
+                  {user.status === 'ACTIVE' ? 'Hoạt động' : user.status || 'Hoạt động'}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {user.email} • Tham gia:{' '}
+              <p className="text-xs text-muted-foreground tabular-nums break-all sm:break-normal">
+                {user.email} · Tham gia:{' '}
                 {user.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : 'Mới'}
               </p>
             </div>
           </div>
-          <Link href="/nhat-ky">
-            <Button variant="outline" size="sm" className="rounded-full text-xs font-bold gap-1.5">
+          <Link href="/nhat-ky" className="w-full sm:w-auto shrink-0">
+            <Button variant="outline" size="sm" className="w-full sm:w-auto text-xs font-semibold gap-1.5">
               <FontAwesomeIcon icon={faBookOpen} />
               <span>Nhật ký ăn uống</span>
             </Button>
           </Link>
-        </div>
+        </header>
 
         <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as ProfileTab)} className="space-y-6 w-full">
           <div className="flex justify-center w-full">
@@ -248,11 +295,11 @@ export default function ProfilePage() {
           </TabsContent>
 
           <TabsContent value="profile" className="w-full">
-            <Card className="rounded-2xl border-border bg-card w-full shadow-md">
+            <Card className="rounded-xl border-border bg-card w-full shadow-none">
               <CardHeader>
-                <CardTitle className="text-lg font-bold">Cập Nhật Thông Tin Cá Nhân</CardTitle>
+                <CardTitle className="font-heading text-lg font-semibold">Cập nhật thông tin cá nhân</CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
-                  Thông tin hồ sơ và tài khoản của bạn trên hệ thống AnGi
+                  Thông tin hồ sơ và tài khoản của bạn trên hệ thống Ăn gì?
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -273,19 +320,76 @@ export default function ProfilePage() {
                     <label className="text-xs font-semibold text-foreground">Email</label>
                     <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full" />
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Ảnh đại diện (URL, tùy chọn)</label>
-                    <Input
-                      type="url"
-                      value={avatarUrl}
-                      onChange={(e) => setAvatarUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="w-full"
-                    />
+                  <div className="space-y-2">
+                    <label className="text-xs font-semibold text-foreground block">Ảnh đại diện</label>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl bg-background border border-border">
+                      <div className="relative size-16 rounded-xl overflow-hidden border border-border bg-primary/12 text-primary flex items-center justify-center font-heading font-semibold text-2xl shrink-0">
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={displayName || shownName}
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          <span>{(displayName || shownName).charAt(0).toUpperCase()}</span>
+                        )}
+                        {uploadingAvatar && (
+                          <div className="absolute inset-0 bg-black/55 flex items-center justify-center text-white">
+                            <FontAwesomeIcon icon={faSpinner} className="animate-spin text-sm" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label
+                            className={`inline-flex items-center gap-2 px-3.5 h-9 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors ${
+                              uploadingAvatar ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                            }`}
+                          >
+                            <FontAwesomeIcon
+                              icon={uploadingAvatar ? faSpinner : faCamera}
+                              className={`text-primary text-xs ${uploadingAvatar ? 'animate-spin' : ''}`}
+                            />
+                            <span>
+                              {uploadingAvatar
+                                ? 'Đang tải ảnh lên...'
+                                : avatarUrl
+                                ? 'Đổi ảnh đại diện'
+                                : 'Tải ảnh đại diện'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                              disabled={uploadingAvatar}
+                              onChange={handleAvatarUpload}
+                              className="hidden"
+                            />
+                          </label>
+
+                          {avatarUrl && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={uploadingAvatar}
+                              onClick={() => setAvatarUrl('')}
+                              className="h-9 px-2.5 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg gap-1.5 cursor-pointer"
+                            >
+                              <FontAwesomeIcon icon={faXmark} className="text-xs" />
+                              <span>Xóa ảnh</span>
+                            </Button>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Hỗ trợ JPG, PNG, WEBP · Tối đa 5MB. Nhấn <strong className="text-foreground font-medium">Lưu thay đổi</strong> sau khi chọn ảnh.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                   <div className="pt-2 flex justify-end">
-                    <Button type="submit" disabled={profileSaving} className="font-bold min-w-32">
-                      {profileSaving ? <Spinner /> : 'Lưu Thay Đổi'}
+                    <Button type="submit" disabled={profileSaving || uploadingAvatar} className="font-semibold min-w-32 cursor-pointer">
+                      {profileSaving ? <Spinner /> : 'Lưu thay đổi'}
                     </Button>
                   </div>
                 </form>
@@ -294,11 +398,11 @@ export default function ProfilePage() {
           </TabsContent>
 
           <TabsContent value="posts" className="w-full">
-            <Card className="rounded-2xl border-border bg-card w-full shadow-md">
+            <Card className="rounded-xl border-border bg-card w-full shadow-none">
               <CardHeader>
-                <CardTitle className="text-lg font-bold">Công Thức Bạn Đã Chia Sẻ</CardTitle>
+                <CardTitle className="font-heading text-lg font-semibold">Công thức bạn đã chia sẻ</CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
-                  Bài mới cần được kiểm duyệt trước khi hiển thị công khai trên Cộng Đồng.
+                  Danh sách các công thức bạn đã đăng tải trên Cộng đồng Bếp Việt.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -308,7 +412,9 @@ export default function ProfilePage() {
                   <div className="text-center py-8 space-y-3">
                     <p className="text-xs text-muted-foreground">Bạn chưa chia sẻ công thức nào.</p>
                     <Link href="/cong-dong/tao-mon">
-                      <Button size="sm" className="rounded-full text-xs font-bold">Chia sẻ công thức đầu tiên</Button>
+                      <Button size="sm" className="rounded-lg text-xs font-semibold cursor-pointer">
+                        Chia sẻ công thức đầu tiên
+                      </Button>
                     </Link>
                   </div>
                 ) : (
@@ -318,20 +424,20 @@ export default function ProfilePage() {
                       <Link
                         key={post.id}
                         href={`/cong-dong/bai-viet/${post.id}`}
-                        className="block p-3.5 rounded-xl border border-border hover:border-primary/40 transition-colors"
+                        className="block p-3.5 rounded-xl border border-border hover:border-foreground/25 transition-colors"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-foreground">{post.title}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${status.className}`}>
+                          <span className="font-heading font-semibold text-base text-foreground">{post.title}</span>
+                          <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md ${status.className}`}>
                             {status.label}
                           </span>
                         </div>
-                        <div className="text-[11px] text-muted-foreground mt-1">
-                          {post.topic_title || 'Cộng đồng'} •{' '}
+                        <div className="text-xs text-muted-foreground mt-1 tabular-nums">
+                          {post.topic_title || 'Cộng đồng'} ·{' '}
                           {post.created_at ? new Date(post.created_at).toLocaleDateString('vi-VN') : ''}
                         </div>
                         {post.status === 'DELETED' && post.reject_reason && (
-                          <p className="text-[11px] text-rose-600 mt-1">Lý do: {post.reject_reason}</p>
+                          <p className="text-xs text-destructive mt-1">Lý do: {post.reject_reason}</p>
                         )}
                       </Link>
                     );
@@ -342,9 +448,9 @@ export default function ProfilePage() {
           </TabsContent>
 
           <TabsContent value="security" className="space-y-6 w-full">
-            <Card className="rounded-2xl border-border bg-card w-full shadow-md">
+            <Card className="rounded-xl border-border bg-card w-full shadow-none">
               <CardHeader>
-                <CardTitle className="text-lg font-bold">Đổi Mật Khẩu</CardTitle>
+                <CardTitle className="font-heading text-lg font-semibold">Đổi mật khẩu</CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
                   Thay đổi mật khẩu định kỳ để bảo đảm an toàn tài khoản
                 </CardDescription>
@@ -385,32 +491,32 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div className="pt-2 flex justify-end">
-                    <Button type="submit" disabled={secSaving} className="font-bold min-w-36">
-                      {secSaving ? <Spinner /> : 'Cập Nhật Mật Khẩu'}
+                    <Button type="submit" disabled={secSaving} className="font-semibold min-w-36 cursor-pointer">
+                      {secSaving ? <Spinner /> : 'Cập nhật mật khẩu'}
                     </Button>
                   </div>
                 </form>
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-destructive/30 bg-destructive/5 w-full shadow-md">
+            <Card className="rounded-xl border-destructive/30 bg-destructive/[0.04] w-full shadow-none">
               <CardHeader>
-                <CardTitle className="text-base font-bold text-destructive">Khu Vực Nguy Hiểm</CardTitle>
+                <CardTitle className="font-heading text-base font-semibold text-destructive">Khu vực nguy hiểm</CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
                   Xóa tài khoản của bạn khỏi hệ thống vĩnh viễn. Hành động này không thể hoàn tác.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <p className="text-xs text-muted-foreground max-w-md">
+                <p className="text-xs text-muted-foreground max-w-md leading-relaxed">
                   Sau khi xóa, hồ sơ dị ứng, món yêu thích và nhật ký ăn uống của bạn sẽ bị xóa vĩnh viễn.
                 </p>
                 <Button
                   type="button"
                   onClick={handleDeleteAccount}
-                  className="font-bold gap-2 text-xs shrink-0 bg-red-600 hover:bg-red-700 text-white shadow-md rounded-2xl h-10 px-4 cursor-pointer"
+                  className="w-full sm:w-auto font-semibold gap-2 text-xs shrink-0 bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg h-9 px-4 cursor-pointer"
                 >
                   <FontAwesomeIcon icon={faTrashCan} />
-                  <span>Xóa Vĩnh Viễn Tài Khoản</span>
+                  <span>Xóa vĩnh viễn tài khoản</span>
                 </Button>
               </CardContent>
             </Card>

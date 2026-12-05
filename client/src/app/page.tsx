@@ -25,8 +25,8 @@ function HomeLoadingSkeleton() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-[calc(100vh-4rem)] pb-20 transition-colors duration-500">
-      <div className="container mx-auto max-w-6xl px-4 sm:px-6 pt-6">
+    <div className="min-h-[calc(100vh-4rem)] pb-12 transition-colors duration-300">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6 pt-4 sm:pt-6">
         <Suspense fallback={<HomeLoadingSkeleton />}>
           <MonNgonHome />
         </Suspense>

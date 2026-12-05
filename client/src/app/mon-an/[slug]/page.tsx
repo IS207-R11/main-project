@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faHeart as faHeartSolid,
@@ -140,11 +140,6 @@ export default function DishDetailPage() {
     try {
       const data = await systemDishesApi.toggleInteraction(dish.id, 'FAVOURITE');
       setIsFavourited(data.active);
-      toast.success(
-        data.active
-          ? `Đã lưu "${dish.title}" vào mục Món ăn yêu thích!`
-          : `Đã bỏ yêu thích món "${dish.title}".`
-      );
     } catch (err) {
       setIsFavourited(!nextState);
       setFavCount((c) => (nextState ? c - 1 : c + 1));
@@ -157,11 +152,6 @@ export default function DishDetailPage() {
     try {
       const data = await systemDishesApi.toggleInteraction(dish.id, 'DISLIKE');
       setIsDisliked(data.active);
-      toast.info(
-        data.active
-          ? `Đã ẩn món này khỏi gợi ý cá nhân của bạn.`
-          : `Đã bỏ trạng thái không thích.`
-      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi kết nối.');
     }
@@ -297,23 +287,23 @@ export default function DishDetailPage() {
   const tipsText: string = parsed.tips || parsed.mach_nho || parsed.expert_tip || '';
 
   return (
-    <div className="min-h-screen bg-background pb-28">
+    <div className="min-h-screen pb-28">
       {/* Breadcrumb Navigation */}
-      <div className="border-b border-border/80 bg-card/60 backdrop-blur-md sticky top-14 z-30">
-        <div className="container mx-auto max-w-4xl px-4 py-3 flex items-center justify-between text-xs text-muted-foreground font-medium">
-          <div className="flex items-center gap-2 overflow-hidden">
+      <div className="border-b border-border/80 bg-card/75 backdrop-blur-md sticky top-16 z-30">
+        <div className="container mx-auto max-w-4xl px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-hidden">
             <Link href="/" className="hover:text-primary transition-colors shrink-0">
               Trang Chủ
             </Link>
-            <span>/</span>
+            <span className="shrink-0">/</span>
             <Link href="/tai-nguyen" className="hover:text-primary transition-colors shrink-0">
               Món Ăn
             </Link>
-            <span>/</span>
-            <span className="text-foreground font-bold truncate max-w-[180px] sm:max-w-xs">{dish.title}</span>
+            <span className="shrink-0">/</span>
+            <span className="text-foreground font-bold truncate">{dish.title}</span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Button
               variant="ghost"
               size="sm"
@@ -321,7 +311,7 @@ export default function DishDetailPage() {
                 navigator.clipboard?.writeText(window.location.href);
                 toast.success('Đã sao chép liên kết công thức!');
               }}
-              className="h-7 text-xs gap-1.5 rounded-full hover:bg-muted"
+              className="h-8 text-xs gap-1.5 rounded-lg hover:bg-muted"
             >
               <FontAwesomeIcon icon={faShareNodes} className="text-xs" />
               <span className="hidden sm:inline">Chia sẻ</span>
@@ -330,7 +320,7 @@ export default function DishDetailPage() {
               variant="ghost"
               size="sm"
               onClick={() => window.print()}
-              className="h-7 text-xs gap-1.5 rounded-full hover:bg-muted hidden sm:inline-flex"
+              className="h-8 text-xs gap-1.5 rounded-lg hover:bg-muted hidden sm:inline-flex"
             >
               <FontAwesomeIcon icon={faPrint} className="text-xs" />
               <span>In</span>
@@ -339,67 +329,80 @@ export default function DishDetailPage() {
         </div>
       </div>
 
-      <div className="container mx-auto max-w-4xl px-4 pt-8 space-y-10">
-        {/* ================= 1. HEADER & QUICK STATS ================= */}
-        <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 bg-primary/10 text-primary font-black text-xs px-3.5 py-1 rounded-full border border-primary/20">
-            <FontAwesomeIcon icon={faUtensils} className="text-xs" />
-            <span>Công Thức Chuẩn Hóa Món Ngon Mỗi Ngày</span>
-          </div>
+      <div className="container mx-auto max-w-4xl px-4 sm:px-6 pt-8 space-y-8">
+        {/* ================= 1. EDITORIAL HEADER & CLEAN METADATA ================= */}
+        <header className="space-y-5">
+          <p className="text-xs font-semibold text-primary">
+            Công thức chuẩn hóa · Món Ngon Mỗi Ngày
+          </p>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground leading-tight">
+          <h1 className="font-heading text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-foreground leading-[1.18] sm:leading-[1.15]">
             {dish.title}
           </h1>
 
-          {/* Quick Stats Pill Row */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1">
-            <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
-              <FontAwesomeIcon icon={faUsers} className="text-secondary text-xs" />
-              <span>Khẩu phần: <strong className="text-foreground">{servingsLabel}</strong></span>
-            </div>
-
-            <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
-              <FontAwesomeIcon icon={faClock} className="text-amber-500 text-xs" />
-              <span>Nấu: <strong className="text-foreground">{cookTime}</strong></span>
-            </div>
-
-            {waitTime && (
-              <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
-                <FontAwesomeIcon icon={faClock} className="text-sky-500 text-xs" />
-                <span>Ướp / chờ: <strong className="text-foreground">{waitTime}</strong></span>
+          {/* Structured 4-Column Editorial Recipe Spec Bar — Scannable at a Glance */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl bg-card border border-border overflow-hidden tabular-nums">
+            {/* 1. Khẩu phần */}
+            <div className="p-3.5 sm:p-4 space-y-1 border-b border-r sm:border-b-0 border-border">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <FontAwesomeIcon icon={faUsers} className="text-sky-500 text-xs" />
+                <span>Khẩu phần</span>
               </div>
-            )}
+              <p className="font-heading text-lg sm:text-xl font-semibold text-foreground leading-tight">
+                {servingsLabel}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Định lượng công thức
+              </p>
+            </div>
 
-            {waitTime && totalTime && (
-              <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
-                <FontAwesomeIcon icon={faClock} className="text-primary text-xs" />
-                <span>Tổng: <strong className="text-foreground">{totalTime}</strong></span>
+            {/* 2. Thời gian (gộp Tổng / Nấu / Ướp chờ gọn 1 ô) */}
+            <div className="p-3.5 sm:p-4 space-y-1 border-b sm:border-b-0 sm:border-r border-border">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <FontAwesomeIcon icon={faClock} className="text-amber-500 text-xs" />
+                <span>Thời gian</span>
               </div>
-            )}
-
-            <div className="flex items-center gap-2 bg-card border border-border px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-xs">
-              <span className="text-emerald-500 font-bold">●</span>
-              <span>Độ khó: <strong className="text-foreground">{difficulty}</strong></span>
+              <p className="font-heading text-lg sm:text-xl font-semibold text-foreground leading-tight">
+                {waitTime && totalTime ? totalTime : cookTime}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {waitTime ? `Nấu ${cookTime} · Chờ ${waitTime}` : 'Thời gian chế biến'}
+              </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 px-3.5 py-1.5 rounded-2xl text-xs font-bold shadow-xs">
-              <FontAwesomeIcon icon={faFire} className="text-rose-500 text-xs" />
-              <span>Tổng calo: <strong>{totalCalo} Kcal</strong></span>
+            {/* 3. Độ khó */}
+            <div className="p-3.5 sm:p-4 space-y-1 border-r border-border">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+                <span>Độ khó</span>
+              </div>
+              <p className="font-heading text-lg sm:text-xl font-semibold text-foreground leading-tight">
+                {difficulty}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Mức độ thực hiện
+              </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 px-3.5 py-1.5 rounded-2xl text-xs font-bold shadow-xs">
-              <FontAwesomeIcon icon={faCalculator} className="text-amber-500 text-xs" />
-              <span>
-                1 khẩu phần:{' '}
-                <strong>{caloPerServing !== null ? `${caloPerServing} Kcal` : 'Chưa cập nhật'}</strong>
-              </span>
+            {/* 4. Năng lượng (gộp Tổng calo + 1 phần gọn 1 ô) */}
+            <div className="p-3.5 sm:p-4 space-y-1">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <FontAwesomeIcon icon={faFire} className="text-rose-500 text-xs" />
+                <span>Năng lượng</span>
+              </div>
+              <p className="font-heading text-lg sm:text-xl font-semibold text-primary leading-tight">
+                {totalCalo > 0 ? `${totalCalo} kcal` : 'Chưa cập nhật'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {caloPerServing !== null ? `1 phần: ${caloPerServing} kcal` : 'Tổng năng lượng món'}
+              </p>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* ================= 2. HERO IMAGE & VIDEO PLAYER & ACTIONS ================= */}
+        {/* ================= 2. HERO IMAGE / VIDEO & ACTIONS ================= */}
         <div className="space-y-4">
-          <div className="relative aspect-video w-full rounded-3xl overflow-hidden shadow-2xl bg-muted border border-border">
+          <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-muted border border-border">
             {showVideo && youtubeEmbedUrl ? (
               <iframe
                 src={youtubeEmbedUrl}
@@ -416,63 +419,56 @@ export default function DishDetailPage() {
               />
             )}
 
-            {/* Video toggle badge if video_url exists */}
             {youtubeEmbedUrl && (
               <button
                 type="button"
                 onClick={() => setShowVideo(!showVideo)}
-                className="absolute bottom-4 right-4 bg-black/80 hover:bg-black text-white px-4 py-2 rounded-2xl backdrop-blur-md text-xs font-black flex items-center gap-2 transition-all cursor-pointer shadow-lg active:scale-95"
+                className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 bg-[#141210]/85 hover:bg-[#141210] text-white px-3 sm:px-4 h-9 sm:h-10 rounded-lg backdrop-blur-sm border border-white/15 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <FontAwesomeIcon icon={faPlay} className="text-rose-500 text-xs" />
-                <span>{showVideo ? 'Xem Ảnh Món Ăn' : 'Xem Video Hướng Dẫn'}</span>
+                <FontAwesomeIcon icon={faPlay} className="text-primary text-xs" />
+                <span>{showVideo ? 'Xem ảnh món ăn' : 'Xem video hướng dẫn'}</span>
               </button>
             )}
           </div>
 
           {/* Action Row: Favourite, Dislike, Allergy */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-card rounded-2xl border border-border shadow-xs">
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={handleFavourite}
-                className={`rounded-2xl gap-2 font-black text-xs px-5 py-2.5 shadow-sm transition-all cursor-pointer ${
-                  isFavourited
-                    ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                    : 'bg-primary hover:bg-rose-700 text-white'
-                }`}
-              >
-                <FontAwesomeIcon icon={isFavourited ? faHeartSolid : faHeartRegular} />
-                <span>{isFavourited ? 'Đã Lưu Công Thức' : 'Lưu Công Thức'}</span>
-                <span className="ml-1 bg-white/20 px-2 py-0.5 rounded-full text-[11px]">
-                  {favCount}
-                </span>
-              </Button>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3.5 sm:p-4 bg-card rounded-xl border border-border">
+            <Button
+              onClick={handleFavourite}
+              className="w-full sm:w-auto gap-2 font-semibold text-xs sm:text-sm bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer tabular-nums"
+            >
+              <FontAwesomeIcon icon={isFavourited ? faHeartSolid : faHeartRegular} />
+              <span>{isFavourited ? 'Đã lưu công thức' : 'Lưu công thức'}</span>
+              <span className="ml-1 px-2 py-0.5 rounded-md bg-white/15 text-xs">
+                {favCount}
+              </span>
+            </Button>
 
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleDislike}
-                className={`rounded-2xl text-xs font-semibold gap-1.5 ${
-                  isDisliked ? 'bg-rose-500/15 border-rose-500 text-rose-500' : 'border-border'
+                className={`text-xs font-semibold gap-1.5 w-full sm:w-auto ${
+                  isDisliked ? 'bg-destructive/10 border-destructive/40 text-destructive' : ''
                 }`}
                 title="Ẩn món này khỏi danh sách gợi ý của bạn"
               >
                 <FontAwesomeIcon icon={faThumbsDown} className="text-xs" />
-                <span>{isDisliked ? 'Đã Không Thích' : 'Không Thích'}</span>
+                <span>{isDisliked ? 'Đã không thích' : 'Không thích'}</span>
               </Button>
 
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => requireLogin('Đăng nhập để lưu hồ sơ dị ứng nhé!') && setAllergyModalOpen(true)}
-                className={`rounded-2xl text-xs font-semibold gap-1.5 ${
-                  dish.is_allergic ? 'bg-amber-500/15 border-amber-500 text-amber-600' : 'border-border'
+                className={`text-xs font-semibold gap-1.5 w-full sm:w-auto ${
+                  dish.is_allergic ? 'bg-amber-500/10 border-amber-500/40 text-amber-600 dark:text-amber-400' : ''
                 }`}
                 title="Báo dị ứng để tự động loại trừ mọi món tương tự"
               >
                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-xs text-amber-500" />
-                <span>Báo Dị Ứng</span>
+                <span>Báo dị ứng</span>
               </Button>
             </div>
           </div>
@@ -480,55 +476,36 @@ export default function DishDetailPage() {
 
         {/* ================= 3. MÔ TẢ (DESCRIPTION) ================= */}
         {parsed.description && (
-          <section className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-3">
-            <div className="flex items-center gap-2 text-primary font-black text-xs uppercase tracking-wider">
-              <FontAwesomeIcon icon={faUtensils} />
-              <span>Mô Tả Hương Vị Món Ăn</span>
-            </div>
-            <div className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line border-l-4 border-primary pl-4 py-1 italic">
+          <section className="bg-card p-5 sm:p-7 rounded-2xl border border-border space-y-3">
+            <h2 className="font-heading text-lg font-semibold text-foreground">
+              Mô tả <span className="text-primary">hương vị</span>
+            </h2>
+            <div className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line border-l-2 border-primary pl-4 py-0.5 italic">
               {parsed.description}
             </div>
           </section>
         )}
 
         {/* ================= 4. NGUYÊN LIỆU (INGREDIENTS CHECKLIST) ================= */}
-        <section className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/80 pb-3 gap-2">
+        <section className="bg-card p-5 sm:p-8 rounded-2xl border border-border space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-border pb-4 gap-2">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-foreground flex items-center gap-2">
-                <FontAwesomeIcon icon={faListCheck} className="text-primary" />
-                Nguyên Liệu Chuẩn Bị
+              <h2 className="font-heading text-xl sm:text-2xl font-semibold text-foreground">
+                Nguyên liệu <span className="text-primary">chuẩn bị</span>
               </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Định lượng chuẩn cho khẩu phần <strong>{servingsLabel}</strong>
+              <p className="text-xs text-muted-foreground mt-1">
+                Định lượng cho khẩu phần <strong className="text-foreground">{servingsLabel}</strong> · Chạm vào từng dòng để đánh dấu đã mua
               </p>
             </div>
-            <span className="text-xs text-muted-foreground font-medium self-start sm:self-center">
-              (Chạm vào để đánh dấu đã mua)
-            </span>
-          </div>
-
-          {/* Unit Convention Notice Box: M = muỗng canh, m = muỗng cafe */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-950 dark:text-amber-200 shadow-2xs">
-            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-              <FontAwesomeIcon icon={faCircleInfo} className="text-amber-500 text-sm shrink-0" />
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="font-extrabold text-foreground">Lưu ý quy ước:</span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-card/90 border border-amber-500/30 text-xs font-bold shadow-2xs">
-                  <span className="text-rose-600 font-black text-sm">M</span>: muỗng canh <span className="text-[11px] text-muted-foreground font-normal">(~15ml)</span>
-                </span>
-                <span className="text-muted-foreground font-bold">-</span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-card/90 border border-amber-500/30 text-xs font-bold shadow-2xs">
-                  <span className="text-amber-600 dark:text-amber-400 font-black text-sm">m</span>: muỗng cafe <span className="text-[11px] text-muted-foreground font-normal">(~5ml)</span>
-                </span>
-              </div>
+            <div className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+              <FontAwesomeIcon icon={faCircleInfo} className="text-amber-500" />
+              <span>
+                <strong className="text-foreground">M</strong>: muỗng canh (~15ml) · <strong className="text-foreground">m</strong>: muỗng cafe (~5ml)
+              </span>
             </div>
-            <span className="text-[11px] text-muted-foreground font-medium hidden md:inline">
-              Quy chuẩn nêm nếm Món Ngon Mỗi Ngày
-            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {ingredientsList.map((ing, idx) => {
               const isChecked = !!checkedIngredients[idx];
               const isBigSpoon = Boolean(
@@ -544,30 +521,30 @@ export default function DishDetailPage() {
                 <div
                   key={idx}
                   onClick={() => toggleCheck(idx)}
-                  className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer select-none ${
+                  className={`flex items-center justify-between px-3.5 py-3 rounded-xl border transition-colors cursor-pointer select-none ${
                     isChecked
-                      ? 'bg-muted/40 border-border/50 text-muted-foreground line-through'
-                      : 'bg-card border-border hover:border-primary/50 text-foreground font-semibold shadow-xs'
+                      ? 'bg-muted/35 border-border/60 text-muted-foreground line-through'
+                      : 'bg-background border-border hover:border-foreground/30 text-foreground font-medium'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`size-5 rounded-lg border flex items-center justify-center transition-colors ${
-                        isChecked ? 'bg-primary border-primary text-white' : 'border-border bg-card'
+                      className={`size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                        isChecked ? 'bg-primary border-primary text-primary-foreground' : 'border-input bg-card'
                       }`}
                     >
                       {isChecked && <FontAwesomeIcon icon={faCheck} className="text-[10px]" />}
                     </div>
-                    <span className="text-sm leading-tight">{ing.name}</span>
+                    <span className="text-sm leading-snug">{ing.name}</span>
                   </div>
                   {ing.amount && (
                     <span
-                      className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ml-2 border transition-all ${
+                      className={`text-xs font-semibold shrink-0 ml-3 tabular-nums ${
                         isBigSpoon
-                          ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30'
+                          ? 'text-primary'
                           : isSmallSpoon
-                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
-                          : 'bg-primary/10 text-primary border-primary/20'
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-muted-foreground'
                       }`}
                       title={
                         isBigSpoon
@@ -590,11 +567,9 @@ export default function DishDetailPage() {
               {dish.side_notes.map((note: { label: string; content: string }, i: number) => (
                 <div
                   key={i}
-                  className="flex flex-wrap items-baseline gap-2 p-3 rounded-2xl bg-muted/40 border border-border/60 text-xs"
+                  className="border-l-2 border-primary/60 pl-3.5 py-1 text-xs space-x-1.5"
                 >
-                  <span className="font-extrabold uppercase tracking-wide text-primary shrink-0">
-                    {note.label}:
-                  </span>
+                  <span className="font-semibold text-foreground">{note.label}:</span>
                   <span className="text-muted-foreground leading-relaxed">{note.content}</span>
                 </div>
               ))}
@@ -604,29 +579,26 @@ export default function DishDetailPage() {
 
         {/* ================= 5. SƠ CHẾ (PREPARATION) ================= */}
         {(preparationBullets.length > 0 || preparationText) && (
-          <section className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-4">
-            <div className="border-b border-border/80 pb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FontAwesomeIcon icon={faKitchenSet} className="text-amber-500 text-lg" />
-                <h2 className="text-xl sm:text-2xl font-black text-foreground">
-                  Sơ Chế & Ướp Gia Vị
-                </h2>
-              </div>
+          <section className="bg-card p-5 sm:p-8 rounded-2xl border border-border space-y-4">
+            <div className="border-b border-border pb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading text-xl sm:text-2xl font-semibold text-foreground">
+                Sơ chế & <span className="text-primary">ướp gia vị</span>
+              </h2>
               {preparationBullets.length > 0 && (
-                <span className="text-xs font-semibold text-muted-foreground bg-muted/60 px-3 py-1 rounded-full border border-border/50">
+                <span className="text-xs font-medium text-muted-foreground tabular-nums">
                   {preparationBullets.length} bước sơ chế
                 </span>
               )}
             </div>
 
             {prepIntro && (
-              <p className="text-sm italic text-muted-foreground bg-muted/30 px-4 py-2.5 rounded-2xl border border-border/60">
+              <p className="text-sm italic text-muted-foreground border-l-2 border-border pl-3.5 py-0.5">
                 {prepIntro}
               </p>
             )}
 
             {preparationBullets.length > 0 ? (
-              <div className="space-y-2.5">
+              <ul className="space-y-3">
                 {preparationBullets.map((bullet, idx) => {
                   const colonIdx = bullet.indexOf(':');
                   const hasLabel =
@@ -635,31 +607,27 @@ export default function DishDetailPage() {
                   const body = hasLabel ? bullet.slice(colonIdx + 1).trim() : bullet;
 
                   return (
-                    <div
+                    <li
                       key={idx}
-                      className="flex items-start gap-3 p-3 rounded-2xl hover:bg-muted/40 transition-colors border border-transparent hover:border-border/40"
+                      className="flex items-start gap-3 text-sm sm:text-base text-foreground/90 leading-relaxed"
                     >
-                      <span className="text-primary font-black text-base select-none shrink-0 mt-0.5 leading-none">
-                        –
-                      </span>
-                      <div className="flex-1 text-sm sm:text-base text-foreground leading-relaxed">
+                      <span className="text-primary font-semibold select-none shrink-0 mt-0.5">–</span>
+                      <div className="flex-1">
                         {hasLabel ? (
                           <>
-                            <strong className="font-extrabold text-foreground mr-1.5">
-                              {label}
-                            </strong>
-                            <span>{body}</span>
+                            <strong className="font-semibold text-foreground mr-1.5">{label}</strong>
+                            <span className="text-muted-foreground">{body}</span>
                           </>
                         ) : (
                           <span>{bullet}</span>
                         )}
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             ) : (
-              <div className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line space-y-2">
+              <div className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line">
                 {preparationText}
               </div>
             )}
@@ -668,25 +636,24 @@ export default function DishDetailPage() {
 
         {/* ================= 6. THỰC HIỆN (COOKING STEPS) ================= */}
         {stepsList.length > 0 && (
-          <section className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-6">
-            <div className="border-b border-border/80 pb-3 flex items-center gap-2">
-              <span className="size-3 rounded-full bg-primary" />
-              <h2 className="text-xl sm:text-2xl font-black text-foreground">
-                Các Bước Thực Hiện
+          <section className="bg-card p-5 sm:p-8 rounded-2xl border border-border space-y-6">
+            <div className="border-b border-border pb-3.5">
+              <h2 className="font-heading text-xl sm:text-2xl font-semibold text-foreground">
+                Các bước <span className="text-primary">thực hiện</span>
               </h2>
             </div>
 
             <div className="space-y-6">
               {stepsList.map((st, idx) => (
-                <div key={idx} className="flex gap-4 sm:gap-6 items-start">
-                  <div className="size-9 rounded-2xl bg-gradient-to-br from-primary to-rose-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md mt-0.5">
+                <div key={idx} className="flex gap-4 sm:gap-5 items-start pb-6 border-b border-border/70 last:border-b-0 last:pb-0">
+                  <div className="size-9 rounded-lg bg-primary text-primary-foreground font-semibold text-sm flex items-center justify-center shrink-0 tabular-nums mt-0.5">
                     {st.step}
                   </div>
-                  <div className="space-y-1.5 flex-1 pt-1">
-                    <h3 className="font-extrabold text-base text-foreground">
+                  <div className="space-y-1.5 flex-1">
+                    <h3 className="font-heading font-semibold text-base sm:text-lg text-foreground">
                       {st.title}
                     </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                    <p className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line">
                       {st.content}
                     </p>
                   </div>
@@ -698,11 +665,10 @@ export default function DishDetailPage() {
 
         {/* ================= 7. CÁCH DÙNG (SERVING SUGGESTION) ================= */}
         {servingText && (
-          <section className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-xs space-y-4">
-            <div className="border-b border-border/80 pb-3 flex items-center gap-2">
-              <FontAwesomeIcon icon={faBowlRice} className="text-rose-500 text-lg" />
-              <h2 className="text-xl sm:text-2xl font-black text-foreground">
-                Cách Dùng & Trình Bày
+          <section className="bg-card p-5 sm:p-8 rounded-2xl border border-border space-y-3.5">
+            <div className="border-b border-border pb-3">
+              <h2 className="font-heading text-xl sm:text-2xl font-semibold text-foreground">
+                Cách dùng & <span className="text-primary">trình bày</span>
               </h2>
             </div>
             <div className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line">
@@ -711,117 +677,107 @@ export default function DishDetailPage() {
           </section>
         )}
 
-        {/* ================= 8. MÁCH NHỎ TỪ ĐẦU BẾP (CHEF'S TIPS) ================= */}
+        {/* ================= 8. MÁCH NHỎ TỪ ĐẦU BẾP ================= */}
         {tipsText && (
-          <section className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/30 space-y-3">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-black text-sm uppercase tracking-wider">
-              <FontAwesomeIcon icon={faLightbulb} className="text-amber-500 text-base" />
-              <span>Mách Nhỏ Từ Đầu Bếp Ajinomoto</span>
+          <section className="bg-card p-5 sm:p-8 rounded-2xl border border-border border-l-4 border-l-amber-500 space-y-3">
+            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-semibold text-sm">
+              <FontAwesomeIcon icon={faLightbulb} />
+              <span>Mách nhỏ từ đầu bếp</span>
             </div>
-            <p className="text-sm sm:text-base text-foreground leading-relaxed whitespace-pre-line">
+            <p className="text-sm sm:text-base text-foreground/90 leading-relaxed whitespace-pre-line">
               {tipsText}
             </p>
           </section>
         )}
 
-        {/* ================= 9. BẢNG TÍNH TOÁN CALO & DINH DƯỠNG CHI TIẾT ================= */}
-        <section className="bg-card p-6 sm:p-8 rounded-3xl border border-border shadow-md space-y-6">
-          <div className="border-b border-border/80 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-rose-600 font-black text-xs uppercase tracking-wider">
-                <FontAwesomeIcon icon={faShieldHeart} />
-                <span>Tiêu Chuẩn Viện Dinh Dưỡng Quốc Gia</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-foreground mt-0.5">
-                Bảng Phân Tích Dinh Dưỡng & Năng Lượng Calo
+        {/* ================= 9. BẢNG PHÂN TÍCH DINH DƯỠNG ================= */}
+        <section className="bg-card p-5 sm:p-8 rounded-2xl border border-border space-y-6">
+          <div className="border-b border-border pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-primary">Tiêu chuẩn Viện Dinh Dưỡng Quốc Gia</p>
+              <h2 className="font-heading text-xl sm:text-2xl font-semibold text-foreground">
+                Phân tích <span className="text-primary">dinh dưỡng & năng lượng</span>
               </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Công thức chuẩn hóa: <code>T = Σ [Wi × (1 - Ri) × (Ni / 100)]</code>
-              </p>
             </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-center">
-              <Badge className="bg-rose-600 text-white font-black text-xs px-3.5 py-1.5 rounded-full shadow-xs">
-                Tổng: {totalCalo} Kcal
-              </Badge>
-              <Badge className="bg-amber-600 text-white font-black text-xs px-3.5 py-1.5 rounded-full shadow-xs">
-                1 phần: {caloPerServing !== null ? `${caloPerServing} Kcal` : 'Chưa cập nhật'}
-              </Badge>
+            <div className="flex items-center gap-4 text-xs tabular-nums shrink-0">
+              <div>
+                <span className="text-muted-foreground block">Tổng món</span>
+                <strong className="text-base font-semibold text-foreground">{totalCalo} kcal</strong>
+              </div>
+              <div className="h-8 w-px bg-border" />
+              <div>
+                <span className="text-muted-foreground block">1 khẩu phần</span>
+                <strong className="text-base font-semibold text-primary">
+                  {caloPerServing !== null ? `${caloPerServing} kcal` : 'Chưa cập nhật'}
+                </strong>
+              </div>
             </div>
           </div>
 
-          {/* Macro Breakdown 4 Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-center space-y-1">
-              <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wide">
-                Chất Đạm (Protein)
-              </span>
-              <p className="text-2xl font-black text-foreground">{proteinGrams}g</p>
-              <span className="text-[10px] text-muted-foreground font-medium">~25% năng lượng</span>
+          {/* Macro Breakdown 4 Cards — Clean Top Accent Bar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 tabular-nums">
+            <div className="p-4 rounded-xl bg-background border border-border border-t-2 border-t-rose-500 space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">Chất đạm (Protein)</span>
+              <p className="font-heading text-2xl font-semibold text-foreground">{proteinGrams}g</p>
+              <span className="text-[11px] text-muted-foreground">~25% năng lượng</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-center space-y-1">
-              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">
-                Chất Béo (Fat)
-              </span>
-              <p className="text-2xl font-black text-foreground">{fatGrams}g</p>
-              <span className="text-[10px] text-muted-foreground font-medium">~28% năng lượng</span>
+            <div className="p-4 rounded-xl bg-background border border-border border-t-2 border-t-amber-500 space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">Chất béo (Fat)</span>
+              <p className="font-heading text-2xl font-semibold text-foreground">{fatGrams}g</p>
+              <span className="text-[11px] text-muted-foreground">~28% năng lượng</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-center space-y-1">
-              <span className="text-[11px] font-bold text-blue-700 dark:text-blue-400 uppercase tracking-wide">
-                Tinh Bột (Carbs)
-              </span>
-              <p className="text-2xl font-black text-foreground">{carbsGrams}g</p>
-              <span className="text-[10px] text-muted-foreground font-medium">~47% năng lượng</span>
+            <div className="p-4 rounded-xl bg-background border border-border border-t-2 border-t-sky-500 space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">Tinh bột (Carbs)</span>
+              <p className="font-heading text-2xl font-semibold text-foreground">{carbsGrams}g</p>
+              <span className="text-[11px] text-muted-foreground">~47% năng lượng</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-1">
-              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
-                Chất Xơ (Fiber)
-              </span>
-              <p className="text-2xl font-black text-foreground">{fiberGrams}g</p>
-              <span className="text-[10px] text-muted-foreground font-medium">Hỗ trợ tiêu hóa</span>
+            <div className="p-4 rounded-xl bg-background border border-border border-t-2 border-t-emerald-500 space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">Chất xơ (Fiber)</span>
+              <p className="font-heading text-2xl font-semibold text-foreground">{fiberGrams}g</p>
+              <span className="text-[11px] text-muted-foreground">Hỗ trợ tiêu hóa</span>
             </div>
           </div>
 
           {/* Energy Progress Bar for 1 meal */}
-          <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-foreground">
-              <span>Mức năng lượng trên 1 bữa chính tiêu chuẩn (650 Kcal):</span>
-              <span className="text-primary font-black">{mealEnergyPercent}%</span>
+          <div className="p-4 rounded-xl bg-background border border-border space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-foreground tabular-nums">
+              <span>Tỷ lệ trên 1 bữa chính tiêu chuẩn (650 kcal)</span>
+              <span className="text-primary">{mealEnergyPercent}%</span>
             </div>
-            <div className="w-full h-3 rounded-full bg-muted overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-muted overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 transition-all duration-500"
+                className="h-full rounded-full bg-primary transition-all duration-500"
                 style={{ width: `${mealEnergyPercent}%` }}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               {mealEnergyPercent <= 60
-                ? '🟢 Món ăn thanh nhẹ, ít calo, cực kỳ thích hợp cho chế độ ăn kiêng, eat clean hoặc giữ dáng.'
+                ? 'Món ăn thanh nhẹ, ít calo, phù hợp cho chế độ ăn kiêng, eat clean hoặc giữ dáng.'
                 : mealEnergyPercent <= 100
-                ? '🟡 Mức năng lượng cân bằng lý tưởng cho bữa ăn chính đầy đủ dưỡng chất.'
-                : '🔴 Món ăn năng lượng dồi dào, thích hợp cho người vận động thể thao hoặc bữa ăn sum họp thịnh soạn.'}
+                ? 'Mức năng lượng cân bằng cho bữa ăn chính đầy đủ dưỡng chất.'
+                : 'Món ăn năng lượng dồi dào, phù hợp cho người vận động nhiều hoặc bữa ăn sum họp.'}
             </p>
           </div>
 
           {/* Detailed Ingredient Nutrition Table */}
           {dish.ingredients && dish.ingredients.length > 0 && (
-            <div className="pt-2 space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faCalculator} className="text-primary" />
-                <span>Chi Tiết Năng Lượng Từng Nguyên Liệu (Viện Dinh Dưỡng):</span>
-              </h4>
-              <div className="overflow-x-auto rounded-2xl border border-border">
-                <table className="w-full text-xs text-left">
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold text-muted-foreground">
+                Chi tiết năng lượng từng nguyên liệu
+              </h3>
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full min-w-[520px] text-xs text-left tabular-nums">
                   <thead>
-                    <tr className="border-b border-border text-muted-foreground font-bold uppercase tracking-wider bg-muted/50">
-                      <th className="py-2.5 px-3">Nguyên Liệu</th>
-                      <th className="py-2.5 px-3 text-center">Khối Lượng (g)</th>
-                      <th className="py-2.5 px-3 text-center">Thải Bỏ (%)</th>
-                      <th className="py-2.5 px-3 text-center">Calo / 100g</th>
-                      <th className="py-2.5 px-3 text-right">Năng Lượng (Kcal)</th>
+                    <tr className="border-b border-border text-muted-foreground font-semibold bg-muted/50">
+                      <th className="py-2.5 px-3.5">Nguyên liệu</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Khối lượng</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Thải bỏ</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Calo / 100g</th>
+                      <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Năng lượng</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">
@@ -837,16 +793,16 @@ export default function DishDetailPage() {
                       const itemCalo =
                         w !== null ? Math.round(w * (1.0 - r / 100.0) * (n / 100.0) * 10) / 10 : null;
                       return (
-                        <tr key={i} className="hover:bg-muted/20">
-                          <td className="py-2.5 px-3 font-semibold text-foreground">{ing.name}</td>
+                        <tr key={i} className="hover:bg-muted/30 transition-colors">
+                          <td className="py-2.5 px-3.5 font-medium text-foreground">{ing.name}</td>
                           <td className="py-2.5 px-3 text-center text-muted-foreground">
-                            {w !== null ? `${w}g` : <span className="italic text-muted-foreground/70">Thiếu dữ liệu</span>}
+                            {w !== null ? `${w}g` : <span className="italic opacity-70">Thiếu dữ liệu</span>}
                           </td>
                           <td className="py-2.5 px-3 text-center text-muted-foreground">{r}%</td>
-                          <td className="py-2.5 px-3 text-center text-muted-foreground">{n} Kcal</td>
-                          <td className="py-2.5 px-3 text-right font-bold text-primary">
+                          <td className="py-2.5 px-3 text-center text-muted-foreground">{n} kcal</td>
+                          <td className="py-2.5 px-3.5 text-right font-semibold text-foreground">
                             {itemCalo !== null ? (
-                              `${itemCalo} Kcal`
+                              `${itemCalo} kcal`
                             ) : (
                               <span className="italic font-normal text-muted-foreground/70">Thiếu dữ liệu</span>
                             )}
@@ -856,9 +812,9 @@ export default function DishDetailPage() {
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t-2 border-border font-extrabold bg-muted/30">
-                      <td colSpan={4} className="py-3 px-3 text-right text-foreground">Tổng Năng Lượng Món Ăn:</td>
-                      <td className="py-3 px-3 text-right text-sm text-primary font-black">{totalCalo} Kcal</td>
+                    <tr className="border-t border-border font-semibold bg-muted/40">
+                      <td colSpan={4} className="py-3 px-3.5 text-right text-foreground">Tổng năng lượng món ăn</td>
+                      <td className="py-3 px-3.5 text-right text-sm text-primary">{totalCalo} kcal</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -867,42 +823,38 @@ export default function DishDetailPage() {
           )}
 
           {/* Activity Burning Estimates */}
-          <div className="pt-2">
-            <h4 className="text-xs font-black uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-              <FontAwesomeIcon icon={faFire} className="text-amber-500" />
-              <span>
-                Thời Gian Hoạt Động Tiêu Hao{' '}
-                {caloPerServing !== null ? `1 Khẩu Phần (${caloPerServing} Kcal)` : `Cả Món (${totalCalo} Kcal)`}:
-              </span>
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border">
-                <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
+          <div className="space-y-3">
+            <h3 className="text-xs font-semibold text-muted-foreground">
+              Ước tính vận động tiêu hao {caloPerServing !== null ? `1 khẩu phần (${caloPerServing} kcal)` : `cả món (${totalCalo} kcal)`}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-background border border-border">
+                <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center text-base shrink-0">
                   <FontAwesomeIcon icon={faPersonWalking} />
                 </div>
                 <div>
-                  <span className="text-xs text-muted-foreground block font-medium">Đi bộ nhanh</span>
-                  <strong className="text-sm text-foreground">{walkMinutes} phút</strong>
+                  <span className="text-xs text-muted-foreground block">Đi bộ nhanh</span>
+                  <strong className="text-sm font-semibold text-foreground">{walkMinutes} phút</strong>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border">
-                <div className="size-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-lg shrink-0">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-background border border-border">
+                <div className="size-10 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center text-base shrink-0">
                   <FontAwesomeIcon icon={faPersonRunning} />
                 </div>
                 <div>
-                  <span className="text-xs text-muted-foreground block font-medium">Chạy bộ vừa</span>
-                  <strong className="text-sm text-foreground">{runMinutes} phút</strong>
+                  <span className="text-xs text-muted-foreground block">Chạy bộ vừa</span>
+                  <strong className="text-sm font-semibold text-foreground">{runMinutes} phút</strong>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border">
-                <div className="size-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-lg shrink-0">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-background border border-border">
+                <div className="size-10 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center text-base shrink-0">
                   <FontAwesomeIcon icon={faBicycle} />
                 </div>
                 <div>
-                  <span className="text-xs text-muted-foreground block font-medium">Đạp xe</span>
-                  <strong className="text-sm text-foreground">{bikeMinutes} phút</strong>
+                  <span className="text-xs text-muted-foreground block">Đạp xe</span>
+                  <strong className="text-sm font-semibold text-foreground">{bikeMinutes} phút</strong>
                 </div>
               </div>
             </div>

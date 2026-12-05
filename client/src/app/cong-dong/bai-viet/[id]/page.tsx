@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { toast } from 'react-toastify';
+import { toast } from '@/components/ui/toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
@@ -82,7 +82,7 @@ export default function PostDetailPage() {
     e.target.value = '';
     if (!rawFile) return;
 
-    if (!requireLogin('Đăng nhập để tải ảnh Cooksnap lên nhé!')) return;
+    if (!requireLogin('Đăng nhập để tải ảnh thành phẩm lên nhé!')) return;
 
     if (!rawFile.type.startsWith('image/')) {
       toast.error('Vui lòng chọn tệp hình ảnh hợp lệ.');
@@ -110,7 +110,6 @@ export default function PostDetailPage() {
         throw new Error('Không nhận được đường dẫn ảnh từ Cloudinary.');
       }
       setCooksnapPhoto(uploadedUrl);
-      toast.success('Đã tải ảnh Cooksnap lên thành công!');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi khi tải ảnh lên Cloudinary.');
     } finally {
@@ -130,7 +129,7 @@ export default function PostDetailPage() {
         content: commentContent.trim(),
         image_url: cooksnapPhoto.trim() ? [cooksnapPhoto.trim()] : undefined,
       });
-      toast.success(cooksnapPhoto ? 'Đã gửi bình luận Cooksnap của bạn!' : 'Đã đăng bình luận!');
+      toast.success(cooksnapPhoto ? 'Đã gửi bình luận kèm ảnh thành phẩm!' : 'Đã đăng bình luận!');
       setCommentContent('');
       setCooksnapPhoto('');
       fetchPost();
@@ -181,13 +180,13 @@ export default function PostDetailPage() {
   const cooksnaps = (post.comments || []).filter((c: any) => c.photos && c.photos.length > 0);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen pb-24">
       {/* Top Breadcrumb */}
-      <div className="border-b border-border bg-card/60 backdrop-blur-md">
-        <div className="container mx-auto max-w-3xl px-4 py-3 flex items-center justify-between text-xs">
-          <Link href="/cong-dong" className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 font-semibold">
+      <div className="border-b border-border bg-card/75 backdrop-blur-md sticky top-16 z-30">
+        <div className="container mx-auto max-w-3xl px-4 sm:px-6 py-3 flex items-center justify-between text-xs">
+          <Link href="/cong-dong" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 font-medium transition-colors">
             <FontAwesomeIcon icon={faArrowLeft} />
-            <span>Quay lại Cộng Đồng</span>
+            <span>Quay lại Cộng đồng</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -196,10 +195,10 @@ export default function PostDetailPage() {
                 variant="ghost"
                 size="sm"
                 onClick={handleDeletePost}
-                className="h-7 text-xs text-destructive hover:bg-destructive/10 rounded-full"
+                className="h-8 text-xs text-destructive hover:bg-destructive/10 rounded-lg"
               >
-                <FontAwesomeIcon icon={faTrash} className="mr-1 text-xs" />
-                <span>Xóa Bài</span>
+                <FontAwesomeIcon icon={faTrash} className="text-xs" />
+                <span>Xóa bài</span>
               </Button>
             )}
 
@@ -209,18 +208,18 @@ export default function PostDetailPage() {
                 setReportTarget({ type: 'POST', id: post.id, title: post.title });
                 setReportModalOpen(true);
               }}
-              className="text-stone-400 hover:text-rose-500 text-xs flex items-center gap-1 transition-colors px-2 py-1"
+              className="text-muted-foreground hover:text-destructive text-xs inline-flex items-center gap-1.5 transition-colors px-2.5 h-8 rounded-lg hover:bg-muted cursor-pointer"
             >
-              <FontAwesomeIcon icon={faFlag} className="text-[10px]" />
+              <FontAwesomeIcon icon={faFlag} className="text-[11px]" />
               <span>Báo cáo</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto max-w-3xl px-4 pt-8 space-y-8">
+      <div className="container mx-auto max-w-3xl px-4 sm:px-6 pt-8 space-y-8">
         {post.status && post.status !== 'PUBLISHED' && (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+          <div className="border-l-2 border-amber-500 pl-3.5 py-1 text-xs text-amber-700 dark:text-amber-300">
             {post.status === 'PENDING' && 'Bài viết đang chờ kiểm duyệt — chỉ bạn và ban quản trị nhìn thấy.'}
             {post.status === 'HIDDEN' && 'Bài viết đang bị tạm ẩn do có nhiều báo cáo vi phạm.'}
             {post.status === 'DELETED' &&
@@ -229,44 +228,44 @@ export default function PostDetailPage() {
         )}
 
         {/* Title & Author Info */}
-        <div className="space-y-4">
-          <span className="text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">
+        <header className="space-y-4">
+          <p className="text-xs font-semibold text-primary">
             {post.topic_title || 'Bếp Việt'}
-          </span>
+          </p>
 
-          <h1 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight leading-tight">
+          <h1 className="font-heading text-2xl sm:text-4xl font-semibold text-foreground tracking-tight leading-[1.18] sm:leading-[1.15]">
             {post.title}
           </h1>
 
-          {/* Author row */}
-          <div className="flex items-center justify-between gap-4 pt-1 border-b border-border/80 pb-4">
+          {/* Author & Metadata row */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-y border-border py-3.5">
             <div className="flex items-center gap-2.5">
-              <span className="size-9 rounded-full bg-secondary/20 text-secondary flex items-center justify-center font-black text-xs">
+              <span className="size-9 rounded-full bg-muted border border-border text-foreground flex items-center justify-center font-semibold text-xs">
                 {post.author_name ? post.author_name.charAt(0).toUpperCase() : 'U'}
               </span>
               <div>
-                <p className="text-xs font-extrabold text-foreground">{post.author_name || 'Đầu bếp'}</p>
-                <p className="text-[10px] text-muted-foreground">
-                  Đã đăng lúc {new Date(post.created_at).toLocaleDateString('vi-VN')}
+                <p className="text-sm font-semibold text-foreground">{post.author_name || 'Đầu bếp'}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Đăng ngày {new Date(post.created_at).toLocaleDateString('vi-VN')}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-muted-foreground font-semibold">
-              <span className="flex items-center gap-1">
+            <div className="flex items-center gap-4 text-xs sm:text-sm font-medium text-foreground/90 tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
                 <FontAwesomeIcon icon={faClock} className="text-amber-500 text-xs" />
-                {post.cook_time || '30 phút'}
+                <span>{post.cook_time || '30 phút'}</span>
               </span>
-              <span className="flex items-center gap-1">
-                <FontAwesomeIcon icon={faUsers} className="text-secondary text-xs" />
-                {post.servings} người
+              <span className="inline-flex items-center gap-1.5">
+                <FontAwesomeIcon icon={faUsers} className="text-sky-500 text-xs" />
+                <span>{post.servings} người</span>
               </span>
             </div>
           </div>
 
           {/* Featured Dish Cover Image */}
           {post.steps?.find((s: any) => Boolean(s?.image))?.image && (
-            <div className="relative aspect-[16/9] w-full rounded-3xl overflow-hidden border border-border shadow-md">
+            <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden border border-border bg-muted">
               <img
                 src={post.steps.find((s: any) => Boolean(s?.image)).image}
                 alt={post.title}
@@ -277,27 +276,26 @@ export default function PostDetailPage() {
 
           {/* Story */}
           {post.story && (
-            <p className="text-sm text-foreground/80 leading-relaxed italic bg-muted/30 p-4 rounded-2xl border border-border/60">
-              "{post.story}"
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed italic border-l-2 border-primary pl-4 py-1">
+              “{post.story}”
             </p>
           )}
-        </div>
+        </header>
 
         {/* Ingredients */}
-        <section className="bg-card p-6 sm:p-7 rounded-3xl border border-border shadow-xs space-y-4">
-          <h2 className="text-lg font-black text-foreground flex items-center gap-2">
-            <span className="size-2.5 rounded-full bg-primary" />
-            Nguyên Liệu
+        <section className="bg-card p-4 sm:p-7 rounded-2xl border border-border space-y-4">
+          <h2 className="font-heading text-xl font-semibold text-foreground border-b border-border pb-3">
+            Nguyên liệu <span className="text-primary">chuẩn bị</span>
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {(post.ingredients || []).map((ing: string, i: number) => (
               <div
                 key={i}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-muted/30 border border-border/60 text-xs font-semibold text-foreground"
+                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground"
               >
-                <span className="size-4 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center font-bold shrink-0">
-                  {i + 1}
+                <span className="text-xs font-semibold text-primary tabular-nums shrink-0 w-5">
+                  {String(i + 1).padStart(2, '0')}
                 </span>
                 <span>{ing}</span>
               </div>
@@ -306,34 +304,33 @@ export default function PostDetailPage() {
         </section>
 
         {/* Steps */}
-        <section className="bg-card p-6 sm:p-7 rounded-3xl border border-border shadow-xs space-y-6">
-          <h2 className="text-lg font-black text-foreground flex items-center gap-2">
-            <span className="size-2.5 rounded-full bg-primary" />
-            Các Bước Nấu
+        <section className="bg-card p-4 sm:p-7 rounded-2xl border border-border space-y-6">
+          <h2 className="font-heading text-xl font-semibold text-foreground border-b border-border pb-3">
+            Các bước <span className="text-primary">thực hiện</span>
           </h2>
 
           <div className="space-y-6">
             {(post.steps || []).map((st: any, i: number) => (
-              <div key={i} className="space-y-3 pb-4 border-b border-border/60 last:border-none last:pb-0">
-                <div className="flex items-center gap-2">
-                  <span className="size-6 rounded-full bg-primary text-white text-xs font-black flex items-center justify-center shrink-0">
+              <div key={i} className="space-y-3 pb-6 border-b border-border/70 last:border-none last:pb-0">
+                <div className="flex items-center gap-3">
+                  <span className="size-8 rounded-lg bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center shrink-0 tabular-nums">
                     {st.step || i + 1}
                   </span>
-                  <span className="font-extrabold text-xs text-foreground uppercase tracking-wider">
+                  <span className="font-heading font-semibold text-base text-foreground">
                     Bước {st.step || i + 1}
                   </span>
                 </div>
 
-                <p className="text-sm text-foreground/90 leading-relaxed pl-8">
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed pl-0 sm:pl-11">
                   {st.text}
                 </p>
 
                 {st.image && (
-                  <div className="pl-8 pt-1">
+                  <div className="pl-0 sm:pl-11 pt-1">
                     <img
                       src={st.image}
                       alt={`Bước ${st.step}`}
-                      className="max-h-60 rounded-2xl object-cover border border-border shadow-xs"
+                      className="max-h-64 w-full sm:w-auto rounded-xl object-cover border border-border"
                     />
                   </div>
                 )}
@@ -342,23 +339,29 @@ export default function PostDetailPage() {
           </div>
         </section>
 
-        {/* Cooksnap Section Highlight (only when published) */}
+        {/* Ảnh thành phẩm Highlight (only when published) */}
         {isPublished && cooksnaps.length > 0 && (
-          <section className="bg-gradient-to-br from-orange-500/10 to-amber-500/10 p-6 rounded-3xl border border-orange-500/20 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-black text-orange-600 uppercase tracking-wider">
-              <FontAwesomeIcon icon={faCamera} />
-              <span>Ảnh Thực Hành Từ Cộng Đồng (Cooksnap - {cooksnaps.length})</span>
+          <section className="bg-card p-4 sm:p-7 rounded-2xl border border-border space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="font-heading text-lg font-semibold text-foreground">
+                Ảnh thành phẩm <span className="text-primary">từ cộng đồng</span>
+              </h2>
+              <span className="text-xs text-muted-foreground tabular-nums">{cooksnaps.length} ảnh</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {cooksnaps.map((cs: any, i: number) => (
-                <div key={i} className="group relative aspect-square rounded-2xl overflow-hidden bg-card border border-border shadow-xs">
-                  <img src={cs.photos[0]} alt="Cooksnap" className="h-full w-full object-cover group-hover:scale-106 transition-transform" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-2">
-                    <p className="text-[10px] text-white font-bold truncate">
-                      {cs.user_name || 'Đầu bếp'}
-                    </p>
+                <div key={i} className="group space-y-1.5">
+                  <div className="aspect-square rounded-xl overflow-hidden bg-muted border border-border">
+                    <img
+                      src={cs.photos[0]}
+                      alt="Ảnh thành phẩm"
+                      className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
                   </div>
+                  <p className="text-xs font-medium text-muted-foreground truncate">
+                    {cs.user_name || 'Đầu bếp'}
+                  </p>
                 </div>
               ))}
             </div>
@@ -367,37 +370,39 @@ export default function PostDetailPage() {
 
         {/* Comments Section (hidden when post is pending/hidden/deleted) */}
         {isPublished && (
-        <section className="bg-card p-6 sm:p-7 rounded-3xl border border-border shadow-xs space-y-6">
+        <section className="bg-card p-4 sm:p-7 rounded-2xl border border-border space-y-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <h2 className="text-lg font-black text-foreground flex items-center gap-2">
-              <FontAwesomeIcon icon={faComment} className="text-secondary text-sm" />
-              Bình Luận & Cooksnap ({(post.comments || []).length})
+            <h2 className="font-heading text-xl font-semibold text-foreground">
+              Bình luận{' '}
+              <span className="text-sm font-sans font-normal text-muted-foreground tabular-nums">
+                ({(post.comments || []).length})
+              </span>
             </h2>
           </div>
 
           {/* Add Comment Form */}
-          <form onSubmit={handleAddComment} className="bg-muted/30 p-4 rounded-2xl border border-border/80 space-y-3">
+          <form onSubmit={handleAddComment} className="space-y-3 pb-4 border-b border-border">
             <textarea
               required
               value={commentContent}
               onChange={(e) => setCommentContent(e.target.value)}
               placeholder="Chia sẻ nhận xét hoặc cảm ơn tác giả vì công thức ngon..."
-              rows={2}
-              className="w-full bg-card border border-border rounded-xl p-3 text-xs font-medium focus:outline-none focus:border-primary resize-none"
+              rows={3}
+              className="w-full bg-background border border-input rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed transition-all"
             />
 
             {cooksnapPhoto && (
               <div className="relative inline-block">
                 <img
                   src={cooksnapPhoto}
-                  alt="Ảnh Cooksnap đã tải lên"
-                  className="h-24 w-24 rounded-2xl object-cover border border-border shadow-xs"
+                  alt="Ảnh thành phẩm đã tải lên"
+                  className="h-24 w-24 rounded-xl object-cover border border-border"
                 />
                 <button
                   type="button"
                   onClick={() => setCooksnapPhoto('')}
-                  className="absolute -top-2 -right-2 size-6 rounded-full bg-destructive text-white flex items-center justify-center shadow-md hover:brightness-110 cursor-pointer"
-                  title="Xóa ảnh Cooksnap"
+                  className="absolute -top-2 -right-2 size-6 rounded-full bg-destructive text-white flex items-center justify-center shadow-sm hover:brightness-110 cursor-pointer"
+                  title="Xóa ảnh thành phẩm"
                 >
                   <FontAwesomeIcon icon={faXmark} className="text-[10px]" />
                 </button>
@@ -407,7 +412,7 @@ export default function PostDetailPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-1">
                 <label
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-bold text-foreground transition-colors ${
+                  className={`inline-flex items-center gap-2 px-3.5 h-9 rounded-lg border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors ${
                     uploadingCooksnap ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
                   }`}
                 >
@@ -419,8 +424,8 @@ export default function PostDetailPage() {
                     {uploadingCooksnap
                       ? 'Đang tải ảnh lên...'
                       : cooksnapPhoto
-                      ? 'Đổi ảnh Cooksnap'
-                      : 'Tải ảnh Cooksnap (tùy chọn)'}
+                      ? 'Đổi ảnh thành phẩm'
+                      : 'Tải ảnh thành phẩm (tùy chọn)'}
                   </span>
                   <input
                     type="file"
@@ -436,30 +441,30 @@ export default function PostDetailPage() {
                 type="submit"
                 size="sm"
                 disabled={isSubmittingComment || uploadingCooksnap}
-                className="rounded-xl text-xs font-bold bg-primary text-white shrink-0 self-end sm:self-auto"
+                className="font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 w-full sm:w-auto"
               >
-                <FontAwesomeIcon icon={faPaperPlane} className="mr-1.5 text-xs" />
-                {isSubmittingComment ? 'Đang gửi...' : 'Gửi'}
+                <FontAwesomeIcon icon={faPaperPlane} className="text-xs" />
+                <span>{isSubmittingComment ? 'Đang gửi...' : 'Gửi bình luận'}</span>
               </Button>
             </div>
           </form>
 
           {/* Comment List */}
-          <div className="space-y-4 pt-2">
+          <div className="space-y-4">
             {(post.comments || []).length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-4 italic">
-                Chưa có bình luận nào. Hãy là người đầu tiên để lại lời khen hoặc Cooksnap!
+                Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ cảm nhận hoặc ảnh thành phẩm!
               </p>
             ) : (
               post.comments.map((c: any) => (
-                <div key={c.id} className="p-3.5 rounded-2xl bg-muted/20 border border-border/60 space-y-2">
+                <div key={c.id} className="pb-4 border-b border-border/60 last:border-b-0 last:pb-0 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="size-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-black">
+                    <div className="flex items-center gap-2.5">
+                      <span className="size-7 rounded-full bg-muted border border-border text-foreground flex items-center justify-center text-xs font-semibold">
                         {c.user_name ? c.user_name.charAt(0).toUpperCase() : 'U'}
                       </span>
-                      <span className="text-xs font-bold text-foreground">{c.user_name || 'Thành viên'}</span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs font-semibold text-foreground">{c.user_name || 'Thành viên'}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {new Date(c.created_at).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
@@ -470,24 +475,24 @@ export default function PostDetailPage() {
                         setReportTarget({ type: 'COMMENT', id: c.id, title: c.content });
                         setReportModalOpen(true);
                       }}
-                      className="text-stone-400 hover:text-rose-500 text-[10px] p-1"
+                      className="text-muted-foreground hover:text-destructive text-xs p-1 cursor-pointer"
                       title="Báo cáo bình luận"
+                      aria-label="Báo cáo bình luận"
                     >
-                      <FontAwesomeIcon icon={faFlag} />
+                      <FontAwesomeIcon icon={faFlag} className="text-[11px]" />
                     </button>
                   </div>
 
-                  <p className="text-xs text-foreground/90 pl-8 leading-relaxed">
+                  <p className="text-sm text-foreground/90 pl-0 sm:pl-9.5 leading-relaxed">
                     {c.content}
                   </p>
 
-                  {/* Cooksnap Photo in comment */}
                   {c.photos && c.photos.length > 0 && (
-                    <div className="pl-8 pt-1">
+                    <div className="pl-0 sm:pl-9.5 pt-1">
                       <img
                         src={c.photos[0]}
-                        alt="Cooksnap"
-                        className="size-36 rounded-2xl object-cover border border-border shadow-xs"
+                        alt="Ảnh thành phẩm"
+                        className="size-36 rounded-xl object-cover border border-border"
                       />
                     </div>
                   )}
