@@ -520,7 +520,15 @@ export default function AdminPage() {
                     }}
                   >
                     <SelectTrigger className="w-full sm:w-52">
-                      <SelectValue placeholder="Trạng thái" />
+                      <SelectValue placeholder="Trạng thái">
+                        {reportsStatus === 'all'
+                          ? 'Tất cả'
+                          : reportsStatus === 'PENDING'
+                          ? 'Chờ xử lý'
+                          : reportsStatus === 'RESOLVED'
+                          ? 'Đã giải quyết'
+                          : 'Trạng thái'}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Tất cả</SelectItem>

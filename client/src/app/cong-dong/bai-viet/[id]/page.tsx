@@ -142,10 +142,10 @@ export default function PostDetailPage() {
   };
 
   const handleDeletePost = async () => {
-    if (!confirm('Bạn có chắc chắn muốn xóa bài viết này không?')) return;
+    if (!confirm('Bạn có chắc chắn muốn xóa vĩnh viễn bài viết này (gồm toàn bộ bình luận và ảnh đính kèm)? Thao tác này không thể hoàn tác.')) return;
     try {
       await communityApi.deletePost(post.id);
-      toast.success('Đã xóa bài viết.');
+      toast.success('Đã xóa vĩnh viễn bài viết.');
       router.push('/cong-dong');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể xóa bài viết.');

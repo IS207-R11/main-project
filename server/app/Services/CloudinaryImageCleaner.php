@@ -38,7 +38,10 @@ class CloudinaryImageCleaner
         $publicId = $this->extractCloudinaryPublicId($url);
         if ($publicId !== null) {
             try {
-                cloudinary()->uploadApi()->destroy($publicId, ['resource_type' => 'image']);
+                cloudinary()->uploadApi()->destroy($publicId, [
+                    'resource_type' => 'image',
+                    'invalidate' => true,
+                ]);
             } catch (\Throwable $e) {
                 Log::warning('Không thể xóa ảnh trên Cloudinary', [
                     'public_id' => $publicId,

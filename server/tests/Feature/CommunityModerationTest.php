@@ -132,9 +132,7 @@ test('a moderator rejects a pending post with a reason', function () {
         ->postJson("/api/moderation/posts/{$post->id}/reject", ['reason' => 'Thiếu ảnh minh họa'])
         ->assertOk();
 
-    $post->refresh();
-    expect($post->status)->toBe(PostStatus::DELETED)
-        ->and($post->reject_reason)->toBe('Thiếu ảnh minh họa')
+    expect(CommunityPost::find($post->id))->toBeNull()
         ->and($this->topic->fresh()->post_count)->toBe(0);
 });
 
@@ -227,7 +225,7 @@ test('a reported comment can be removed by resolving with DELETE_TARGET', functi
         ->postJson("/api/moderation/reports/{$reportId}/resolve", ['action' => 'DELETE_TARGET'])
         ->assertOk();
 
-    expect($comment->fresh()->status->value)->toBe('DELETED')
+    expect(CommunityComment::find($comment->id))->toBeNull()
         ->and(ModerationReport::find($reportId)->status)->toBe(ModerationReportStatus::RESOLVED);
 });
 
@@ -311,7 +309,7 @@ test('only the author or staff can delete a post', function () {
     expect($post->fresh()->status)->toBe(PostStatus::PUBLISHED);
 
     $this->withHeaders(authHeaders($this->author))->deleteJson("/api/community/posts/{$post->id}")->assertOk();
-    expect($post->fresh()->status)->toBe(PostStatus::DELETED);
+    expect(CommunityPost::find($post->id))->toBeNull();
 });
 
 test('comments can only be added to published posts', function () {

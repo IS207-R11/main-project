@@ -9,6 +9,7 @@ use App\Http\Requests\ListCommunityPostsRequest;
 use App\Http\Requests\StoreCommunityPostRequest;
 use App\Http\Resources\CommunityPostResource;
 use App\Models\CommunityPost;
+use App\Models\CommunityTopic;
 use App\Services\AuditLogger;
 use App\Services\ModerationService;
 use Illuminate\Database\Eloquent\Builder;
@@ -139,6 +140,8 @@ class CommunityPostController extends Controller
             'status' => PostStatus::PUBLISHED,
         ]);
 
+        CommunityTopic::whereKey($post->topic_id)->increment('post_count');
+
         $this->audit->log($request->user(), 'POST_PUBLISHED', 'COMMUNITY_POST', $post->id);
 
         return response()->json([
@@ -166,7 +169,7 @@ class CommunityPostController extends Controller
 
         $this->moderation->deletePost($post, $request->user());
 
-        return response()->json(['status' => 'success', 'message' => 'Đã xóa bài viết thành công.']);
+        return response()->json(['status' => 'success', 'message' => 'Đã xóa vĩnh viễn bài viết thành công.']);
     }
 
     /**

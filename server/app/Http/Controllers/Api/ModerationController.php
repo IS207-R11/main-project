@@ -14,6 +14,7 @@ use App\Http\Resources\CommunityPostResource;
 use App\Http\Resources\ModerationReportResource;
 use App\Models\CommunityComment;
 use App\Models\CommunityPost;
+use App\Models\CommunityTopic;
 use App\Models\ModerationReport;
 use App\Services\ModerationService;
 use Illuminate\Http\JsonResponse;
@@ -199,11 +200,15 @@ class ModerationController extends Controller
     public function hidePost(Request $request, CommunityPost $post): JsonResponse
     {
         if ($post->status !== PostStatus::HIDDEN) {
+            $wasPublished = $post->status === PostStatus::PUBLISHED;
             $post->update([
                 'status' => PostStatus::HIDDEN,
                 'reviewed_by' => $request->user()->id,
                 'reviewed_at' => now(),
             ]);
+            if ($wasPublished) {
+                CommunityTopic::whereKey($post->topic_id)->where('post_count', '>', 0)->decrement('post_count');
+            }
         }
 
         return response()->json([

@@ -49,15 +49,15 @@ class ModerationService
             throw new BusinessRuleViolation('Chỉ có thể từ chối bài viết đang chờ duyệt.');
         }
 
-        return $this->transitionPost($post, PostStatus::DELETED, $moderator, 'POST_REJECTED', ['reject_reason' => $reason]);
+        return $this->permanentlyDeletePost($post, $moderator, 'POST_REJECTED', ['reject_reason' => $reason]);
     }
 
     /**
-     * Tác giả tự xóa hoặc kiểm duyệt viên xóa bài.
+     * Tác giả tự xóa hoặc kiểm duyệt viên xóa vĩnh viễn bài viết (gồm bình luận và ảnh Cloudinary).
      */
     public function deletePost(CommunityPost $post, User $actor): CommunityPost
     {
-        return $this->transitionPost($post, PostStatus::DELETED, $actor, 'POST_DELETED');
+        return $this->permanentlyDeletePost($post, $actor, 'POST_DELETED');
     }
 
     /**
@@ -243,24 +243,89 @@ class ModerationService
         return true;
     }
 
+    /**
+     * Xóa vĩnh viễn bài viết khỏi cơ sở dữ liệu, dọn bình luận, báo cáo đang chờ và ảnh trên Cloudinary.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function permanentlyDeletePost(
+        CommunityPost $post,
+        User $actor,
+        string $auditAction = 'POST_DELETED',
+        array $extra = [],
+        bool $resolvePendingReports = true,
+    ): CommunityPost {
+        $current = $post->status;
+
+        return DB::transaction(function () use ($post, $current, $actor, $auditAction, $extra, $resolvePendingReports) {
+            $postId = (int) $post->id;
+            $imageUrls = $this->collectPostImageUrls($post);
+            $commentIds = CommunityComment::where('post_id', $postId)->pluck('id')->all();
+
+            if ($resolvePendingReports) {
+                ModerationReport::query()
+                    ->where('status', ModerationReportStatus::PENDING->value)
+                    ->where(function ($q) use ($postId, $commentIds) {
+                        $q->where(fn ($sub) => $sub->where('target_type', ReportTargetType::POST->value)->where('target_id', $postId));
+                        if ($commentIds !== []) {
+                            $q->orWhere(fn ($sub) => $sub->where('target_type', ReportTargetType::COMMENT->value)->whereIn('target_id', $commentIds));
+                        }
+                    })
+                    ->update([
+                        'status' => ModerationReportStatus::RESOLVED->value,
+                        'reviewed_by' => $actor->id,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            if ($current === PostStatus::PUBLISHED) {
+                CommunityTopic::whereKey($post->topic_id)->where('post_count', '>', 0)->decrement('post_count');
+            }
+
+            // Gỡ liên kết reply tự tham chiếu trước rồi xóa toàn bộ bình luận và bài viết khỏi DB.
+            CommunityComment::where('post_id', $postId)->whereNotNull('parent_comment_id')->update(['parent_comment_id' => null]);
+            CommunityComment::where('post_id', $postId)->delete();
+            $post->delete();
+
+            $this->audit->log($actor, $auditAction, 'COMMUNITY_POST', $postId, array_merge($extra, [
+                'title' => $post->title,
+                'from' => $current->value,
+                'permanent' => true,
+            ]));
+
+            if ($imageUrls !== []) {
+                DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($imageUrls));
+            }
+
+            $post->status = PostStatus::DELETED;
+
+            return $post;
+        });
+    }
+
     private function deleteTarget(CommunityPost|CommunityComment $target, User $moderator): void
     {
         if ($target instanceof CommunityPost) {
-            if ($target->status !== PostStatus::DELETED) {
-                $this->transitionPost($target, PostStatus::DELETED, $moderator, 'POST_DELETED');
-            }
+            $this->permanentlyDeletePost($target, $moderator, 'POST_DELETED', [], false);
 
             return;
         }
 
-        if ($target->status !== CommentStatus::DELETED) {
-            $target->update(['status' => CommentStatus::DELETED]);
-            $this->audit->log($moderator, 'COMMENT_DELETED', 'COMMUNITY_COMMENT', $target->id);
-
-            $commentPhotos = is_array($target->image_url) ? $target->image_url : [];
-            if ($commentPhotos !== []) {
-                DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($commentPhotos));
+        $commentId = (int) $target->id;
+        $childComments = CommunityComment::where('parent_comment_id', $commentId)->get();
+        $commentPhotos = is_array($target->image_url) ? $target->image_url : [];
+        foreach ($childComments as $child) {
+            if (is_array($child->image_url)) {
+                $commentPhotos = array_merge($commentPhotos, $child->image_url);
             }
+        }
+
+        CommunityComment::where('parent_comment_id', $commentId)->delete();
+        $target->delete();
+        $this->audit->log($moderator, 'COMMENT_DELETED', 'COMMUNITY_COMMENT', $commentId, ['permanent' => true]);
+
+        if ($commentPhotos !== []) {
+            DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($commentPhotos));
         }
     }
 

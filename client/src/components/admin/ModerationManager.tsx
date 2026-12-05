@@ -218,9 +218,9 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
         variant: 'default' as const,
       },
       DELETE: {
-        title: 'Xóa bài viết cộng đồng',
-        description: `Bạn có chắc chắn muốn xóa bài "${post.title}"?`,
-        confirmText: 'Xóa bài',
+        title: 'Xóa vĩnh viễn bài viết',
+        description: `Bạn có chắc chắn muốn xóa vĩnh viễn bài "${post.title}" khỏi cơ sở dữ liệu (gồm toàn bộ bình luận và ảnh trên Cloudinary)? Thao tác này không thể hoàn tác.`,
+        confirmText: 'Xóa vĩnh viễn',
         variant: 'destructive' as const,
       },
     };
@@ -271,6 +271,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
       const data = isApprove ? await moderationApi.approve(postId) : await moderationApi.reject(postId, reason);
       toast.success(data.message || (isApprove ? 'Đã duyệt món thành công' : 'Đã từ chối'));
       setPendingPosts((prev) => prev.filter((p) => p.id !== postId));
+      fetchAllPosts();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi thao tác');
       // Bài có thể đã được người khác xử lý: tải lại danh sách cho chính xác.
@@ -319,8 +320,9 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
       setProcessingReportId(reportId);
       const data = await moderationApi.resolve(reportId, action);
       toast.success(data.message || 'Xử lý thành công');
-      // Xác nhận vi phạm sẽ đóng mọi báo cáo cùng nội dung: tải lại hàng đợi.
+      // Xác nhận vi phạm sẽ đóng mọi báo cáo cùng nội dung: tải lại hàng đợi và danh sách bài viết.
       fetchReports();
+      fetchAllPosts();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi xử lý báo cáo');
     } finally {
@@ -454,7 +456,6 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                   { id: 'ALL', label: 'Tất cả' },
                   { id: 'PUBLISHED', label: 'Đang hiển thị' },
                   { id: 'HIDDEN', label: 'Đang ẩn' },
-                  { id: 'DELETED', label: 'Đã xóa' },
                 ] as const
               ).map((st) => (
                 <button
@@ -597,18 +598,16 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
                           </Button>
                         )}
 
-                        {post.status !== 'DELETED' && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={isProcessing}
-                            onClick={() => handleManagePostAction(post, 'DELETE')}
-                            className="h-8 text-xs font-bold rounded-xl gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
-                          >
-                            <FontAwesomeIcon icon={faTrashCan} className="text-[11px]" />
-                            <span>Xóa</span>
-                          </Button>
-                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={isProcessing}
+                          onClick={() => handleManagePostAction(post, 'DELETE')}
+                          className="h-8 text-xs font-bold rounded-xl gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        >
+                          <FontAwesomeIcon icon={faTrashCan} className="text-[11px]" />
+                          <span>Xóa</span>
+                        </Button>
                       </div>
                     </div>
                   </div>
