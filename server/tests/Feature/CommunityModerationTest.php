@@ -216,7 +216,7 @@ test('editing a post as a moderator is audited with the changed fields', functio
         ->assertOk()
         ->assertJsonPath('data.title', 'Tiêu đề đã sửa');
 
-    $log = AuditLog::where('action', 'POST_EDITED')->where('target_id', $post->id)->firstOrFail();
+    $log = AuditLog::where('action', 'POST_UPDATED')->where('target_id', $post->id)->firstOrFail();
     expect($log->actor_id)->toBe($this->moderator->id)
         ->and($log->meta['fields'] ?? null)->toBe(['title']);
 });

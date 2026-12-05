@@ -90,7 +90,7 @@ class ModerationService
                 CommunityTopic::whereKey($post->topic_id)->increment('post_count');
             }
 
-            $this->audit->log($moderator, 'POST_EDITED', 'COMMUNITY_POST', $post->id, ['fields' => $changes]);
+            $this->audit->log($moderator, 'POST_UPDATED', 'COMMUNITY_POST', $post->id, ['fields' => $changes]);
 
             return $post;
         });
