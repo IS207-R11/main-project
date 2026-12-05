@@ -18,13 +18,26 @@ import {
   faCheckCircle,
   faXmark,
   faBookOpen,
+  faNewspaper,
+  faPencil,
+  faEye,
+  faMagnifyingGlass,
 } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useAuth } from '@/context/AuthContext';
-import { moderationApi } from '@/api';
+import { communityApi, moderationApi } from '@/api';
+import type { PostStatus } from '@/api/types/community';
 
 interface ModerationReportItem {
   id: number;
@@ -63,8 +76,25 @@ type ModerationManagerProps = Record<string, never>;
 export const ModerationManager: React.FC<ModerationManagerProps> = () => {
   const { confirm } = useConfirm();
   const { isAdmin } = useAuth();
-  // Main view tab: 'PENDING_POSTS' (Chờ duyệt món mới) vs 'REPORTS' (Báo cáo vi phạm)
-  const [subTab, setSubTab] = useState<'PENDING_POSTS' | 'REPORTS'>('PENDING_POSTS');
+  // Main view tab: 'ALL_POSTS' (Quản lý bài viết), 'PENDING_POSTS' (Món chờ duyệt), 'REPORTS' (Báo cáo vi phạm)
+  const [subTab, setSubTab] = useState<'ALL_POSTS' | 'PENDING_POSTS' | 'REPORTS'>('ALL_POSTS');
+
+  // All Posts management state
+  const [allPosts, setAllPosts] = useState<PendingPostItem[]>([]);
+  const [allPostsTotal, setAllPostsTotal] = useState<number>(0);
+  const [loadingAllPosts, setLoadingAllPosts] = useState(true);
+  const [postStatusFilter, setPostStatusFilter] = useState<PostStatus | 'ALL'>('ALL');
+  const [postSearch, setPostSearch] = useState('');
+  const [topics, setTopics] = useState<{ id: number; title: string }[]>([]);
+
+  // Edit Post modal state
+  const [editingPost, setEditingPost] = useState<PendingPostItem | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editTopicId, setEditTopicId] = useState<number>(1);
+  const [editServings, setEditServings] = useState<number>(4);
+  const [editCookTime, setEditCookTime] = useState('');
+  const [editStory, setEditStory] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Pending Posts state
   const [pendingPosts, setPendingPosts] = useState<PendingPostItem[]>([]);
@@ -76,6 +106,21 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
   const [loadingReports, setLoadingReports] = useState(true);
   const [filterType, setFilterType] = useState<'ALL' | 'POST' | 'COMMENT'>('ALL');
   const [processingReportId, setProcessingReportId] = useState<number | null>(null);
+
+  // Fetch All Community Posts
+  const fetchAllPosts = useCallback(async () => {
+    try {
+      setLoadingAllPosts(true);
+      const data = await moderationApi.posts(postStatusFilter, 1, 50, postSearch.trim() || undefined);
+      setAllPosts((data.data || []) as unknown as PendingPostItem[]);
+      setAllPostsTotal(data.total ?? (data.data?.length || 0));
+    } catch (e) {
+      console.error('Failed to load community posts:', e);
+      toast.error('Lỗi khi tải danh sách bài viết cộng đồng');
+    } finally {
+      setLoadingAllPosts(false);
+    }
+  }, [postStatusFilter, postSearch]);
 
   // Fetch Pending Posts
   const fetchPendingPosts = useCallback(async () => {
@@ -108,7 +153,100 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
   useEffect(() => {
     fetchPendingPosts();
     fetchReports();
+    communityApi
+      .listTopics()
+      .then((res) => setTopics(res.data || []))
+      .catch(() => {});
   }, [fetchPendingPosts, fetchReports]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      fetchAllPosts();
+    }, 250);
+    return () => clearTimeout(t);
+  }, [fetchAllPosts]);
+
+  const openEditModal = (post: PendingPostItem) => {
+    setEditingPost(post);
+    setEditTitle(post.title);
+    setEditTopicId(post.topic_id || topics[0]?.id || 1);
+    setEditServings(post.servings || 2);
+    setEditCookTime(post.cook_time || '');
+    setEditStory(post.story || '');
+  };
+
+  const handleSaveEditPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPost) return;
+    if (!editTitle.trim()) {
+      toast.error('Vui lòng nhập tiêu đề bài viết');
+      return;
+    }
+
+    try {
+      setSavingEdit(true);
+      const res = await moderationApi.updatePost(editingPost.id, {
+        title: editTitle.trim(),
+        topic_id: editTopicId,
+        servings: editServings || 2,
+        cook_time: editCookTime.trim() || null,
+        story: editStory.trim() || null,
+      });
+      toast.success(res.message || 'Đã cập nhật bài viết thành công.');
+      setEditingPost(null);
+      fetchAllPosts();
+      fetchPendingPosts();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi cập nhật bài viết');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleManagePostAction = async (post: PendingPostItem, action: 'HIDE' | 'PUBLISH' | 'DELETE') => {
+    const configMap = {
+      HIDE: {
+        title: 'Ẩn bài viết',
+        description: `Ẩn bài "${post.title}" khỏi trang Cộng đồng?`,
+        confirmText: 'Ẩn bài',
+        variant: 'default' as const,
+      },
+      PUBLISH: {
+        title: 'Hiển thị lại bài viết',
+        description: `Công khai lại bài "${post.title}" lên Cộng đồng?`,
+        confirmText: 'Hiển thị',
+        variant: 'default' as const,
+      },
+      DELETE: {
+        title: 'Xóa bài viết cộng đồng',
+        description: `Bạn có chắc chắn muốn xóa bài "${post.title}"?`,
+        confirmText: 'Xóa bài',
+        variant: 'destructive' as const,
+      },
+    };
+    const ok = await confirm(configMap[action]);
+    if (!ok) return;
+
+    try {
+      setProcessingPostId(post.id);
+      if (action === 'HIDE') {
+        const res = await moderationApi.hidePost(post.id);
+        toast.success(res.message || 'Đã ẩn bài viết.');
+      } else if (action === 'PUBLISH') {
+        const res = await moderationApi.approve(post.id);
+        toast.success(res.message || 'Đã công khai bài viết.');
+      } else {
+        const res = await communityApi.deletePost(post.id);
+        toast.success(res.message || 'Đã xóa bài viết.');
+      }
+      fetchAllPosts();
+      fetchPendingPosts();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi thao tác bài viết');
+    } finally {
+      setProcessingPostId(null);
+    }
+  };
 
   // Handle Approve / Reject post
   const handlePostAction = async (postId: number, action: 'APPROVE' | 'REJECT') => {
@@ -202,16 +340,37 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
       <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
         <FontAwesomeIcon icon={faShieldHalved} className="text-amber-600 text-base mt-0.5 shrink-0" />
         <div className="space-y-1">
-          <p className="font-bold">Quy chuẩn Kiểm Duyệt Cộng Đồng Bếp Việt</p>
+          <p className="font-bold">Quản Lý & Kiểm Duyệt Cộng Đồng Bếp Việt</p>
           <p className="leading-relaxed text-muted-foreground">
-            Mọi món ăn mới do thành viên đăng tải sẽ ở trạng thái <strong>Chờ duyệt (PENDING)</strong> cho đến khi Quản trị viên thẩm định và bấm <strong>Duyệt món (Accept)</strong>. Ngoài ra, hệ thống tự động ẩn nội dung bị từ 3 báo cáo trở lên.
+            Công thức mới từ thành viên được <strong>xuất bản ngay</strong>. Quản trị viên có thể quản lý, chỉnh sửa, ẩn hoặc xóa bài viết tại tab <strong>Quản Lý Bài Viết</strong> và xử lý các nội dung bị báo cáo vi phạm.
           </p>
         </div>
       </div>
 
       {/* Main SubTab Switcher */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setSubTab('ALL_POSTS')}
+            className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
+              subTab === 'ALL_POSTS'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'bg-muted hover:bg-muted/80 text-foreground'
+            }`}
+          >
+            <FontAwesomeIcon icon={faNewspaper} />
+            <span>Quản Lý Bài Viết</span>
+            <span
+              className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
+                subTab === 'ALL_POSTS'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-primary/10 text-primary'
+              }`}
+            >
+              {allPostsTotal}
+            </span>
+          </button>
+
           <button
             onClick={() => setSubTab('PENDING_POSTS')}
             className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
@@ -257,6 +416,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
 
         <Button
           onClick={() => {
+            fetchAllPosts();
             fetchPendingPosts();
             fetchReports();
           }}
@@ -268,6 +428,196 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
           Làm mới
         </Button>
       </div>
+
+      {/* ================= VIEW 0: ALL COMMUNITY POSTS MANAGEMENT ================= */}
+      {subTab === 'ALL_POSTS' && (
+        <div className="space-y-4">
+          {/* Search & Status Filter */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3.5 rounded-2xl border border-border">
+            <div className="relative flex-1 max-w-md">
+              <FontAwesomeIcon
+                icon={faMagnifyingGlass}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs"
+              />
+              <Input
+                type="text"
+                placeholder="Tìm theo tiêu đề hoặc nội dung bài viết..."
+                value={postSearch}
+                onChange={(e) => setPostSearch(e.target.value)}
+                className="pl-8 h-9 text-xs"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'ALL', label: 'Tất cả' },
+                  { id: 'PUBLISHED', label: 'Đang hiển thị' },
+                  { id: 'HIDDEN', label: 'Đang ẩn' },
+                  { id: 'DELETED', label: 'Đã xóa' },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setPostStatusFilter(st.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    postStatusFilter === st.id
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loadingAllPosts ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div key={idx} className="p-4 rounded-2xl bg-card border border-border space-y-3">
+                  <Skeleton className="h-5 w-48 rounded-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+              ))}
+            </div>
+          ) : allPosts.length === 0 ? (
+            <div className="text-center py-14 p-8 rounded-2xl bg-card border border-border text-muted-foreground text-xs space-y-2">
+              <FontAwesomeIcon icon={faNewspaper} className="text-3xl text-muted-foreground/40 mb-2 block mx-auto" />
+              <p className="font-bold text-sm text-foreground">Không tìm thấy bài viết nào</p>
+              <p>Thử đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {allPosts.map((post) => {
+                const isProcessing = processingPostId === post.id;
+                const firstStepWithImage = post.steps?.find((s) => s.image || s.image_url);
+                const statusBadge =
+                  post.status === 'PUBLISHED'
+                    ? { text: 'Đang hiển thị', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' }
+                    : post.status === 'HIDDEN'
+                    ? { text: 'Đang ẩn', cls: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30' }
+                    : post.status === 'DELETED'
+                    ? { text: 'Đã xóa', cls: 'bg-destructive/15 text-destructive border-destructive/30' }
+                    : { text: 'Chờ duyệt', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' };
+
+                return (
+                  <div
+                    key={post.id}
+                    className="p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-primary/40 transition-all space-y-3"
+                  >
+                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${statusBadge.cls}`}>
+                            {statusBadge.text}
+                          </Badge>
+                          {post.topic_title && (
+                            <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold">
+                              {post.topic_title}
+                            </Badge>
+                          )}
+                          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <FontAwesomeIcon icon={faClock} className="text-[10px]" />
+                            {new Date(post.created_at).toLocaleString('vi-VN')}
+                          </span>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base font-extrabold text-foreground line-clamp-1">{post.title}</h3>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                            <span>
+                              Tác giả: <strong className="text-foreground">{post.author_name || 'Thành viên'}</strong>
+                            </span>
+                            <span>• {post.servings} người</span>
+                            <span>• {post.cook_time || '30 phút'}</span>
+                          </div>
+                        </div>
+
+                        {post.story && (
+                          <p className="text-xs text-muted-foreground italic line-clamp-2">{post.story}</p>
+                        )}
+                      </div>
+
+                      {firstStepWithImage && (
+                        <img
+                          src={firstStepWithImage.image || firstStepWithImage.image_url}
+                          alt={post.title}
+                          className="w-20 h-20 rounded-xl object-cover border border-border shrink-0"
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+                      <Link href={`/cong-dong/bai-viet/${post.id}`} target="_blank">
+                        <Button size="sm" variant="outline" className="h-8 text-xs font-bold rounded-xl gap-1.5">
+                          <FontAwesomeIcon icon={faBookOpen} className="text-[11px]" />
+                          <span>Xem bài</span>
+                        </Button>
+                      </Link>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {post.status !== 'DELETED' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isProcessing}
+                            onClick={() => openEditModal(post)}
+                            className="h-8 text-xs font-bold rounded-xl gap-1.5"
+                          >
+                            <FontAwesomeIcon icon={faPencil} className="text-[11px]" />
+                            <span>Sửa</span>
+                          </Button>
+                        )}
+
+                        {post.status === 'PUBLISHED' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isProcessing}
+                            onClick={() => handleManagePostAction(post, 'HIDE')}
+                            className="h-8 text-xs font-bold rounded-xl gap-1.5 text-amber-600 border-amber-500/30 hover:bg-amber-500/10"
+                          >
+                            <FontAwesomeIcon icon={faEyeSlash} className="text-[11px]" />
+                            <span>Ẩn bài</span>
+                          </Button>
+                        )}
+
+                        {(post.status === 'HIDDEN' || post.status === 'PENDING') && (
+                          <Button
+                            size="sm"
+                            disabled={isProcessing}
+                            onClick={() => handleManagePostAction(post, 'PUBLISH')}
+                            className="h-8 text-xs font-bold rounded-xl gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                          >
+                            <FontAwesomeIcon icon={faEye} className="text-[11px]" />
+                            <span>Hiện lại</span>
+                          </Button>
+                        )}
+
+                        {post.status !== 'DELETED' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isProcessing}
+                            onClick={() => handleManagePostAction(post, 'DELETE')}
+                            className="h-8 text-xs font-bold rounded-xl gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+                          >
+                            <FontAwesomeIcon icon={faTrashCan} className="text-[11px]" />
+                            <span>Xóa</span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ================= VIEW 1: PENDING POSTS ================= */}
       {subTab === 'PENDING_POSTS' && (
@@ -579,6 +929,88 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
           )}
         </div>
       )}
+
+      {/* Edit Post Dialog */}
+      <Dialog open={Boolean(editingPost)} onOpenChange={(open) => !open && setEditingPost(null)}>
+        <DialogContent className="max-w-lg rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-black">Chỉnh Sửa Bài Viết Cộng Đồng</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Cập nhật tiêu đề, chủ đề, khẩu phần, thời gian nấu hoặc mô tả câu chuyện món ăn.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveEditPost} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">Tiêu đề (*)</label>
+              <Input
+                required
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Chủ đề</label>
+                <select
+                  value={editTopicId}
+                  onChange={(e) => setEditTopicId(Number(e.target.value))}
+                  className="w-full h-9 rounded-xl border border-input bg-background px-2.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  {topics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Khẩu phần</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={editServings}
+                  onChange={(e) => setEditServings(Number(e.target.value))}
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground">Thời gian nấu</label>
+                <Input
+                  value={editCookTime}
+                  onChange={(e) => setEditCookTime(e.target.value)}
+                  placeholder="VD: 30 phút"
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">Câu chuyện / Mô tả</label>
+              <textarea
+                rows={3}
+                value={editStory}
+                onChange={(e) => setEditStory(e.target.value)}
+                className="w-full rounded-xl border border-input bg-background p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPost(null)} disabled={savingEdit}>
+                Hủy
+              </Button>
+              <Button type="submit" size="sm" disabled={savingEdit} className="font-bold">
+                {savingEdit ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

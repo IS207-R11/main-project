@@ -102,6 +102,8 @@ Route::middleware('jwt.auth')->group(function () {
         Route::get('/moderation/reports', [ModerationController::class, 'queue']);
         Route::post('/moderation/reports/{moderationReport}/resolve', [ModerationController::class, 'resolve'])->whereNumber('moderationReport');
         Route::get('/moderation/posts', [ModerationController::class, 'posts']);
+        Route::put('/moderation/posts/{post}', [ModerationController::class, 'updatePost'])->whereNumber('post');
+        Route::post('/moderation/posts/{post}/hide', [ModerationController::class, 'hidePost'])->whereNumber('post');
         Route::post('/moderation/posts/{post}/approve', [ModerationController::class, 'approve'])->whereNumber('post');
         Route::post('/moderation/posts/{post}/reject', [ModerationController::class, 'reject'])->whereNumber('post');
 

@@ -17,12 +17,15 @@ import {
   faCheck,
   faUser,
   faShareNodes,
+  faSpinner,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import imageCompression from 'browser-image-compression';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ReportModal } from '@/components/community/ReportModal';
 import { useAuth } from '@/context/AuthContext';
-import { communityApi } from '@/api';
+import { communityApi, uploadApi } from '@/api';
 
 export default function PostDetailPage() {
   const params = useParams();
@@ -44,6 +47,7 @@ export default function PostDetailPage() {
   // New comment
   const [commentContent, setCommentContent] = useState('');
   const [cooksnapPhoto, setCooksnapPhoto] = useState('');
+  const [uploadingCooksnap, setUploadingCooksnap] = useState(false);
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
 
   // Report modal
@@ -72,6 +76,47 @@ export default function PostDetailPage() {
     // Tải lại khi đăng nhập/đăng xuất: bài chờ duyệt chỉ tác giả và kiểm duyệt viên xem được.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isAuthenticated]);
+
+  const handleCooksnapUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    e.target.value = '';
+    if (!rawFile) return;
+
+    if (!requireLogin('Đăng nhập để tải ảnh Cooksnap lên nhé!')) return;
+
+    if (!rawFile.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn tệp hình ảnh hợp lệ.');
+      return;
+    }
+
+    setUploadingCooksnap(true);
+    try {
+      let fileToUpload: File = rawFile;
+      if (rawFile.size > 1.5 * 1024 * 1024) {
+        fileToUpload = await imageCompression(rawFile, {
+          maxSizeMB: 1.5,
+          maxWidthOrHeight: 1600,
+          useWebWorker: true,
+        });
+      }
+      if (fileToUpload.size >= 5 * 1024 * 1024) {
+        toast.error('Ảnh vượt quá giới hạn 5MB. Vui lòng chọn ảnh nhỏ hơn.');
+        return;
+      }
+
+      const res = await uploadApi.uploadImage(fileToUpload);
+      const uploadedUrl = res.data?.secure_url || res.data?.url || '';
+      if (!uploadedUrl) {
+        throw new Error('Không nhận được đường dẫn ảnh từ Cloudinary.');
+      }
+      setCooksnapPhoto(uploadedUrl);
+      toast.success('Đã tải ảnh Cooksnap lên thành công!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi tải ảnh lên Cloudinary.');
+    } finally {
+      setUploadingCooksnap(false);
+    }
+  };
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,6 +177,7 @@ export default function PostDetailPage() {
 
   const isOwner = currentUserId !== null && post.author_id === currentUserId;
   const canDelete = isOwner || isModerator;
+  const isPublished = !post.status || post.status === 'PUBLISHED';
   const cooksnaps = (post.comments || []).filter((c: any) => c.photos && c.photos.length > 0);
 
   return (
@@ -296,8 +342,8 @@ export default function PostDetailPage() {
           </div>
         </section>
 
-        {/* Cooksnap Section Highlight */}
-        {cooksnaps.length > 0 && (
+        {/* Cooksnap Section Highlight (only when published) */}
+        {isPublished && cooksnaps.length > 0 && (
           <section className="bg-gradient-to-br from-orange-500/10 to-amber-500/10 p-6 rounded-3xl border border-orange-500/20 space-y-4">
             <div className="flex items-center gap-2 text-xs font-black text-orange-600 uppercase tracking-wider">
               <FontAwesomeIcon icon={faCamera} />
@@ -319,7 +365,8 @@ export default function PostDetailPage() {
           </section>
         )}
 
-        {/* Comments Section */}
+        {/* Comments Section (hidden when post is pending/hidden/deleted) */}
+        {isPublished && (
         <section className="bg-card p-6 sm:p-7 rounded-3xl border border-border shadow-xs space-y-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="text-lg font-black text-foreground flex items-center gap-2">
@@ -339,22 +386,56 @@ export default function PostDetailPage() {
               className="w-full bg-card border border-border rounded-xl p-3 text-xs font-medium focus:outline-none focus:border-primary resize-none"
             />
 
+            {cooksnapPhoto && (
+              <div className="relative inline-block">
+                <img
+                  src={cooksnapPhoto}
+                  alt="Ảnh Cooksnap đã tải lên"
+                  className="h-24 w-24 rounded-2xl object-cover border border-border shadow-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setCooksnapPhoto('')}
+                  className="absolute -top-2 -right-2 size-6 rounded-full bg-destructive text-white flex items-center justify-center shadow-md hover:brightness-110 cursor-pointer"
+                  title="Xóa ảnh Cooksnap"
+                >
+                  <FontAwesomeIcon icon={faXmark} className="text-[10px]" />
+                </button>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-1">
-                <FontAwesomeIcon icon={faCamera} className="text-muted-foreground text-xs" />
-                <input
-                  type="url"
-                  value={cooksnapPhoto}
-                  onChange={(e) => setCooksnapPhoto(e.target.value)}
-                  placeholder="Link ảnh bạn đã nấu thử món này (Cooksnap)..."
-                  className="w-full bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-primary text-muted-foreground"
-                />
+                <label
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-bold text-foreground transition-colors ${
+                    uploadingCooksnap ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                  }`}
+                >
+                  <FontAwesomeIcon
+                    icon={uploadingCooksnap ? faSpinner : faCamera}
+                    className={`text-primary text-xs ${uploadingCooksnap ? 'animate-spin' : ''}`}
+                  />
+                  <span>
+                    {uploadingCooksnap
+                      ? 'Đang tải ảnh lên...'
+                      : cooksnapPhoto
+                      ? 'Đổi ảnh Cooksnap'
+                      : 'Tải ảnh Cooksnap (tùy chọn)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                    disabled={uploadingCooksnap}
+                    onChange={handleCooksnapUpload}
+                    className="hidden"
+                  />
+                </label>
               </div>
 
               <Button
                 type="submit"
                 size="sm"
-                disabled={isSubmittingComment}
+                disabled={isSubmittingComment || uploadingCooksnap}
                 className="rounded-xl text-xs font-bold bg-primary text-white shrink-0 self-end sm:self-auto"
               >
                 <FontAwesomeIcon icon={faPaperPlane} className="mr-1.5 text-xs" />
@@ -415,6 +496,7 @@ export default function PostDetailPage() {
             )}
           </div>
         </section>
+        )}
       </div>
 
       {/* Report Modal */}

@@ -122,22 +122,34 @@ class ModerationController extends Controller
 
     #[OA\Get(
         path: '/moderation/posts',
-        summary: 'Danh sách bài viết theo trạng thái để kiểm duyệt (mặc định PENDING)',
+        summary: 'Danh sách bài viết cộng đồng để quản lý/kiểm duyệt (hỗ trợ ALL và tìm kiếm)',
         security: [['bearerAuth' => []]],
         tags: ['Moderation'],
-        parameters: [new OA\Parameter(name: 'status', in: 'query', schema: new OA\Schema(type: 'string', enum: ['PENDING', 'PUBLISHED', 'HIDDEN', 'DELETED']))],
+        parameters: [new OA\Parameter(name: 'status', in: 'query', schema: new OA\Schema(type: 'string', enum: ['ALL', 'PENDING', 'PUBLISHED', 'HIDDEN', 'DELETED']))],
         responses: [new OA\Response(response: 200, description: '{status, data, total}')]
     )]
     public function posts(Request $request): JsonResponse
     {
         $request->validate([
-            'status' => ['nullable', Rule::enum(PostStatus::class)],
+            'status' => ['nullable', Rule::in(['ALL', 'PENDING', 'PUBLISHED', 'HIDDEN', 'DELETED'])],
+            'search' => ['nullable', 'string', 'max:200'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $status = $request->query('status', PostStatus::PENDING->value);
+        $search = trim((string) $request->query('search', ''));
 
-        $query = CommunityPost::query()->where('status', $status);
+        $query = CommunityPost::query();
+        if ($status !== 'ALL') {
+            $query->where('status', $status);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('story', 'like', "%{$search}%");
+            });
+        }
+
         $total = (clone $query)->count();
 
         $posts = $query
@@ -150,6 +162,54 @@ class ModerationController extends Controller
             'status' => 'success',
             'data' => CommunityPostResource::collection($posts),
             'total' => $total,
+        ]);
+    }
+
+    /**
+     * Sửa nội dung bài viết cộng đồng (ADMIN, MODERATOR).
+     */
+    public function updatePost(Request $request, CommunityPost $post): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:255'],
+            'topic_id' => ['nullable', 'integer', 'exists:community_topics,id'],
+            'story' => ['nullable', 'string', 'max:5000'],
+            'servings' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'cook_time' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $post->update([
+            'title' => trim($validated['title']),
+            'topic_id' => $validated['topic_id'] ?? $post->topic_id,
+            'story' => array_key_exists('story', $validated) ? ($validated['story'] ?? null) : $post->story,
+            'servings' => $validated['servings'] ?? $post->servings,
+            'cook_time' => array_key_exists('cook_time', $validated) ? ($validated['cook_time'] ?? $post->cook_time) : $post->cook_time,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Đã cập nhật bài viết cộng đồng thành công.',
+            'data' => new CommunityPostResource($post->fresh(['author:id,display_name,avatar_url', 'topic:id,title'])),
+        ]);
+    }
+
+    /**
+     * Ẩn bài viết cộng đồng (PUBLISHED → HIDDEN).
+     */
+    public function hidePost(Request $request, CommunityPost $post): JsonResponse
+    {
+        if ($post->status !== PostStatus::HIDDEN) {
+            $post->update([
+                'status' => PostStatus::HIDDEN,
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+            ]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Đã ẩn bài viết khỏi Cộng đồng.',
+            'data' => new CommunityPostResource($post->fresh(['author:id,display_name,avatar_url', 'topic:id,title'])),
         ]);
     }
 

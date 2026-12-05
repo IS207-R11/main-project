@@ -35,6 +35,7 @@ class ModerationService
     public function __construct(
         private AuditLogger $audit,
         private JwtService $jwt,
+        private CloudinaryImageCleaner $imageCleaner,
     ) {}
 
     public function approvePost(CommunityPost $post, User $moderator): CommunityPost
@@ -197,6 +198,13 @@ class ModerationService
                 'to' => $next->value,
             ]));
 
+            if ($next === PostStatus::DELETED) {
+                $imageUrls = $this->collectPostImageUrls($post);
+                if ($imageUrls !== []) {
+                    DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($imageUrls));
+                }
+            }
+
             return $post;
         });
     }
@@ -248,7 +256,49 @@ class ModerationService
         if ($target->status !== CommentStatus::DELETED) {
             $target->update(['status' => CommentStatus::DELETED]);
             $this->audit->log($moderator, 'COMMENT_DELETED', 'COMMUNITY_COMMENT', $target->id);
+
+            $commentPhotos = is_array($target->image_url) ? $target->image_url : [];
+            if ($commentPhotos !== []) {
+                DB::afterCommit(fn () => $this->imageCleaner->deleteUrls($commentPhotos));
+            }
         }
+    }
+
+    /**
+     * Thu thập toàn bộ URL ảnh bước nấu và ảnh Cooksnap trong bình luận của bài viết.
+     *
+     * @return list<string>
+     */
+    private function collectPostImageUrls(CommunityPost $post): array
+    {
+        $urls = [];
+        $steps = is_array($post->steps_json) ? $post->steps_json : [];
+        foreach ($steps as $step) {
+            if (! is_array($step)) {
+                continue;
+            }
+            foreach (['image', 'image_url'] as $key) {
+                if (! empty($step[$key]) && is_string($step[$key])) {
+                    $urls[] = $step[$key];
+                }
+            }
+        }
+
+        $commentPhotos = CommunityComment::where('post_id', $post->id)
+            ->whereNotNull('image_url')
+            ->pluck('image_url');
+
+        foreach ($commentPhotos as $photos) {
+            if (is_array($photos)) {
+                foreach ($photos as $photoUrl) {
+                    if (is_string($photoUrl) && $photoUrl !== '') {
+                        $urls[] = $photoUrl;
+                    }
+                }
+            }
+        }
+
+        return $urls;
     }
 
     private function findTarget(ReportTargetType $type, int $id): CommunityPost|CommunityComment|null

@@ -9,6 +9,7 @@ use App\Http\Resources\SystemDishResource;
 use App\Models\NutritionIngredient;
 use App\Models\SystemDish;
 use App\Services\AuditLogger;
+use App\Services\CloudinaryImageCleaner;
 use App\Services\DishIngredientParser;
 use App\Services\DishQueryService;
 use App\Services\NutritionCalculator;
@@ -32,6 +33,7 @@ class SystemDishController extends Controller
         private DishQueryService $dishes,
         private NutritionCalculator $calculator,
         private AuditLogger $audit,
+        private CloudinaryImageCleaner $imageCleaner,
     ) {}
 
     #[OA\Get(
@@ -182,13 +184,19 @@ class SystemDishController extends Controller
     )]
     public function destroy(Request $request, SystemDish $dish): JsonResponse
     {
-        DB::transaction(function () use ($dish, $request) {
+        $imageUrl = $dish->image_url;
+
+        DB::transaction(function () use ($dish, $request, $imageUrl) {
             $dish->interactions()->delete();
             $dish->dishIngredients()->delete();
             DB::table('user_eaten_dishes')->where('dish_id', $dish->id)->delete();
             $dish->delete();
 
             $this->audit->log($request->user(), 'SYSTEM_DISH_DELETED', 'SYSTEM_DISH', $dish->id, ['title' => $dish->title]);
+
+            if (! empty($imageUrl)) {
+                DB::afterCommit(fn () => $this->imageCleaner->deleteUrl($imageUrl));
+            }
         });
 
         $this->bumpCacheVersion();

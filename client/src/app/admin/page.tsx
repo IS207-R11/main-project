@@ -249,7 +249,7 @@ export default function AdminPage() {
               className="max-w-4xl"
               tabs={[
                 { value: 'dashboard', label: 'Tổng Quan', icon: <FontAwesomeIcon icon={faChartLine} /> },
-                { value: 'moderation', label: 'Kiểm Duyệt Cộng Đồng', icon: <FontAwesomeIcon icon={faShieldHalved} /> },
+                { value: 'moderation', label: 'Quản Lý Cộng Đồng', icon: <FontAwesomeIcon icon={faShieldHalved} /> },
                 ...(isAdmin
                   ? [{ value: 'system_dishes', label: 'Món Chuẩn Vị', icon: <FontAwesomeIcon icon={faUtensils} /> }]
                   : []),

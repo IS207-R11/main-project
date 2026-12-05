@@ -64,10 +64,26 @@ export const moderationApi = {
       body: { action },
     }),
 
-  /** GET /moderation/posts?status= (ADMIN, MODERATOR) */
-  posts: (status: PostStatus = 'PENDING', page = 1, perPage = 50) =>
+  /** GET /moderation/posts?status=&search= (ADMIN, MODERATOR) */
+  posts: (status: PostStatus | 'ALL' = 'PENDING', page = 1, perPage = 50, search?: string) =>
     apiClient<{ status: 'success'; data: CommunityPost[]; total: number }>('/moderation/posts', {
-      params: { status, page, per_page: perPage },
+      params: { status, page, per_page: perPage, search: search || undefined },
+    }),
+
+  /** PUT /moderation/posts/{id} (ADMIN, MODERATOR) */
+  updatePost: (
+    postId: number,
+    data: { title: string; topic_id?: number; story?: string | null; servings?: number; cook_time?: string | null }
+  ) =>
+    apiClient<{ status: 'success'; message: string; data: CommunityPost }>(`/moderation/posts/${postId}`, {
+      method: 'PUT',
+      body: data,
+    }),
+
+  /** POST /moderation/posts/{id}/hide (ADMIN, MODERATOR) */
+  hidePost: (postId: number) =>
+    apiClient<{ status: 'success'; message: string; data: CommunityPost }>(`/moderation/posts/${postId}/hide`, {
+      method: 'POST',
     }),
 
   /** POST /moderation/posts/{id}/approve */

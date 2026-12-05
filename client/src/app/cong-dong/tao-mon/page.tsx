@@ -12,10 +12,13 @@ import {
   faUtensils,
   faCamera,
   faFloppyDisk,
+  faSpinner,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import imageCompression from 'browser-image-compression';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
-import { communityApi } from '@/api';
+import { communityApi, uploadApi } from '@/api';
 
 export default function CreateRecipePage() {
   const router = useRouter();
@@ -41,6 +44,7 @@ export default function CreateRecipePage() {
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingSteps, setUploadingSteps] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     communityApi
@@ -90,6 +94,52 @@ export default function CreateRecipePage() {
     setSteps(next);
   };
 
+  const handleStepImageUpload = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    e.target.value = '';
+    if (!rawFile) return;
+
+    if (!isAuthenticated) {
+      toast.info('Vui lòng đăng nhập để tải ảnh lên.');
+      openAuthModal('login');
+      return;
+    }
+
+    if (!rawFile.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn tệp hình ảnh hợp lệ (JPG, PNG, WEBP, GIF).');
+      return;
+    }
+
+    setUploadingSteps((prev) => ({ ...prev, [index]: true }));
+    try {
+      let fileToUpload: File = rawFile;
+      if (rawFile.size > 1.5 * 1024 * 1024) {
+        fileToUpload = await imageCompression(rawFile, {
+          maxSizeMB: 1.5,
+          maxWidthOrHeight: 1600,
+          useWebWorker: true,
+        });
+      }
+
+      if (fileToUpload.size >= 5 * 1024 * 1024) {
+        toast.error('Ảnh vượt quá giới hạn 5MB. Vui lòng chọn ảnh nhỏ hơn.');
+        return;
+      }
+
+      const res = await uploadApi.uploadImage(fileToUpload);
+      const uploadedUrl = res.data?.secure_url || res.data?.url || '';
+      if (!uploadedUrl) {
+        throw new Error('Không nhận được đường dẫn ảnh từ Cloudinary.');
+      }
+      updateStep(index, 'image', uploadedUrl);
+      toast.success(`Đã tải ảnh cho Bước ${index + 1} lên thành công!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi tải ảnh lên Cloudinary.');
+    } finally {
+      setUploadingSteps((prev) => ({ ...prev, [index]: false }));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
@@ -126,7 +176,7 @@ export default function CreateRecipePage() {
         ingredients: filteredIngredients,
         steps: filteredSteps.map((s) => ({ text: s.text.trim(), image: s.image.trim() || null })),
       });
-      toast.success('Đã gửi công thức thành công! Món của bạn đang chờ kiểm duyệt để hiển thị.');
+      toast.success('Đã đăng công thức lên cộng đồng thành công!');
       router.push(`/cong-dong/bai-viet/${data.data.id}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi khi đăng bài.');
@@ -313,15 +363,54 @@ export default function CreateRecipePage() {
                     className="w-full bg-card border border-border rounded-xl p-3 text-xs font-medium focus:outline-none focus:border-primary resize-none"
                   />
 
-                  <div className="flex items-center gap-2">
-                    <FontAwesomeIcon icon={faCamera} className="text-muted-foreground text-xs" />
-                    <input
-                      type="url"
-                      value={st.image}
-                      onChange={(e) => updateStep(idx, 'image', e.target.value)}
-                      placeholder="Link ảnh minh họa cho bước này (tùy chọn)..."
-                      className="w-full bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-primary text-muted-foreground"
-                    />
+                  <div className="space-y-2.5">
+                    {st.image ? (
+                      <div className="relative inline-block">
+                        <img
+                          src={st.image}
+                          alt={`Ảnh minh họa bước ${st.step}`}
+                          className="max-h-44 rounded-2xl object-cover border border-border shadow-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateStep(idx, 'image', '')}
+                          className="absolute -top-2 -right-2 size-6 rounded-full bg-destructive text-white flex items-center justify-center shadow-md hover:brightness-110 cursor-pointer"
+                          title="Xóa ảnh"
+                        >
+                          <FontAwesomeIcon icon={faXmark} className="text-[10px]" />
+                        </button>
+                      </div>
+                    ) : null}
+
+                    <div className="flex items-center gap-2">
+                      <label
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-bold text-foreground transition-colors ${
+                          uploadingSteps[idx] ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+                        }`}
+                      >
+                        <FontAwesomeIcon
+                          icon={uploadingSteps[idx] ? faSpinner : faCamera}
+                          className={`text-primary text-xs ${uploadingSteps[idx] ? 'animate-spin' : ''}`}
+                        />
+                        <span>
+                          {uploadingSteps[idx]
+                            ? 'Đang tải ảnh lên...'
+                            : st.image
+                            ? 'Đổi ảnh minh họa'
+                            : 'Tải ảnh minh họa (tùy chọn)'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                          disabled={Boolean(uploadingSteps[idx])}
+                          onChange={(e) => handleStepImageUpload(idx, e)}
+                          className="hidden"
+                        />
+                      </label>
+                      <span className="text-[11px] text-muted-foreground">
+                        JPG, PNG, WEBP (tối đa 5MB)
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -337,7 +426,7 @@ export default function CreateRecipePage() {
             </Link>
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || Object.values(uploadingSteps).some(Boolean)}
               className="rounded-2xl text-xs font-black px-8 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-md active:scale-95"
             >
               <FontAwesomeIcon icon={faFloppyDisk} className="mr-2" />

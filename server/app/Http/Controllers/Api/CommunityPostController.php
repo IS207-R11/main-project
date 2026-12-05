@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Gate;
 use OpenApi\Attributes as OA;
 
 /**
- * Bài viết công thức của cộng đồng. Bài mới luôn ở trạng thái PENDING chờ kiểm duyệt.
+ * Bài viết công thức của cộng đồng. Bài mới được xuất bản ngay (PUBLISHED);
+ * quản trị viên chỉ ẩn/xóa khi có báo cáo vi phạm.
  */
 class CommunityPostController extends Controller
 {
@@ -109,11 +110,11 @@ class CommunityPostController extends Controller
 
     #[OA\Post(
         path: '/community/posts',
-        summary: 'Đăng công thức mới (trạng thái PENDING chờ duyệt)',
+        summary: 'Đăng công thức mới (xuất bản ngay, quản trị viên chỉ ẩn khi vi phạm)',
         security: [['bearerAuth' => []]],
         tags: ['Community'],
         responses: [
-            new OA\Response(response: 201, description: 'Đã gửi, chờ duyệt'),
+            new OA\Response(response: 201, description: 'Đã đăng công thức thành công'),
             new OA\Response(response: 401, description: 'Chưa đăng nhập'),
             new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ'),
         ]
@@ -135,14 +136,14 @@ class CommunityPostController extends Controller
                 'text' => trim($step['text']),
                 'image' => $step['image'] ?? '',
             ])->all(),
-            'status' => PostStatus::PENDING,
+            'status' => PostStatus::PUBLISHED,
         ]);
 
-        $this->audit->log($request->user(), 'POST_SUBMITTED', 'COMMUNITY_POST', $post->id);
+        $this->audit->log($request->user(), 'POST_PUBLISHED', 'COMMUNITY_POST', $post->id);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Đã gửi công thức. Bài viết sẽ hiển thị sau khi được kiểm duyệt.',
+            'message' => 'Đã đăng công thức thành công!',
             'data' => new CommunityPostResource($post->load(['author:id,display_name,avatar_url', 'topic:id,title'])),
         ], 201);
     }
