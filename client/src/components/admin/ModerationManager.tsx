@@ -218,9 +218,9 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
         variant: 'default' as const,
       },
       DELETE: {
-        title: 'Xóa vĩnh viễn bài viết',
-        description: `Bạn có chắc chắn muốn xóa vĩnh viễn bài "${post.title}" khỏi cơ sở dữ liệu (gồm toàn bộ bình luận và ảnh trên Cloudinary)? Thao tác này không thể hoàn tác.`,
-        confirmText: 'Xóa vĩnh viễn',
+        title: 'Xóa bài viết',
+        description: `Bạn có chắc chắn muốn xóa vĩnh viễn bài "${post.title}"? Thao tác này không thể hoàn tác.`,
+        confirmText: 'Xóa',
         variant: 'destructive' as const,
       },
     };
