@@ -219,7 +219,7 @@ export const TinderCard = forwardRef<TinderCardHandle, TinderCardProps>(
             <div
               className={`absolute inset-0 w-full h-full backface-hidden rounded-2xl border ${
                 rarity.border
-              } bg-card text-card-foreground flex flex-col overflow-hidden shadow-lg transition-colors ${
+              } bg-card dark:bg-[#1f1c1a] text-card-foreground flex flex-col overflow-hidden shadow-lg transition-colors ${
                 isFlipped ? "pointer-events-none" : "pointer-events-auto"
               }`}
             >
@@ -297,7 +297,7 @@ export const TinderCard = forwardRef<TinderCardHandle, TinderCardProps>(
               </div>
 
               {/* Food Info & Quick Actions (Bottom Half) */}
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between overflow-hidden gap-3 bg-card">
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between overflow-hidden gap-3 bg-card dark:bg-[#1f1c1a]">
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2.5">
                     <h2 className="font-heading text-xl sm:text-[22px] font-bold text-foreground leading-snug line-clamp-1">

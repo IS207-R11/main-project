@@ -40,7 +40,8 @@ class DishQueryService
     }
 
     /**
-     * Loại món chứa nguyên liệu dị ứng và món người dùng đã đánh dấu DISLIKE/ALLERGY.
+     * Loại món chứa nguyên liệu dị ứng (cả liên kết pivot lẫn văn bản tên/nguyên liệu)
+     * và món người dùng đã đánh dấu DISLIKE/ALLERGY.
      */
     public function excludeUnsafeFor(Builder $query, ?User $user): Builder
     {
@@ -48,7 +49,7 @@ class DishQueryService
             return $query;
         }
 
-        return $query
+        $query
             ->whereNotExists(function (QueryBuilder $sub) use ($user) {
                 $sub->selectRaw('1')
                     ->from('system_dish_ingredients as sdi')
@@ -63,6 +64,42 @@ class DishQueryService
                     ->where('udi.user_id', $user->id)
                     ->whereIn('udi.interaction_type', [InteractionType::DISLIKE->value, InteractionType::ALLERGY->value]);
             });
+
+        $allergyNames = $user->allergyIngredients()->pluck('name')->all();
+        if ($allergyNames !== []) {
+            $matcher = app(AllergyMatcher::class);
+            $driver = $query->getConnection()->getDriverName();
+            $keywords = [];
+            foreach ($allergyNames as $name) {
+                foreach ($matcher->keywordsFor((string) $name) as $kw) {
+                    $keywords[$kw] = true;
+                }
+            }
+
+            if ($keywords !== []) {
+                $query->whereNot(function (Builder $unsafeQ) use ($keywords, $driver) {
+                    foreach (array_keys($keywords) as $kw) {
+                        if ($driver === 'mysql' || $driver === 'mariadb') {
+                            $pattern = '(^|[^\\p{L}\\p{N}])'.preg_quote($kw, '/').'([^\\p{L}\\p{N}]|$)';
+                            $unsafeQ->orWhereRaw("REGEXP_LIKE(LOWER(title), ?, 'i')", [$pattern])
+                                ->orWhereRaw("REGEXP_LIKE(LOWER(COALESCE(instructions, '')), ?, 'i')", [$pattern]);
+                        } else {
+                            $capitalized = mb_strtoupper(mb_substr($kw, 0, 1, 'UTF-8'), 'UTF-8').mb_substr($kw, 1, null, 'UTF-8');
+                            $titleNorm = "(' ' || REPLACE(REPLACE(REPLACE(REPLACE(LOWER(title), ',', ' '), '.', ' '), '\"', ' '), '-', ' ') || ' ')";
+                            $titleRaw = "(' ' || REPLACE(REPLACE(REPLACE(REPLACE(title, ',', ' '), '.', ' '), '\"', ' '), '-', ' ') || ' ')";
+                            $instNorm = "(' ' || REPLACE(REPLACE(REPLACE(REPLACE(LOWER(COALESCE(instructions, '')), ',', ' '), '.', ' '), '\"', ' '), '-', ' ') || ' ')";
+                            $instRaw = "(' ' || REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(instructions, ''), ',', ' '), '.', ' '), '\"', ' '), '-', ' ') || ' ')";
+                            $unsafeQ->orWhereRaw("{$titleNorm} LIKE ?", ['% '.$kw.' %'])
+                                ->orWhereRaw("{$titleRaw} LIKE ?", ['% '.$capitalized.' %'])
+                                ->orWhereRaw("{$instNorm} LIKE ?", ['% '.$kw.' %'])
+                                ->orWhereRaw("{$instRaw} LIKE ?", ['% '.$capitalized.' %']);
+                        }
+                    }
+                });
+            }
+        }
+
+        return $query;
     }
 
     /**

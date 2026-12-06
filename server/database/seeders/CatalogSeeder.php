@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\AllergyMatcher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -34,6 +35,7 @@ class CatalogSeeder extends Seeder
 
         DB::transaction(function () use ($catalog, $now): void {
             $this->insertChunked('nutrition_ingredients', $catalog['nutrition_ingredients'], fn (array $row) => $row + ['created_at' => $now]);
+            AllergyMatcher::seedExtraIngredients();
             $this->insertChunked('system_dishes', $catalog['system_dishes'], fn (array $row) => $row + [
                 'favourite_count' => 0,
                 'created_at' => $now,

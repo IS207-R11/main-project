@@ -40,7 +40,7 @@ export const FoodCardBack: React.FC<FoodCardBackProps> = ({
   return (
     <div
       onClick={handleClick}
-      className={`relative w-full h-full select-none cursor-pointer rounded-2xl border ${style.border} border-t-4 ${style.topBar} bg-card text-card-foreground flex flex-col justify-between p-5 sm:p-6 overflow-hidden shadow-lg transition-colors duration-200 ${className}`}
+      className={`relative w-full h-full select-none cursor-pointer rounded-2xl border ${style.border} border-t-4 ${style.topBar} bg-card dark:bg-[#1f1c1a] text-card-foreground flex flex-col justify-between p-5 sm:p-6 overflow-hidden shadow-lg transition-colors duration-200 ${className}`}
     >
       {/* 1. Editorial Header Hairline */}
       <div className="flex items-center justify-between gap-2 border-b border-border pb-3">

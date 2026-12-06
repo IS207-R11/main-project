@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { toast } from '@/components/ui/toast';
 import {
   Dialog,
@@ -30,6 +30,7 @@ interface AllergyActionModalProps {
     title: string;
     image_url?: string | null;
     ingredients?: IngredientItem[];
+    allergy_ingredients?: IngredientItem[];
   } | null;
   onConfirmSuccess: () => void;
 }
@@ -43,9 +44,20 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
   const [selectedIngredientIds, setSelectedIngredientIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedIngredientIds([]);
+    }
+  }, [isOpen, dish?.id]);
+
   if (!dish) return null;
 
-  const selectableIngredients = (dish.ingredients ?? []).filter(
+  const sourceIngredients =
+    dish.allergy_ingredients && dish.allergy_ingredients.length > 0
+      ? dish.allergy_ingredients
+      : dish.ingredients ?? [];
+
+  const selectableIngredients = sourceIngredients.filter(
     (ing): ing is IngredientItem & { ingredient_id: number } => typeof ing.ingredient_id === 'number'
   );
 

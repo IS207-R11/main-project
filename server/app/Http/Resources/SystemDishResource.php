@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\SystemDish;
+use App\Services\AllergyMatcher;
 use App\Services\DishIngredientParser;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -51,13 +52,32 @@ class SystemDishResource extends JsonResource
         $sideNotes = [];
 
         $rawList = $parsedInstructions['ingredients_gram'] ?? $parsedInstructions['ingredients'] ?? [];
-        if ($this->relationLoaded('ingredients') && is_array($rawList) && $rawList !== []) {
-            $inferred = $parser->inferIngredients($parsedInstructions);
-            if ($this->estimateCalories) {
-                // Trang chi tiết hiển thị đầy đủ nguyên liệu gốc + tách ghi chú ăn kèm/gia vị, giữ nguyên total_calo đồng nhất với danh sách
-                $ingredients = $inferred['ingredients'];
-                $sideNotes = $inferred['side_notes'];
+        $allergyIngredients = $linkedIngredients;
+        if ($this->relationLoaded('ingredients')) {
+            $rawStrings = is_array($rawList)
+                ? array_values(array_filter($rawList, fn ($v) => is_string($v) && trim($v) !== ''))
+                : [];
+            $mainIngredientLines = $rawStrings;
+
+            if ($rawStrings !== []) {
+                $inferred = $parser->inferIngredients($parsedInstructions);
+                // Chỉ lấy nguyên liệu chính (bỏ dòng "Ăn kèm: cơm, bún..." và "Gia vị") khi quét dị ứng
+                $mainIngredientLines = array_values(array_filter(
+                    array_map(fn (array $ing) => (string) ($ing['name'] ?? ''), $inferred['ingredients']),
+                    fn (string $line) => trim($line) !== '',
+                ));
+                if ($this->estimateCalories) {
+                    // Trang chi tiết hiển thị đầy đủ nguyên liệu gốc + tách ghi chú ăn kèm/gia vị, giữ nguyên total_calo đồng nhất với danh sách
+                    $ingredients = $inferred['ingredients'];
+                    $sideNotes = $inferred['side_notes'];
+                }
             }
+
+            $allergyIngredients = app(AllergyMatcher::class)->resolveAllergyIngredients(
+                $linkedIngredients,
+                (string) $this->title,
+                $mainIngredientLines,
+            );
         }
 
         $timeBreakdown = $this->estimateCalories ? $parser->computeTimeBreakdown($parsedInstructions) : null;
@@ -76,7 +96,7 @@ class SystemDishResource extends JsonResource
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
             'ingredients' => $this->when($this->relationLoaded('ingredients'), $ingredients),
-            'allergy_ingredients' => $this->when($this->estimateCalories && $this->relationLoaded('ingredients'), $linkedIngredients),
+            'allergy_ingredients' => $this->when($this->relationLoaded('ingredients'), $allergyIngredients),
             'side_notes' => $this->when($this->estimateCalories, $sideNotes),
             'time_breakdown' => $this->when($this->estimateCalories, $timeBreakdown),
             'is_favourited' => $this->when(isset($this->is_favourited), fn () => (bool) $this->is_favourited),

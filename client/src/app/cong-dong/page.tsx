@@ -28,15 +28,9 @@ import {
   faFireFlameCurved,
   faRotateLeft,
 } from '@fortawesome/free-solid-svg-icons';
-import { ChevronDownIcon, CheckIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -86,68 +80,6 @@ function getTopicVisual(title: string) {
   }
   return { icon: faUtensils, color: 'text-primary' };
 }
-
-const EXCLUDE_GROUPS = [
-  {
-    id: 'seafood',
-    label: 'Hải sản',
-    items: [
-      { value: 'tôm', label: 'Tôm' },
-      { value: 'cua', label: 'Cua' },
-      { value: 'mực', label: 'Mực' },
-      { value: 'cá', label: 'Cá' },
-      { value: 'nghêu', label: 'Nghêu' },
-      { value: 'hàu', label: 'Hàu' },
-      { value: 'hải sản', label: 'Hải sản' },
-      { value: 'nước mắm', label: 'Nước mắm' },
-    ],
-  },
-  {
-    id: 'meat',
-    label: 'Thịt & Trứng',
-    items: [
-      { value: 'thịt bò', label: 'Thịt bò' },
-      { value: 'thịt heo', label: 'Thịt heo' },
-      { value: 'thịt gà', label: 'Thịt gà' },
-      { value: 'thịt vịt', label: 'Thịt vịt' },
-      { value: 'trứng', label: 'Trứng' },
-      { value: 'nội tạng', label: 'Nội tạng' },
-      { value: 'mỡ', label: 'Mỡ heo' },
-    ],
-  },
-  {
-    id: 'spice',
-    label: 'Gia vị',
-    items: [
-      { value: 'ớt', label: 'Ớt' },
-      { value: 'hành', label: 'Hành' },
-      { value: 'tỏi', label: 'Tỏi' },
-      { value: 'ngò', label: 'Ngò rí' },
-      { value: 'rau răm', label: 'Rau răm' },
-      { value: 'mắm tôm', label: 'Mắm tôm' },
-      { value: 'sả', label: 'Sả' },
-      { value: 'gừng', label: 'Gừng' },
-    ],
-  },
-  {
-    id: 'dairy',
-    label: 'Hạt & Sữa',
-    items: [
-      { value: 'đậu phộng', label: 'Đậu phộng' },
-      { value: 'mè', label: 'Mè (vừng)' },
-      { value: 'sữa', label: 'Sữa' },
-      { value: 'phô mai', label: 'Phô mai' },
-      { value: 'bơ', label: 'Bơ' },
-      { value: 'đậu nành', label: 'Đậu nành' },
-      { value: 'nấm', label: 'Nấm' },
-      { value: 'bột mì', label: 'Bột mì' },
-    ],
-  },
-] as const;
-
-const EXCLUDE_LABEL_MAP: Record<string, string> = Object.fromEntries(
-  EXCLUDE_GROUPS.flatMap((g) => g.items.map((i) => [i.value, i.label]))
-);
 
 type ServingsFilter = 'all' | '1-2' | '3-4' | '5+';
 type CookTimeFilter = 'all' | '15' | '30' | '60' | '60+';
@@ -207,26 +139,19 @@ export default function CommunityPage() {
   const [search, setSearch] = useState('');
   const [servingsFilter, setServingsFilter] = useState<ServingsFilter>('all');
   const [cookTimeFilter, setCookTimeFilter] = useState<CookTimeFilter>('all');
-  const [excludedTerms, setExcludedTerms] = useState<string[]>([]);
-  const [excludeInput, setExcludeInput] = useState('');
   const [sort, setSort] = useState<'newest' | 'popular'>('newest');
   const [currentPage, setCurrentPage] = useState(1);
   const feedTopRef = useRef<HTMLDivElement>(null);
 
-  const excludeParam = excludedTerms.join(',');
-
   const activeFiltersCount =
     (selectedTopicId !== null ? 1 : 0) +
     (servingsFilter !== 'all' ? 1 : 0) +
-    (cookTimeFilter !== 'all' ? 1 : 0) +
-    excludedTerms.length;
+    (cookTimeFilter !== 'all' ? 1 : 0);
 
   const resetAllSidebarFilters = () => {
     setSelectedTopicId(null);
     setServingsFilter('all');
     setCookTimeFilter('all');
-    setExcludedTerms([]);
-    setExcludeInput('');
   };
 
   const selectedTopic = topics.find((t) => t.id === selectedTopicId) ?? null;
@@ -275,32 +200,7 @@ export default function CommunityPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedTopicId, sort, excludeParam, servingsFilter, cookTimeFilter, search]);
-
-  const toggleExcludedTerm = (term: string) => {
-    const clean = term.trim().toLowerCase();
-    if (!clean) return;
-    setExcludedTerms((prev) =>
-      prev.includes(clean) ? prev.filter((t) => t !== clean) : [...prev, clean]
-    );
-  };
-
-  const handleAddExcludeTerm = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parts = excludeInput
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-    if (parts.length === 0) return;
-    setExcludedTerms((prev) => {
-      const next = [...prev];
-      for (const p of parts) {
-        if (!next.includes(p)) next.push(p);
-      }
-      return next;
-    });
-    setExcludeInput('');
-  };
+  }, [selectedTopicId, sort, servingsFilter, cookTimeFilter, search]);
 
   // Report Modal
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -329,7 +229,6 @@ export default function CommunityPage() {
         limit: 50,
         topic_id: selectedTopicId ?? undefined,
         search: effectiveSearch.trim() || undefined,
-        exclude: excludeParam || undefined,
       });
       setPosts(data.data || []);
     } catch (err) {
@@ -346,7 +245,7 @@ export default function CommunityPage() {
   useEffect(() => {
     fetchPosts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTopicId, sort, excludeParam]);
+  }, [selectedTopicId, sort]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -766,138 +665,6 @@ export default function CommunityPage() {
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-
-              {/* Row 2: Loại trừ nguyên liệu (Grouped Dropdown + Custom Input) */}
-              <div className="space-y-2 pt-3 border-t border-border/80">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    Loại trừ nguyên liệu
-                  </span>
-                  {excludedTerms.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExcludedTerms([]);
-                        setExcludeInput('');
-                      }}
-                      title={`Xóa ${excludedTerms.length} nguyên liệu loại trừ`}
-                      aria-label="Xóa tất cả nguyên liệu loại trừ"
-                      className="size-6 rounded-md inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-muted transition-colors cursor-pointer"
-                    >
-                      <FontAwesomeIcon icon={faXmark} className="text-xs" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Multi-select Checkbox Popover (stays open on every click) */}
-                <Popover>
-                  <PopoverTrigger
-                    render={
-                      <button
-                        type="button"
-                        className="flex w-full h-9 items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-xs font-medium transition-colors outline-none select-none cursor-pointer hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        <span
-                          className={`truncate ${
-                            excludedTerms.length > 0 ? 'text-foreground' : 'text-muted-foreground'
-                          }`}
-                        >
-                          {excludedTerms.length > 0
-                            ? `Đã chọn ${excludedTerms.length} nguyên liệu`
-                            : 'Chọn nhanh nguyên liệu muốn tránh...'}
-                        </span>
-                        <ChevronDownIcon className="size-4 text-muted-foreground shrink-0" />
-                      </button>
-                    }
-                  />
-                  <PopoverContent
-                    align="start"
-                    sideOffset={6}
-                    className="w-(--anchor-width) min-w-56 p-1.5 rounded-xl bg-popover text-popover-foreground border border-border shadow-xl ring-1 ring-border gap-0"
-                  >
-                    <div className="max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
-                      {EXCLUDE_GROUPS.map((group) => (
-                        <div key={group.id} className="space-y-0.5">
-                          <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            {group.label}
-                          </div>
-                          {group.items.map((item) => {
-                            const isChecked = excludedTerms.includes(item.value);
-                            return (
-                              <button
-                                key={item.value}
-                                type="button"
-                                role="checkbox"
-                                aria-checked={isChecked}
-                                onClick={() => toggleExcludedTerm(item.value)}
-                                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-left ${
-                                  isChecked
-                                    ? 'bg-accent text-accent-foreground'
-                                    : 'text-popover-foreground hover:bg-accent/70'
-                                }`}
-                              >
-                                <span
-                                  className={`size-4 rounded-[4px] border flex items-center justify-center shrink-0 transition-colors ${
-                                    isChecked
-                                      ? 'bg-primary border-primary text-primary-foreground'
-                                      : 'border-input bg-background'
-                                  }`}
-                                >
-                                  {isChecked && <CheckIcon className="size-3 stroke-[2.5]" />}
-                                </span>
-                                <span className="truncate">{item.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-
-                {/* Custom exclusion input */}
-                <form onSubmit={handleAddExcludeTerm} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={excludeInput}
-                    onChange={(e) => setExcludeInput(e.target.value)}
-                    placeholder="Hoặc nhập nguyên liệu khác..."
-                    aria-label="Thêm nguyên liệu muốn loại trừ"
-                    className="flex-1 min-w-0 h-9 bg-background text-foreground border border-input rounded-lg px-3 text-xs font-medium placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    size="icon-sm"
-                    disabled={!excludeInput.trim()}
-                    title="Thêm nguyên liệu loại trừ"
-                    aria-label="Thêm nguyên liệu loại trừ"
-                    className="size-9 rounded-lg border-border shrink-0 cursor-pointer"
-                  >
-                    <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                  </Button>
-                </form>
-
-                {/* Active Excluded Chips (only renders when non-empty) */}
-                {excludedTerms.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {excludedTerms.map((term) => (
-                      <button
-                        key={term}
-                        type="button"
-                        onClick={() => toggleExcludedTerm(term)}
-                        title={`Bỏ loại trừ ${EXCLUDE_LABEL_MAP[term] ?? term}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-semibold transition-colors hover:bg-primary/90 cursor-pointer"
-                      >
-                        <span>
-                          {EXCLUDE_LABEL_MAP[term] ?? (term.charAt(0).toUpperCase() + term.slice(1))}
-                        </span>
-                        <FontAwesomeIcon icon={faXmark} className="text-[10px]" />
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
 
               {/* Row 4: Từ khóa phổ biến (gộp gọn trong cùng 1 khung) */}
