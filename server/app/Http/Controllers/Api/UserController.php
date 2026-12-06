@@ -158,7 +158,7 @@ class UserController extends Controller
 
     #[OA\Put(
         path: '/users/{id}/change-status',
-        summary: 'Khóa/mở tài khoản (ADMIN; MODERATOR chỉ với tài khoản USER)',
+        summary: 'Khóa/mở tài khoản (chỉ ADMIN)',
         security: [['bearerAuth' => []]],
         tags: ['Users'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -174,10 +174,6 @@ class UserController extends Controller
         if ($user->id === $actor->id) {
             return response()->json(['status' => 'error', 'message' => 'Bạn không thể tự đổi trạng thái tài khoản của mình.'], 422);
         }
-        if (! $actor->isAdmin() && $user->isStaff()) {
-            return response()->json(['status' => 'error', 'message' => 'Kiểm duyệt viên không thể thay đổi tài khoản quản trị.'], 403);
-        }
-
         $previous = $user->status->value;
         $user->update(['status' => $validated['status']]);
         if ($validated['status'] !== UserStatus::ACTIVE->value) {

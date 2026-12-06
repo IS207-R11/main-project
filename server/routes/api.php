@@ -94,7 +94,7 @@ Route::middleware('jwt.auth')->group(function () {
         Route::put('/{id}', [UserController::class, 'update'])->middleware('owner:ADMIN');
         Route::delete('/{id}', [UserController::class, 'destroy'])->middleware('owner:ADMIN');
         Route::put('/{id}/change-role', [UserController::class, 'changeRole'])->middleware('role:ADMIN');
-        Route::put('/{id}/change-status', [UserController::class, 'changeStatus'])->middleware('role:ADMIN,MODERATOR');
+        Route::put('/{id}/change-status', [UserController::class, 'changeStatus'])->middleware('role:ADMIN');
     });
 
     // ------------------------------------------------------------ Kiểm duyệt (ADMIN, MODERATOR)

@@ -448,7 +448,7 @@ export default function AdminPage() {
                               </td>
                               <td className="py-3 px-4 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-1.5 flex-nowrap">
-                                  {u.status === 'ACTIVE' ? (
+                                  {isAdmin && (u.status === 'ACTIVE' ? (
                                     <Button
                                       size="sm"
                                       variant="outline"
@@ -468,7 +468,7 @@ export default function AdminPage() {
                                       <FontAwesomeIcon icon={faCheck} className="mr-1.5 text-[11px]" />
                                       Mở khóa
                                     </Button>
-                                  )}
+                                  ))}
                                   {isAdmin && (
                                     <Button
                                       size="icon-sm"

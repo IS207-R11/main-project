@@ -29,7 +29,7 @@ npm run build
 
 | Bộ kiểm thử | Kết quả ngày 05/12/2026 | Ghi chú |
 |---|---|---|
-| Pest (backend) | **101/101 pass**, 385 assertion, ~3–48 giây | 84 khai báo `test()`; một số test chạy với nhiều bộ dữ liệu (dataset) |
+| Pest (backend) | **101/101 pass**, 390 assertion (chạy lại 06/12/2026), ~3–48 giây | 84 khai báo `test()`; một số test chạy với nhiều bộ dữ liệu (dataset) |
 | Pint | Pass | |
 | Vitest (frontend) | **82/82 pass**, 16 tệp | |
 | TypeScript `tsc --noEmit` | Pass | |
@@ -106,7 +106,7 @@ Lưu ý: ở giai đoạn 2, các commit được đẩy thẳng lên `main` (kh
 | listing users requires a staff role | P |
 | users can read and update only their own profile | P |
 | only admins change roles and never their own | P / B |
-| moderators can ban regular users but not staff | P |
+| only admins can lock or unlock accounts | P |
 | role and status values are validated | K |
 | admins can delete accounts and every deletion is audited | H |
 | the last remaining admin cannot delete their own account | B |

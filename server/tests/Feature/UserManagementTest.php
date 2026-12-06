@@ -56,16 +56,26 @@ test('only admins change roles and never their own', function () {
         ->and(AuditLog::where('action', 'USER_ROLE_CHANGED')->where('target_id', $this->user->id)->exists())->toBeTrue();
 });
 
-test('moderators can ban regular users but not staff', function () {
+test('only admins can lock or unlock accounts', function () {
+    $this->withHeaders(authHeaders($this->moderator))
+        ->putJson("/api/users/{$this->user->id}/change-status", ['status' => 'BANNED'])
+        ->assertForbidden();
     $this->withHeaders(authHeaders($this->moderator))
         ->putJson("/api/users/{$this->admin->id}/change-status", ['status' => 'BANNED'])
         ->assertForbidden();
-    expect($this->admin->fresh()->status)->toBe(UserStatus::ACTIVE);
+    expect($this->user->fresh()->status)->toBe(UserStatus::ACTIVE)
+        ->and($this->admin->fresh()->status)->toBe(UserStatus::ACTIVE);
 
-    $this->withHeaders(authHeaders($this->moderator))
+    $this->withHeaders(authHeaders($this->admin))
         ->putJson("/api/users/{$this->user->id}/change-status", ['status' => 'BANNED'])
         ->assertOk();
-    expect($this->user->fresh()->status)->toBe(UserStatus::BANNED);
+    expect($this->user->fresh()->status)->toBe(UserStatus::BANNED)
+        ->and(AuditLog::where('action', 'USER_STATUS_CHANGED')->where('target_id', $this->user->id)->exists())->toBeTrue();
+
+    $this->withHeaders(authHeaders($this->admin))
+        ->putJson("/api/users/{$this->user->id}/change-status", ['status' => 'ACTIVE'])
+        ->assertOk();
+    expect($this->user->fresh()->status)->toBe(UserStatus::ACTIVE);
 });
 
 test('role and status values are validated', function () {

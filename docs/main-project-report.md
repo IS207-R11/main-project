@@ -205,7 +205,7 @@ Gồm có các actor sau:
 - **Khách:** chưa đăng nhập; xem, tìm kiếm món ăn và bài viết công khai, chơi mini-game.
 - **USER:** người dùng đã đăng nhập.
 - **ADMIN:** quản trị viên, thực hiện mọi thao tác kiểm duyệt và quản trị.
-- Backend còn định nghĩa vai trò **MODERATOR**, có quyền kiểm duyệt như ADMIN nhưng không được khóa tác giả qua báo cáo, đổi vai trò, quản lý món hay xem nhật ký kiểm toán. Hiện vai trò này bị ẩn khỏi giao diện đổi vai trò, và trên production chỉ có một tài khoản MODERATOR mẫu (`mod@angi.vn`) để minh họa phân quyền. Vì vậy trong vận hành thực tế, **ADMIN là người kiểm duyệt**.
+- **MODERATOR:** vai trò kiểm duyệt do backend định nghĩa. MODERATOR được duyệt, từ chối, ẩn và sửa bài; xử lý báo cáo bằng Bỏ qua hoặc Xóa nội dung; xem danh sách người dùng, góp ý và dashboard. MODERATOR không được khóa/mở tài khoản (kể cả qua báo cáo), đổi vai trò, xóa tài khoản người khác, quản lý món, xử lý góp ý hay xem nhật ký kiểm toán. Hiện vai trò này bị ẩn khỏi giao diện đổi vai trò, và trên production chỉ có một tài khoản MODERATOR mẫu (`mod@angi.vn`) để minh họa phân quyền. Vì vậy trong vận hành thực tế, **ADMIN là người kiểm duyệt**.
 
 Sơ đồ use-case:
 
@@ -213,6 +213,7 @@ Sơ đồ use-case:
 flowchart LR
   Guest([Khách])
   User([USER])
+  Mod([MODERATOR])
   Admin([ADMIN])
   subgraph S[Hệ thống AnGi]
     UC1[Tìm kiếm, lọc, xem món ăn]
@@ -226,19 +227,30 @@ flowchart LR
     UC9[Báo cáo vi phạm]
     UC10[Gửi góp ý hệ thống]
     UC11[Duyệt / từ chối công thức]
-    UC12[Xử lý báo cáo: bỏ qua / xóa nội dung / khóa tài khoản]
+    UC12[Xử lý báo cáo: bỏ qua / xóa nội dung]
+    UC12B[Khóa tác giả qua báo cáo]
     UC13[Ẩn, hiện lại, sửa, xóa bài viết]
     UC14[Xem nhật ký thao tác]
-    UC15[Quản lý người dùng, món hệ thống, góp ý]
+    UC15[Xem người dùng, xem góp ý]
+    UC15B[Khóa/mở tài khoản, đổi vai trò, xóa tài khoản, quản lý món hệ thống, xử lý góp ý]
     UC16[Xem dashboard]
   end
-  Guest --> UC1 & UC2 & UC3 & UC4
-  User --> UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
-  Admin --> UC11 & UC12 & UC13 & UC14 & UC15 & UC16
-  Admin -. có mọi quyền của .-> User
+  Guest --- UC1 & UC2 & UC3 & UC4
+  User --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
+  %% Liên kết ẩn: xếp use case kiểm duyệt/quản trị thành cột thứ hai
+  UC1 ~~~ UC11
+  UC2 ~~~ UC12
+  UC3 ~~~ UC12B
+  UC4 ~~~ UC13
+  UC5 ~~~ UC14
+  UC6 ~~~ UC15
+  UC7 ~~~ UC15B
+  UC8 ~~~ UC16
+  UC11 & UC12 & UC13 & UC15 & UC16 --- Mod
+  UC11 & UC12 & UC12B & UC13 & UC14 & UC15 & UC15B & UC16 --- Admin
 ```
 
-_(Hình 2.1 – Sơ đồ use case. Các use case UC7, UC11, UC9, UC12, UC14 tạo thành luồng nghiệp vụ chính, trình bày ở mục 2.6.)_
+_(Hình 2.1 – Sơ đồ use case. MODERATOR và ADMIN có mọi quyền của USER. Các use case UC7, UC11, UC9, UC12, UC12B, UC14 tạo thành luồng nghiệp vụ chính, trình bày ở mục 2.6. MODERATOR có trong API nhưng chưa dùng trong vận hành.)_
 
 ### 2.3. Kiến trúc hệ thống
 
@@ -785,7 +797,7 @@ Chạy ngày 05/12/2026 trên nhánh `main`:
 
 | Bộ kiểm thử                      | Kết quả                                |
 | -------------------------------- | -------------------------------------- |
-| Backend `php artisan test`       | **101/101 pass** (385 assertion)       |
+| Backend `php artisan test`       | **101/101 pass** (390 assertion, chạy lại 06/12/2026) |
 | Backend `vendor/bin/pint --test` | Pass                                   |
 | Frontend `vitest run`            | **82/82 pass** (16 tệp)                |
 | Frontend `tsc --noEmit`          | Pass                                   |
