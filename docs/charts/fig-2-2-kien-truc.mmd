@@ -1,0 +1,8 @@
+flowchart LR
+  C["Client<br/>Trình duyệt + Next.js 15 (giao diện)<br/>Vercel · is207r11-main-project.vercel.app"]
+  S["Server<br/>Laravel 13 REST API<br/>Render · Docker (Apache + PHP 8.3)"]
+  D[("Database<br/>MySQL 8.4<br/>Aiven · kết nối SSL")]
+  I["Cloudinary<br/>lưu trữ ảnh"]
+  C -->|"HTTPS · JSON + Bearer JWT<br/>(CORS cho origin FE)"| S
+  S -->|"Eloquent / PDO · SSL"| D
+  S -->|"upload / destroy ảnh"| I

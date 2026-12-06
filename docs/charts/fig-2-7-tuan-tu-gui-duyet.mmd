@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor U as USER
+  participant FE as Next.js (trình duyệt)
+  participant MW as Middleware<br/>(throttle, jwt.auth, role)
+  participant C as Controller
+  participant S as ModerationService
+  participant DB as MySQL
+  actor A as ADMIN
+
+  U->>FE: Điền form tạo món, bấm Đăng
+  FE->>MW: POST /api/community/posts + Bearer JWT
+  MW->>C: Token hợp lệ, tài khoản ACTIVE (ngược lại 401)
+  C->>C: StoreCommunityPostRequest (sai → 422)
+  C->>DB: INSERT community_posts<br/>(PENDING, author_id từ token)
+  C->>DB: INSERT audit_logs (POST_SUBMITTED)
+  C-->>FE: 201 {status: PENDING}
+  A->>FE: /admin → Món chờ duyệt → Duyệt món
+  FE->>MW: POST /api/moderation/posts/{id}/approve
+  MW->>C: role ADMIN/MODERATOR (USER → 403)
+  C->>S: approvePost(post, admin)
+  S->>S: canTransitionTo(PUBLISHED)? (không → 409)
+  S->>DB: Transaction: UPDATE status, reviewed_by<br/>→ post_count + 1 → INSERT audit_logs (POST_APPROVED)
+  S-->>FE: 200 {status: PUBLISHED}

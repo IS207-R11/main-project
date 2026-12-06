@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor R as USER (người báo cáo)
+  participant FE as Next.js
+  participant C as ModerationController
+  participant S as ModerationService
+  participant DB as MySQL
+  actor A as ADMIN
+
+  R->>FE: Bài viết → Báo cáo → chọn lý do
+  FE->>C: POST /api/moderation/reports
+  C->>S: submitReport(reporter, POST, id, reason)
+  S->>DB: Bài đang PUBLISHED? Không phải bài của mình?<br/>Chưa báo cáo?
+  S->>DB: Transaction: INSERT moderation_reports (PENDING)<br/>→ đếm người báo cáo khác nhau
+  alt từ 3 người trở lên
+    S->>DB: UPDATE community_posts → HIDDEN, post_count − 1<br/>INSERT audit_logs (POST_AUTO_HIDDEN)
+  end
+  S-->>FE: 201 {auto_hidden}
+  A->>FE: /admin → Báo cáo vi phạm → Khóa tài khoản
+  FE->>C: POST /api/moderation/reports/{id}/resolve<br/>{action: BAN_USER}
+  C->>S: resolveReport(report, admin, BAN_USER)
+  S->>S: Báo cáo còn PENDING? Người xử lý là ADMIN?<br/>Tác giả không phải ban quản trị?
+  S->>DB: Transaction: xóa bài + bình luận → users.status = BANNED<br/>→ thu hồi refresh token → báo cáo của bài → RESOLVED<br/>→ INSERT audit_logs (POST_DELETED, USER_BANNED, REPORT_BAN_USER)
+  S-->>FE: 200

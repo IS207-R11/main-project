@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1420" viewBox="0 0 1180 1420" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0e1423"/></marker></defs>
+<rect width="1180" height="1420" fill="#ffffff"/>
+<rect x="0" y="0" width="280" height="1420" fill="#f7f5f0" stroke="#0e1423" stroke-width="1.5"/>
+<rect x="0" y="0" width="280" height="44" fill="#ece8df" stroke="#0e1423" stroke-width="1.5"/>
+<text x="140.0" y="26.5" font-size="17" font-weight="bold" text-anchor="middle" fill="#0e1423">USER</text>
+<rect x="280" y="0" width="620" height="1420" fill="#ffffff" stroke="#0e1423" stroke-width="1.5"/>
+<rect x="280" y="0" width="620" height="44" fill="#ece8df" stroke="#0e1423" stroke-width="1.5"/>
+<text x="590.0" y="26.5" font-size="17" font-weight="bold" text-anchor="middle" fill="#0e1423">Hệ thống</text>
+<rect x="900" y="0" width="280" height="1420" fill="#f7f5f0" stroke="#0e1423" stroke-width="1.5"/>
+<rect x="900" y="0" width="280" height="44" fill="#ece8df" stroke="#0e1423" stroke-width="1.5"/>
+<text x="1040.0" y="26.5" font-size="17" font-weight="bold" text-anchor="middle" fill="#0e1423">ADMIN</text>
+<path d="M140.0,94.0 L140.0,131.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M249.9,160.0 L333.8,160.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M440.0,189.0 L440.0,231.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M384.1,262.0 L209.8,262.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="255.4" y="240.0" width="89.2" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="300.0" y="254.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[không] 422</text>
+<path d="M140.0,242.0 L140.0,189.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M440.0,293.0 L440.0,333.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="442.6" y="302.0" width="38.8" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="462.0" y="316.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[có]</text>
+<path d="M520.7,362.0 L963.0,362.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M1040.0,382.0 L1040.0,422.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M976.7,462.0 L571.8,462.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="769.8" y="440.0" width="60.4" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="800.0" y="454.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[duyệt]</text>
+<path d="M1040.0,502.0 L1040.0,552.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="1042.6" y="518.0" width="74.8" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="1080.0" y="532.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[từ chối]</text>
+<path d="M959.3,572.0 L846.2,572.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M740.0,601.0 L740.0,648.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M440.0,491.0 L440.0,532.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M380.4,572.0 L228.0,572.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="310.6" y="550.0" width="38.8" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="330.0" y="564.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[có]</text>
+<path d="M440.0,612.0 L440.0,662.0 L726.0,662.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="443.8" y="620.0" width="60.4" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="474.0" y="634.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[không]</text>
+<path d="M140.0,601.0 L140.0,742.0 L355.6,742.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M440.0,771.0 L440.0,802.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M532.9,842.0 L652.0,842.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="565.6" y="820.0" width="38.8" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="585.0" y="834.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[có]</text>
+<path d="M440.0,882.0 L440.0,942.0 L723.0,942.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="443.4" y="902.0" width="53.2" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="470.0" y="916.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[chưa]</text>
+<path d="M740.0,871.0 L740.0,925.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M757.0,942.0 L970.2,942.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M1040.0,971.0 L1040.0,1009.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M969.3,1040.0 L380.0,1040.0 L380.0,1163.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="388.2" y="1108.0" width="67.6" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="422.0" y="1122.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[Bỏ qua]</text>
+<path d="M1040.0,1071.0 L1040.0,1072.0 L590.0,1072.0 L590.0,1145.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="594.6" y="1090.0" width="110.8" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="650.0" y="1104.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[Xóa nội dung]</text>
+<path d="M1040.0,1071.0 L1040.0,1072.0 L800.0,1072.0 L800.0,1136.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="667.4" y="1090.0" width="125.2" height="20" rx="4" fill="#ffffff" opacity="0.95"/>
+<text x="730.0" y="1104.5" font-size="12.5" font-style="italic" text-anchor="middle" fill="#a8361d">[Khóa tài khoản]</text>
+<path d="M380.0,1221.0 L380.0,1306.0 L573.0,1306.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M590.0,1239.0 L590.0,1289.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M800.0,1248.0 L800.0,1306.0 L607.0,1306.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M590.0,1323.0 L590.0,1362.0" fill="none" stroke="#0e1423" stroke-width="1.5" marker-end="url(#arr)"/>
+<circle cx="140" cy="82" r="12" fill="#0e1423"/>
+<rect x="30.1" y="131.0" width="219.8" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="140.0" y="155.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Điền form và gửi công thức</text><text x="140.0" y="173.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">/cong-dong/tao-mon</text>
+<rect x="333.8" y="131.0" width="212.5" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="155.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Kiểm tra dữ liệu</text><text x="440.0" y="173.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">StoreCommunityPostRequest</text>
+<polygon points="440,231.0 495.9,262 440,293.0 384.1,262" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="266.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">Hợp lệ?</text>
+<rect x="70.2" y="242.0" width="139.5" height="40.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="140.0" y="266.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Sửa lại dữ liệu</text>
+<rect x="359.3" y="333.0" width="161.4" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="357.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Lưu bài PENDING</text><text x="440.0" y="375.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">ghi POST_SUBMITTED</text>
+<rect x="963.0" y="342.0" width="154.1" height="40.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="1040.0" y="366.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Xem Món chờ duyệt</text>
+<polygon points="1040,422.0 1103.3,462 1040,502.0 976.7,462" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<text x="1040.0" y="457.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">Duyệt hay</text><text x="1040.0" y="475.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">từ chối?</text>
+<rect x="308.2" y="433.0" width="263.6" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="457.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Chuyển PUBLISHED, post_count + 1</text><text x="440.0" y="475.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">ghi POST_APPROVED</text>
+<rect x="959.3" y="552.0" width="161.4" height="40.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="1040.0" y="576.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Nhập lý do từ chối</text>
+<rect x="633.8" y="543.0" width="212.5" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="740.0" y="567.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Chuyển DELETED, lưu lý do</text><text x="740.0" y="585.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">ghi POST_REJECTED</text>
+<polygon points="440,532.0 499.6,572 440,612.0 380.4,572" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="567.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">Có người</text><text x="440.0" y="585.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">báo cáo?</text>
+<rect x="52.0" y="543.0" width="176.0" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="140.0" y="567.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Báo cáo vi phạm</text><text x="140.0" y="585.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">chọn 1 trong 5 lý do</text>
+<circle cx="740" cy="662" r="14" fill="#ffffff" stroke="#0e1423" stroke-width="2"/>
+<circle cx="740" cy="662" r="8" fill="#0e1423"/>
+<rect x="355.6" y="713.0" width="168.7" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="737.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Kiểm tra quy tắc</text><text x="440.0" y="755.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">lưu báo cáo PENDING</text>
+<polygon points="440,802.0 532.9,842 440,882.0 347.1,842" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<text x="440.0" y="837.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">≥ 3 người báo cáo</text><text x="440.0" y="855.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">khác nhau?</text>
+<rect x="652.0" y="813.0" width="176.0" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="740.0" y="837.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Tự ẩn bài: HIDDEN</text><text x="740.0" y="855.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">ghi POST_AUTO_HIDDEN</text>
+<polygon points="740,925.0 757.0,942 740,959.0 723.0,942" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<rect x="970.2" y="913.0" width="139.5" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="1040.0" y="937.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Xem hàng chờ</text><text x="1040.0" y="955.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Báo cáo vi phạm</text>
+<polygon points="1040,1009.0 1110.7,1040 1040,1071.0 969.3,1040" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<text x="1040.0" y="1044.5" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#0e1423">Cách xử lý?</text>
+<rect x="286.0" y="1163.0" width="188.0" height="58.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="380.0" y="1187.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Báo cáo → DISMISSED</text><text x="380.0" y="1205.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">ghi REPORT_DISMISS</text>
+<rect x="492.0" y="1145.0" width="196.0" height="94.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="590.0" y="1169.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Xóa bài, báo cáo →</text><text x="590.0" y="1187.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">RESOLVED; ghi</text><text x="590.0" y="1205.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">POST_DELETED,</text><text x="590.0" y="1223.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">REPORT_DELETE_TARGET</text>
+<rect x="704.0" y="1136.0" width="192.0" height="112.0" rx="14" fill="#ffffff" stroke="#0e1423" stroke-width="1.6"/>
+<text x="800.0" y="1160.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">Xóa bài, tác giả →</text><text x="800.0" y="1178.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">BANNED, thu hồi token,</text><text x="800.0" y="1196.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">báo cáo → RESOLVED; ghi</text><text x="800.0" y="1214.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">USER_BANNED,</text><text x="800.0" y="1232.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#0e1423">REPORT_BAN_USER</text>
+<polygon points="590,1289.0 607.0,1306 590,1323.0 573.0,1306" fill="#fff4d6" stroke="#0e1423" stroke-width="1.6"/>
+<circle cx="590" cy="1376" r="14" fill="#ffffff" stroke="#0e1423" stroke-width="2"/>
+<circle cx="590" cy="1376" r="8" fill="#0e1423"/>
+</svg>

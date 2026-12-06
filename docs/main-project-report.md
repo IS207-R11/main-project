@@ -1,6 +1,6 @@
 # BÁO CÁO ĐỒ ÁN PHÁT TRIỂN ỨNG DỤNG WEB — PROJECT CHÍNH
 
-> **Ghi chú biên soạn.** Tệp này là bản nội dung (Markdown) của báo cáo. Khi xuất ra DOCX/PDF để nộp, nhóm áp dụng định dạng của Trường: Times New Roman 13pt, giãn dòng 1.5; lề trên/dưới 2.5 cm, trái 3.5 cm, phải 2 cm; số trang ở giữa, cuối trang; mục lục, danh mục hình và danh mục bảng tạo tự động. Các sơ đồ viết bằng Mermaid (GitHub hiển thị trực tiếp), khi xuất ra DOCX thì chụp hoặc xuất thành ảnh.
+> **Ghi chú biên soạn.** Tệp này là bản nội dung (Markdown) của báo cáo. Khi xuất ra DOCX/PDF để nộp, nhóm áp dụng định dạng của Trường: Times New Roman 13pt, giãn dòng 1.5; lề trên/dưới 2.5 cm, trái 3.5 cm, phải 2 cm; số trang ở giữa, cuối trang; mục lục, danh mục hình và danh mục bảng tạo tự động. Các sơ đồ là ảnh tĩnh trong `docs/charts`; mã nguồn để vẽ lại (Mermaid, Python) nằm cùng thư mục, xem `docs/charts/README.md`.
 
 ---
 
@@ -209,61 +209,13 @@ Gồm có các actor sau:
 
 Sơ đồ use-case:
 
-```mermaid
-flowchart LR
-  Guest([Khách])
-  User([USER])
-  Mod([MODERATOR])
-  Admin([ADMIN])
-  subgraph S[Hệ thống AnGi]
-    UC1[Tìm kiếm, lọc, xem món ăn]
-    UC2[Chơi Gacha / Tinder]
-    UC3[Xem bài viết cộng đồng công khai]
-    UC4[Đăng ký / Đăng nhập]
-    UC5[Quản lý hồ sơ, dị ứng, yêu thích]
-    UC6[Ghi nhật ký ăn uống]
-    UC7[Gửi công thức]
-    UC8[Bình luận, ảnh Cooksnap]
-    UC9[Báo cáo vi phạm]
-    UC10[Gửi góp ý hệ thống]
-    UC11[Duyệt / từ chối công thức]
-    UC12[Xử lý báo cáo: bỏ qua / xóa nội dung]
-    UC12B[Khóa tác giả qua báo cáo]
-    UC13[Ẩn, hiện lại, sửa, xóa bài viết]
-    UC14[Xem nhật ký thao tác]
-    UC15[Xem người dùng, xem góp ý]
-    UC15B[Khóa/mở tài khoản, đổi vai trò, xóa tài khoản, quản lý món hệ thống, xử lý góp ý]
-    UC16[Xem dashboard]
-  end
-  Guest --- UC1 & UC2 & UC3 & UC4
-  User --- UC1 & UC2 & UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
-  %% Liên kết ẩn: xếp use case kiểm duyệt/quản trị thành cột thứ hai
-  UC1 ~~~ UC11
-  UC2 ~~~ UC12
-  UC3 ~~~ UC12B
-  UC4 ~~~ UC13
-  UC5 ~~~ UC14
-  UC6 ~~~ UC15
-  UC7 ~~~ UC15B
-  UC8 ~~~ UC16
-  UC11 & UC12 & UC13 & UC15 & UC16 --- Mod
-  UC11 & UC12 & UC12B & UC13 & UC14 & UC15 & UC15B & UC16 --- Admin
-```
+![Sơ đồ use case](charts/UC-diag.png)
 
-_(Hình 2.1 – Sơ đồ use case. MODERATOR và ADMIN có mọi quyền của USER. Các use case UC7, UC11, UC9, UC12, UC12B, UC14 tạo thành luồng nghiệp vụ chính, trình bày ở mục 2.6. MODERATOR có trong API nhưng chưa dùng trong vận hành.)_
+_(Hình 2.1 – Sơ đồ use case. MODERATOR kế thừa mọi quyền của USER, ADMIN kế thừa mọi quyền của MODERATOR. Các use case Gửi công thức, Duyệt / Từ chối công thức, Báo cáo vi phạm, Xử lý báo cáo, Khóa tài khoản và Xem nhật ký thao tác tạo thành luồng nghiệp vụ chính, trình bày ở mục 2.6. MODERATOR có trong API nhưng chưa dùng trong vận hành.)_
 
 ### 2.3. Kiến trúc hệ thống
 
-```mermaid
-flowchart LR
-  C["Client<br/>Trình duyệt + Next.js 15 (giao diện)<br/>Vercel · is207r11-main-project.vercel.app"]
-  S["Server<br/>Laravel 13 REST API<br/>Render · Docker (Apache + PHP 8.3)"]
-  D[("Database<br/>MySQL 8.4<br/>Aiven · kết nối SSL")]
-  I["Cloudinary<br/>lưu trữ ảnh"]
-  C -->|"HTTPS · JSON + Bearer JWT<br/>(CORS cho origin FE)"| S
-  S -->|"Eloquent / PDO · SSL"| D
-  S -->|"upload / destroy ảnh"| I
-```
+![Kiến trúc triển khai](charts/fig-2-2-kien-truc.png)
 
 _(Hình 2.2 – Kiến trúc triển khai thực tế: 4 thành phần và đường đi giữa chúng.)_
 
@@ -288,146 +240,7 @@ Nguyên tắc kiến trúc:
 
 ### 2.5. Mô hình dữ liệu (ERD)
 
-```mermaid
-erDiagram
-  users ||--o{ community_posts : "viết (author_id)"
-  users |o--o{ community_posts : "duyệt (reviewed_by)"
-  users ||--o{ community_comments : "bình luận"
-  users ||--o{ moderation_reports : "báo cáo (reporter_id)"
-  users |o--o{ moderation_reports : "xử lý (reviewed_by)"
-  users |o--o{ community_topics : "tạo (created_by)"
-  users ||--o{ user_dish_interactions : "tương tác"
-  users ||--o{ user_eaten_dishes : "ghi nhật ký"
-  users ||--o{ user_allergy_ingredients : "khai báo dị ứng"
-  users ||--o{ feedback_reports : "góp ý (author_id)"
-  users |o--o{ feedback_reports : "xử lý (resolved_by)"
-  users |o--o{ audit_logs : "thực hiện (actor_id)"
-  community_topics ||--o{ community_posts : "chứa"
-  community_posts ||--o{ community_comments : "có"
-  community_comments |o--o{ community_comments : "trả lời (parent_comment_id)"
-  system_dishes ||--o{ system_dish_ingredients : "gồm"
-  nutrition_ingredients ||--o{ system_dish_ingredients : "có trong"
-  nutrition_ingredients ||--o{ user_allergy_ingredients : "gây dị ứng"
-  system_dishes ||--o{ user_dish_interactions : "được tương tác"
-  system_dishes ||--o{ user_eaten_dishes : "được ăn"
-
-  users {
-    int id PK
-    varchar email UK "255"
-    varchar password_hash "255, bcrypt"
-    varchar display_name "100"
-    varchar avatar_url "500, null"
-    varchar role "USER | MODERATOR | ADMIN, mặc định USER"
-    varchar status "ACTIVE | DISABLED | BANNED, mặc định ACTIVE"
-    timestamp created_at
-    timestamp updated_at
-  }
-  community_topics {
-    int id PK
-    varchar title
-    varchar slug UK
-    text description "null"
-    varchar cover_image "null"
-    int created_by FK "null"
-    int post_count "chỉ đếm bài PUBLISHED"
-  }
-  community_posts {
-    int id PK
-    int topic_id FK
-    int author_id FK
-    varchar title "255"
-    text story "null"
-    int servings "mặc định 1"
-    varchar cook_time "50, null"
-    json ingredients_json
-    json steps_json "các bước, kèm ảnh"
-    varchar status "PENDING | PUBLISHED | HIDDEN | DELETED"
-    int reviewed_by FK "null"
-    timestamp reviewed_at "null"
-    varchar reject_reason "500, null"
-    timestamp created_at
-  }
-  community_comments {
-    int id PK
-    int post_id FK
-    int user_id FK
-    int parent_comment_id FK "null"
-    text content
-    json image_url "ảnh Cooksnap, null"
-    varchar status "PUBLISHED | HIDDEN | DELETED"
-  }
-  moderation_reports {
-    int id PK
-    int reporter_id FK
-    varchar target_type "POST | COMMENT"
-    int target_id "id bài hoặc bình luận"
-    varchar reason "100"
-    text description "null"
-    varchar status "PENDING | RESOLVED | DISMISSED"
-    int reviewed_by FK "null"
-  }
-  audit_logs {
-    int id PK
-    int actor_id FK "null = hệ thống"
-    varchar action "60"
-    varchar target_type "40"
-    int target_id "null"
-    json meta "null"
-    varchar ip_address "45"
-    timestamp created_at
-  }
-  system_dishes {
-    int id PK
-    varchar title
-    varchar slug UK
-    varchar image_url "null"
-    text instructions
-    decimal total_calo "8,2"
-    smallint cook_time_minutes "null"
-    int favourite_count
-    varchar source_url "null"
-  }
-  nutrition_ingredients {
-    int id PK
-    varchar name
-    decimal calo_per_100g "8,2"
-    decimal refuse_rate "5,2 – tỉ lệ thải bỏ %"
-  }
-  system_dish_ingredients {
-    int dish_id PK, FK
-    int ingredient_id PK, FK
-    varchar quantity_display "100"
-    decimal weight_in_grams "8,2"
-  }
-  user_allergy_ingredients {
-    int user_id PK, FK
-    int ingredient_id PK, FK
-  }
-  user_dish_interactions {
-    int user_id PK, FK
-    int dish_id PK, FK
-    varchar interaction_type PK "FAVOURITE | DISLIKE | ALLERGY"
-    timestamp created_at
-  }
-  user_eaten_dishes {
-    int id PK
-    int user_id FK
-    int dish_id FK
-    datetime eaten_at
-    enum meal_session "BREAKFAST | LUNCH | DINNER | SNACK"
-    varchar note "500, null"
-  }
-  feedback_reports {
-    int id PK
-    int author_id FK
-    varchar type "ERROR | COMMENT, mặc định ERROR"
-    varchar status "PENDING | RESOLVED"
-    varchar title "null"
-    text content
-    int resolved_by FK "null"
-    timestamp resolved_at "null"
-  }
-```
+![ERD](charts/erd-diag.png)
 
 _(Hình 2.3 – ERD của 13 bảng nghiệp vụ.)_
 
@@ -469,45 +282,9 @@ Ngoài 13 bảng nghiệp vụ, CSDL có các bảng hạ tầng của Laravel:
 
 Luồng này đi qua đủ ba tầng: giao diện (`/cong-dong/tao-mon`, `/cong-dong/bai-viet/[id]`, `/admin`), API Laravel (`CommunityPostController`, `ModerationController`, `ModerationService`) và CSDL (`community_posts`, `moderation_reports`, `audit_logs`).
 
-```mermaid
-flowchart TD
-  subgraph U[USER]
-    A1[1. Gửi công thức<br/>/cong-dong/tao-mon]
-    A5[5. Báo cáo vi phạm<br/>nút Báo cáo trên bài viết]
-  end
-  subgraph SYS[Hệ thống]
-    S2[2. Bài ở trạng thái PENDING<br/>chỉ tác giả và ADMIN xem được]
-    S4[4. Bài PUBLISHED<br/>hiện ở Cộng đồng, cho bình luận và báo cáo]
-    S5{≥ 3 người khác nhau<br/>báo cáo?}
-    S5H[Tự ẩn: HIDDEN]
-    LOG[(7. audit_logs)]
-  end
-  subgraph AD[ADMIN – /admin → Kiểm duyệt]
-    D3{3. Món chờ duyệt:<br/>Duyệt hay Từ chối?}
-    R3[Từ chối: DELETED + lý do<br/>tác giả xem trong Hồ sơ]
-    D6{6. Báo cáo vi phạm:<br/>xử lý thế nào?}
-    X1[Bỏ qua: báo cáo → DISMISSED]
-    X2[Xóa nội dung: xóa vĩnh viễn,<br/>các báo cáo → RESOLVED]
-    X3[Khóa tài khoản: xóa nội dung,<br/>tác giả → BANNED]
-  end
-  A1 -->|POST /api/community/posts| S2
-  S2 --> D3
-  D3 -->|Duyệt| S4
-  D3 -->|Từ chối| R3
-  S4 --> A5
-  A5 -->|POST /api/moderation/reports| S5
-  S5 -->|Có| S5H --> D6
-  S5 -->|Chưa| D6
-  D6 --> X1 & X2 & X3
-  A1 -. POST_SUBMITTED .-> LOG
-  D3 -. POST_APPROVED / POST_REJECTED .-> LOG
-  S5H -. POST_AUTO_HIDDEN .-> LOG
-  X1 -. REPORT_DISMISS .-> LOG
-  X2 -. POST_DELETED, REPORT_DELETE_TARGET .-> LOG
-  X3 -. USER_BANNED, REPORT_BAN_USER .-> LOG
-```
+![Activity diagram luồng nghiệp vụ chính](charts/fig-2-4-activity.png)
 
-_(Hình 2.4 – Luồng nghiệp vụ chính theo vai trò.)_
+_(Hình 2.4 – Activity diagram luồng nghiệp vụ chính, chia làn theo vai trò USER, Hệ thống và ADMIN.)_
 
 #### Bước 1 – USER gửi công thức
 
@@ -586,90 +363,21 @@ Báo cáo đã xử lý thì không xử lý lại được (`409`). Ngoài hàn
 
 #### Sơ đồ trạng thái
 
-```mermaid
-stateDiagram-v2
-  [*] --> PENDING: USER gửi công thức
-  [*] --> PUBLISHED: ADMIN đăng bài
-  PENDING --> PUBLISHED: ADMIN duyệt (POST_APPROVED)
-  PENDING --> DELETED: ADMIN từ chối + lý do (POST_REJECTED)
-  PUBLISHED --> HIDDEN: ≥3 người báo cáo (POST_AUTO_HIDDEN) hoặc ADMIN ẩn (POST_HIDDEN)
-  HIDDEN --> PUBLISHED: ADMIN hiện lại (POST_APPROVED)
-  PUBLISHED --> [*]: Xóa vĩnh viễn (POST_DELETED)
-  HIDDEN --> [*]: Xóa vĩnh viễn (POST_DELETED)
-  DELETED --> [*]
-```
+![Trạng thái bài viết](charts/fig-2-5-trang-thai-bai-viet.png)
 
 _(Hình 2.5 – Trạng thái bài viết, khai báo trong `PostStatus::allowedTransitions()`. "Xóa vĩnh viễn" gồm: tác giả tự xóa, ADMIN xóa ở Quản lý bài viết, hoặc xử lý báo cáo bằng Xóa nội dung / Khóa tài khoản.)_
 
-```mermaid
-stateDiagram-v2
-  [*] --> PENDING: USER báo cáo
-  PENDING --> DISMISSED: Bỏ qua (chỉ báo cáo này)
-  PENDING --> RESOLVED: Xóa nội dung / Khóa tài khoản / Xác nhận (mọi báo cáo PENDING của cùng nội dung)
-  PENDING --> RESOLVED: Nội dung bị xóa theo đường khác
-  DISMISSED --> [*]
-  RESOLVED --> [*]
-```
+![Trạng thái báo cáo vi phạm](charts/fig-2-6-trang-thai-bao-cao.png)
 
 _(Hình 2.6 – Trạng thái báo cáo vi phạm.)_
 
 #### Sơ đồ tuần tự
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor U as USER
-  participant FE as Next.js (trình duyệt)
-  participant MW as Middleware (throttle, jwt.auth, role)
-  participant C as Controller
-  participant S as ModerationService
-  participant DB as MySQL
-  actor A as ADMIN
-
-  U->>FE: Điền form tạo món, bấm Đăng
-  FE->>MW: POST /api/community/posts + Bearer JWT
-  MW->>C: Token hợp lệ, tài khoản ACTIVE (ngược lại 401)
-  C->>C: StoreCommunityPostRequest (sai → 422)
-  C->>DB: INSERT community_posts (PENDING, author_id từ token)
-  C->>DB: INSERT audit_logs (POST_SUBMITTED)
-  C-->>FE: 201 {status: PENDING}
-  A->>FE: /admin → Món chờ duyệt → Duyệt món
-  FE->>MW: POST /api/moderation/posts/{id}/approve
-  MW->>C: role ADMIN/MODERATOR (USER → 403)
-  C->>S: approvePost(post, admin)
-  S->>S: canTransitionTo(PUBLISHED)? (không → 409)
-  S->>DB: Transaction: UPDATE status, reviewed_by → post_count + 1 → INSERT audit_logs (POST_APPROVED)
-  S-->>FE: 200 {status: PUBLISHED}
-```
+![Sơ đồ tuần tự gửi và duyệt công thức](charts/fig-2-7-tuan-tu-gui-duyet.png)
 
 _(Hình 2.7 – Gửi công thức và duyệt.)_
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor R as USER (người báo cáo)
-  participant FE as Next.js
-  participant C as ModerationController
-  participant S as ModerationService
-  participant DB as MySQL
-  actor A as ADMIN
-
-  R->>FE: Bài viết → Báo cáo → chọn lý do
-  FE->>C: POST /api/moderation/reports
-  C->>S: submitReport(reporter, POST, id, reason)
-  S->>DB: Bài đang PUBLISHED? Không phải bài của mình? Chưa báo cáo?
-  S->>DB: Transaction: INSERT moderation_reports (PENDING) → đếm người báo cáo khác nhau
-  alt từ 3 người trở lên
-    S->>DB: UPDATE community_posts → HIDDEN, post_count − 1, INSERT audit_logs (POST_AUTO_HIDDEN)
-  end
-  S-->>FE: 201 {auto_hidden}
-  A->>FE: /admin → Báo cáo vi phạm → Khóa tài khoản
-  FE->>C: POST /api/moderation/reports/{id}/resolve {action: BAN_USER}
-  C->>S: resolveReport(report, admin, BAN_USER)
-  S->>S: Báo cáo còn PENDING? Người xử lý là ADMIN? Tác giả không phải ban quản trị?
-  S->>DB: Transaction: xóa bài + bình luận → users.status = BANNED → thu hồi refresh token → báo cáo của bài → RESOLVED → INSERT audit_logs (POST_DELETED, USER_BANNED, REPORT_BAN_USER)
-  S-->>FE: 200
-```
+![Sơ đồ tuần tự báo cáo và xử lý](charts/fig-2-8-tuan-tu-bao-cao.png)
 
 _(Hình 2.8 – Báo cáo vi phạm và xử lý.)_
 
@@ -864,18 +572,7 @@ Mã G là lỗi giai đoạn 1 (mini project), mã L là lỗi giai đoạn 2 (p
 - **Local:** hướng dẫn trong `README.md` (PHP 8.3 + Composer, Node 20, MySQL hoặc SQLite). Seeder tạo tài khoản demo và dữ liệu mẫu; seeder từ chối chạy khi `APP_ENV=production`.
 - **Triển khai trực tuyến:**
 
-```mermaid
-flowchart LR
-  PR[Pull Request vào main] --> CI1[ci-server.yml<br/>Pint · migrate --seed · Pest]
-  PR --> CI2[ci-client.yml<br/>kiến trúc · lint · test · build]
-  Push[Push lên main] --> CD[deploy-client.yml<br/>vercel build → deploy --prod]
-  CD --> V[Vercel: is207r11-main-project.vercel.app]
-  Push --> R[Render: build Docker từ server/]
-  R --> E[docker-entrypoint: sinh Swagger, cache config/route/view]
-  E --> API[API /api] --> Aiven[(MySQL 8.4 Aiven, SSL)]
-  API --> Cld[Cloudinary]
-  Ops[Thủ công: php artisan migrate --force] -.-> Aiven
-```
+![Triển khai và CI/CD](charts/fig-4-1-trien-khai-cicd.png)
 
 _(Hình 4.1 – Kiến trúc triển khai và CI/CD.)_
 

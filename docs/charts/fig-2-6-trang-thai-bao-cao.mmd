@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> PENDING: USER báo cáo
+  PENDING --> DISMISSED: Bỏ qua (chỉ báo cáo này)
+  PENDING --> RESOLVED: Xóa nội dung / Khóa tài khoản / Xác nhận (mọi báo cáo PENDING của cùng nội dung)
+  PENDING --> RESOLVED: Nội dung bị xóa theo đường khác
+  DISMISSED --> [*]
+  RESOLVED --> [*]

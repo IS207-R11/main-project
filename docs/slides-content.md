@@ -1,6 +1,6 @@
 # NỘI DUNG SLIDE VÀ LỜI THOẠI — AnGi (Project chính)
 
-Tệp này là nội dung chi tiết của bộ slide `docs/AnGi-slides.pptx` (17 slide), viết theo dàn ý `docs/slides-outline.md` và số liệu trong `docs/main-project-report.md`. Mỗi slide có phần **nội dung hiển thị** và **lời thoại** (cũng nằm trong phần ghi chú của từng slide trong file .pptx). Thời lượng gợi ý: 15–18 phút, trong đó demo 6–7 phút.
+Tệp này là nội dung chi tiết của bộ slide `docs/AnGi-slides.pptx` (21 slide), viết theo dàn ý `docs/slides-outline.md` và số liệu trong `docs/main-project-report.md`. Mỗi slide có phần **nội dung hiển thị** và **lời thoại** (cũng nằm trong phần ghi chú của từng slide trong file .pptx). Thời lượng gợi ý: 15–18 phút, trong đó demo 6–7 phút.
 
 Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
@@ -53,9 +53,23 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 5 — Kiến trúc
+## Slide 5 — Sơ đồ use case
 
-**Hiển thị:** Trình duyệt → Next.js 15 trên Vercel (chỉ giao diện) → Laravel 13 REST API trên Render/Docker (nghiệp vụ, JWT, phân quyền) → MySQL 8.4 trên Aiven (SSL) và Cloudinary (ảnh).
+**Hiển thị:** Hình 2.1 (sơ đồ use case) bên trái; bốn thẻ quyền bên phải:
+- *Khách:* tìm kiếm, lọc món; Gacha, Tinder; xem bài viết công khai; đăng ký, đăng nhập.
+- *USER:* hồ sơ, dị ứng, yêu thích; nhật ký ăn uống; gửi công thức; bình luận, Cooksnap; báo cáo vi phạm; góp ý.
+- *MODERATOR (kế thừa USER):* duyệt/từ chối; xử lý báo cáo bằng bỏ qua hoặc xóa nội dung; ẩn, hiện lại, sửa, xóa bài; xem người dùng, góp ý; dashboard.
+- *ADMIN (kế thừa MODERATOR):* khóa/mở/xóa tài khoản, đổi vai trò; quản lý món hệ thống; xử lý góp ý; xem nhật ký thao tác.
+
+**Lời thoại:** Mũi tên tổng quát hóa cho thấy MODERATOR kế thừa mọi quyền của USER, ADMIN kế thừa mọi quyền của MODERATOR. MODERATOR không được khóa tài khoản. Vai trò này có trong API nhưng trên production chỉ có một tài khoản mẫu; trong vận hành thực tế ADMIN là người kiểm duyệt.
+
+*Nguồn:* Hình 2.1, mục 2.2.
+
+---
+
+## Slide 6 — Kiến trúc
+
+**Hiển thị:** Hình 2.2: Trình duyệt → Next.js 15 trên Vercel (chỉ giao diện) → Laravel 13 REST API trên Render/Docker (nghiệp vụ, JWT, phân quyền) → MySQL 8.4 trên Aiven (SSL) và Cloudinary (ảnh).
 - Ranh giới FE/BE được ép bằng ESLint và bước kiểm tra kiến trúc trong CI.
 - Danh tính người gọi lấy từ JWT; server bỏ qua `author_id`, `user_id` do client gửi.
 
@@ -65,7 +79,7 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 6 — MVC + Service
+## Slide 7 — MVC + Service
 
 **Hiển thị:** Middleware (jwt.auth, role, throttle) → Form Request (sai → 422) → Controller → **Service** (ModerationService: máy trạng thái, transaction, audit) → Model (Eloquent) → Resource (không lộ `password_hash`).
 - Vì sao tách Service: luồng kiểm duyệt được gọi từ nhiều nơi; đặt quy tắc ở một chỗ.
@@ -77,9 +91,9 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 7 — ERD theo cơ sở dữ liệu thật
+## Slide 8 — ERD theo cơ sở dữ liệu thật
 
-**Hiển thị:** 13 bảng nghiệp vụ, nhóm theo: Người dùng (5), Cộng đồng (4), Món ăn (3), Nhật ký (1). Số liệu production ngày 05/12/2026: 2.540 món; 8.327 dòng định lượng; 135 người dùng; 37 bài viết (32 công khai); 12 báo cáo; 10 dòng audit log.
+**Hiển thị:** Hình 2.3 (ERD, ảnh `docs/charts/erd-diag.png`) bên trái; 13 bảng nghiệp vụ, nhóm theo: Người dùng (5), Cộng đồng (4), Món ăn (3), Nhật ký (1). Số liệu production ngày 05/12/2026: 2.540 món; 8.327 dòng định lượng; 135 người dùng; 37 bài viết (32 công khai); 12 báo cáo; 10 dòng audit log.
 
 **Lời thoại:** `moderation_reports` là quan hệ đa hình nên không có khóa ngoại cho `target_id`. Ràng buộc unique `(reporter_id, target_type, target_id)` chặn báo cáo trùng ngay ở CSDL, kể cả khi hai request đồng thời. Số liệu lấy từ production, không phải ước tính.
 
@@ -87,7 +101,7 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 8 — Luồng nghiệp vụ chính
+## Slide 9 — Luồng nghiệp vụ chính
 
 **Hiển thị:** Sáu bước chevron:
 1. **Gửi** — USER gửi công thức → PENDING
@@ -99,25 +113,56 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 Quy tắc: trạng thái khai báo trong `PostStatus::allowedTransitions()`; bài PENDING không công khai, không nhận bình luận, không báo cáo được (404).
 
-**Lời thoại:** Đây là phần nghiệp vụ trung tâm. Mỗi bước đều có một vai trò rõ ràng và được ghi nhật ký. Hình 2.4–2.6 trong báo cáo có sơ đồ luồng, sơ đồ trạng thái bài và trạng thái báo cáo.
+**Lời thoại:** Đây là phần nghiệp vụ trung tâm. Mỗi bước đều có một vai trò rõ ràng và được ghi nhật ký. Hai slide sau là activity diagram (Hình 2.4) và sơ đồ trạng thái (Hình 2.5, 2.6).
 
 *Nguồn:* mục 2.6 (bước 1–7).
 
 ---
 
-## Slide 9 — Một request đi qua hệ thống
+## Slide 10 — Activity diagram luồng chính
 
-**Hiển thị:**
-- *Gửi và duyệt:* POST `/posts` → JWT (sai → 401) → Form Request (sai → 422) → INSERT PENDING + audit → POST `/approve` → role (USER → 403) → transaction: PUBLISHED, `post_count` +1, audit.
-- *Báo cáo và tự ẩn:* POST `/reports` → throttle → kiểm tra quy tắc (404 · 422 · 409) → INSERT report, đếm người báo cáo khác nhau → ≥ 3 người: HIDDEN + audit → `auto_hidden: true`.
+**Hiển thị:** Hình 2.4 (activity diagram, ba làn USER · Hệ thống · ADMIN) bên trái; ba thẻ bên phải:
+- *Ba điểm quyết định:* duyệt hay từ chối; ≥ 3 người báo cáo khác nhau?; bỏ qua, xóa nội dung hay khóa tài khoản.
+- *Các nhánh kết thúc:* từ chối → DELETED, tác giả xem lý do; không ai báo cáo → bài tiếp tục công khai.
+- *Chặn sai ngay trên luồng:* dữ liệu sai → 422, USER sửa lại; chuyển trạng thái sai → 409; mỗi bước ghi `audit_logs`.
 
-**Lời thoại:** Mỗi lớp kiểm tra một việc và trả đúng mã HTTP. Người gọi không bao giờ tự gửi `author_id`; danh tính luôn lấy từ token.
+**Lời thoại:** Nút tròn đặc là điểm bắt đầu, nút tròn có viền là điểm kết thúc, hình thoi là quyết định; chữ trong ngoặc vuông là điều kiện rẽ nhánh. Các hành động trong làn Hệ thống đều ghi nhật ký kiểm toán.
 
-*Nguồn:* Hình 2.7, 2.8 (sequence diagram).
+*Nguồn:* Hình 2.4, mục 2.6.
 
 ---
 
-## Slide 10 — DEMO
+## Slide 11 — Sơ đồ trạng thái
+
+**Hiển thị:** Hình 2.5 (trạng thái bài viết, `PostStatus::allowedTransitions()`) và Hình 2.6 (trạng thái báo cáo vi phạm) đặt cạnh nhau.
+
+**Lời thoại:** Chỉ bài PENDING mới duyệt hoặc từ chối được; chuyển trạng thái không hợp lệ trả 409. Bỏ qua chỉ đóng một báo cáo; xóa nội dung hoặc khóa tài khoản đóng mọi báo cáo PENDING của cùng nội dung.
+
+*Nguồn:* Hình 2.5, 2.6.
+
+---
+
+## Slide 12 — Sơ đồ tuần tự (1/2): gửi và duyệt
+
+**Hiển thị:** Hình 2.7 (sơ đồ tuần tự gửi công thức và duyệt). Dòng chú thích: JWT sai → 401 · dữ liệu sai → 422 · USER gọi duyệt → 403 · chuyển trạng thái sai → 409.
+
+**Lời thoại:** Mỗi lớp kiểm tra một việc và trả đúng mã HTTP. `author_id` luôn lấy từ token, không lấy từ dữ liệu client gửi.
+
+*Nguồn:* Hình 2.7.
+
+---
+
+## Slide 13 — Sơ đồ tuần tự (2/2): báo cáo và xử lý
+
+**Hiển thị:** Hình 2.8 (sơ đồ tuần tự báo cáo vi phạm, tự ẩn và khóa tài khoản). Dòng chú thích: đổi trạng thái và ghi nhật ký nằm trong một transaction, lỗi thì cả hai cùng bị hủy.
+
+**Lời thoại:** Báo cáo bị giới hạn 20 lần/phút; quy tắc 404 · 422 · 409. Từ người báo cáo thứ ba trở đi bài tự ẩn. Khóa tài khoản thu hồi mọi refresh token, nên access token cũ bị từ chối ngay ở request kế tiếp.
+
+*Nguồn:* Hình 2.8.
+
+---
+
+## Slide 14 — DEMO
 
 **Hiển thị:** Luồng nghiệp vụ chính trên hệ thống thật:
 1. USER gửi công thức → PENDING
@@ -133,7 +178,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 11 — Quyết định kỹ thuật
+## Slide 15 — Quyết định kỹ thuật
 
 **Hiển thị (bảng rút gọn từ mục 3.3):**
 
@@ -151,7 +196,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 12 — Bảo mật cơ bản
+## Slide 16 — Bảo mật cơ bản
 
 **Hiển thị (mười nhóm kiểm soát, bảng 4.5):**
 - **Xác thực:** bcrypt 12 vòng; mật khẩu mạnh; giới hạn đăng nhập.
@@ -169,7 +214,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 13 — Kiểm thử & chất lượng
+## Slide 17 — Kiểm thử & chất lượng
 
 **Hiển thị:**
 - **101** test backend pass (390 assertion, Pest) · **82** test frontend pass (16 tệp, Vitest) · **0** lỗi ESLint (36 cảnh báo) · **12** test case tiêu biểu (TC-01 đến TC-12).
@@ -182,20 +227,20 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 14 — Triển khai & vận hành
+## Slide 18 — Triển khai & vận hành
 
-**Hiển thị:**
+**Hiển thị:** Hình 4.1 (triển khai và CI/CD), kèm:
 - Pull Request → CI (Pint, Pest, lint, build).
 - Push lên `main` → Vercel (frontend) và Render (API, Docker).
 - API → Aiven MySQL 8.4 (SSL) và Cloudinary (ảnh).
 - Lưu ý: migration chạy thủ công `php artisan migrate --force`; Render gói miễn phí ngủ; đã áp dụng 19/19 migration trên production.
 - Dự phòng: gọi API trước buổi báo cáo; nếu lỗi mạng, chạy local và chiếu video demo.
 
-**Lời thoại:** Frontend tự deploy khi push. Backend build Docker trên Render. Entrypoint không tự chạy migration, nên sau mỗi bản có migration phải chạy lệnh migrate thủ công. Đây là Hình 4.1 của báo cáo.
+**Lời thoại:** Frontend tự deploy khi push. Backend build Docker trên Render. Entrypoint không tự chạy migration, nên sau mỗi bản có migration phải chạy lệnh migrate thủ công. Sơ đồ là Hình 4.1 của báo cáo.
 
 ---
 
-## Slide 15 — Quản lý dự án & AI
+## Slide 19 — Quản lý dự án & AI
 
 **Hiển thị:**
 - *Quản lý dự án:* GitHub Projects, 17 task `[n]`; quy trình nhánh `task/n` → commit → PR → review → hợp nhất. Bốn thành viên đóng góp như nhau (25% mỗi người); Bảo và Quân lập trình chính; Minh Anh và Giáng Trân giữ BA và kiểm thử.
@@ -205,7 +250,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 16 — Kết quả, hạn chế, bài học
+## Slide 20 — Kết quả, hạn chế, bài học
 
 **Hiển thị:**
 - *Mức đáp ứng:* công nghệ (PHP/Laravel, MySQL, MVC), xác thực và ba vai trò, luồng nghiệp vụ có audit, bảo mật cơ bản, kiểm thử tự động và thủ công, triển khai online với CI/CD — đều **Đạt**.
@@ -217,7 +262,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 17 — Cảm ơn & Hỏi đáp
+## Slide 21 — Cảm ơn & Hỏi đáp
 
 **Hiển thị:** Cảm ơn thầy/cô và các bạn! · Hỏi & đáp · Website, Project Hub · Nhóm 200 OK.
 

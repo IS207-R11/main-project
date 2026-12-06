@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> PENDING: USER gửi công thức
+  [*] --> PUBLISHED: ADMIN đăng bài
+  PENDING --> PUBLISHED: ADMIN duyệt (POST_APPROVED)
+  PENDING --> DELETED: ADMIN từ chối + lý do (POST_REJECTED)
+  PUBLISHED --> HIDDEN: ≥3 người báo cáo (POST_AUTO_HIDDEN) hoặc ADMIN ẩn (POST_HIDDEN)
+  HIDDEN --> PUBLISHED: ADMIN hiện lại (POST_APPROVED)
+  PUBLISHED --> [*]: Xóa vĩnh viễn (POST_DELETED)
+  HIDDEN --> [*]: Xóa vĩnh viễn (POST_DELETED)
+  DELETED --> [*]

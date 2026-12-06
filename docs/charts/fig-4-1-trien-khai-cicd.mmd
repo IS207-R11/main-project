@@ -1,0 +1,10 @@
+flowchart LR
+  PR[Pull Request vào main] --> CI1[ci-server.yml<br/>Pint · migrate --seed · Pest]
+  PR --> CI2[ci-client.yml<br/>kiến trúc · lint · test · build]
+  Push[Push lên main] --> CD[deploy-client.yml<br/>vercel build → deploy --prod]
+  CD --> V[Vercel: is207r11-main-project.vercel.app]
+  Push --> R[Render: build Docker từ server/]
+  R --> E[docker-entrypoint: sinh Swagger, cache config/route/view]
+  E --> API[API /api] --> Aiven[(MySQL 8.4 Aiven, SSL)]
+  API --> Cld[Cloudinary]
+  Ops[Thủ công: php artisan migrate --force] -.-> Aiven
