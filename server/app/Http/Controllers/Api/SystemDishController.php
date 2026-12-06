@@ -133,12 +133,12 @@ class SystemDishController extends Controller
     )]
     public function show(Request $request, SystemDish $dish): JsonResponse
     {
-        $query = SystemDish::query()->whereKey($dish->id)->with('ingredients');
-        $this->dishes->withUserFlags($query, $request->user());
+        $dish->loadMissing('ingredients');
+        $this->dishes->attachUserFlagsToDish($dish, $request->user());
 
         return response()->json([
             'status' => 'success',
-            'data' => (new SystemDishResource($query->firstOrFail()))->withEstimatedCalories(),
+            'data' => (new SystemDishResource($dish))->withEstimatedCalories(),
         ]);
     }
 
