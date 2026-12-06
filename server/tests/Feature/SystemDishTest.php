@@ -266,7 +266,7 @@ test('the tinder game returns random dishes and respects the limit', function ()
 });
 
 test('the gacha game never returns dishes the user is allergic to', function () {
-    $peanut = NutritionIngredient::factory()->create();
+    $peanut = NutritionIngredient::factory()->create(['name' => 'Đậu phộng']);
     $unsafe = SystemDish::factory()->create();
     $unsafe->ingredients()->attach($peanut->id, ['quantity_display' => '10g', 'weight_in_grams' => 10]);
     SystemDish::factory()->count(3)->create();

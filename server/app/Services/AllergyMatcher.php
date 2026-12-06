@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\NutritionIngredient;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -116,7 +115,7 @@ class AllergyMatcher
                 ]);
             }
         }
-        Cache::forget('nutrition_ingredients:all_for_allergy_match');
+        Cache::forget('nutrition_ingredients:all_for_allergy_match:v2');
     }
 
     /**
@@ -169,19 +168,19 @@ class AllergyMatcher
 
         $allIngredients = $this->cachedIngredients();
         foreach ($allIngredients as $ingredient) {
-            $id = (int) $ingredient->id;
+            $id = (int) $ingredient['id'];
             if (isset($byId[$id])) {
                 continue;
             }
 
-            if ($this->matchesAnyKeyword($haystack, $this->keywordsFor($ingredient->name))) {
+            if ($this->matchesAnyKeyword($haystack, $this->keywordsFor($ingredient['name']))) {
                 $byId[$id] = [
                     'ingredient_id' => $id,
-                    'name' => $ingredient->name,
+                    'name' => $ingredient['name'],
                     'quantity_display' => null,
                     'weight_in_grams' => null,
-                    'calo_per_100g' => (float) $ingredient->calo_per_100g,
-                    'refuse_rate' => (float) $ingredient->refuse_rate,
+                    'calo_per_100g' => (float) $ingredient['calo_per_100g'],
+                    'refuse_rate' => (float) $ingredient['refuse_rate'],
                 ];
             }
         }
@@ -207,18 +206,30 @@ class AllergyMatcher
     }
 
     /**
-     * @return Collection<int, NutritionIngredient>
+     * Chỉ lưu mảng thuần (primitive array) trong Cache vì Laravel 13 tắt unserialize object
+     * (`serializable_classes => false`) — lưu Eloquent Collection sẽ bị `__PHP_Incomplete_Class`.
+     *
+     * @return list<array{id: int, name: string, calo_per_100g: float, refuse_rate: float}>
      */
-    private function cachedIngredients(): Collection
+    private function cachedIngredients(): array
     {
+        $fetch = fn (): array => NutritionIngredient::query()
+            ->get(['id', 'name', 'calo_per_100g', 'refuse_rate'])
+            ->map(fn (NutritionIngredient $ing): array => [
+                'id' => (int) $ing->id,
+                'name' => (string) $ing->name,
+                'calo_per_100g' => (float) $ing->calo_per_100g,
+                'refuse_rate' => (float) $ing->refuse_rate,
+            ])
+            ->values()
+            ->all();
+
         if (app()->runningUnitTests()) {
-            return NutritionIngredient::query()->get(['id', 'name', 'calo_per_100g', 'refuse_rate']);
+            return $fetch();
         }
 
-        return Cache::remember(
-            'nutrition_ingredients:all_for_allergy_match',
-            600,
-            fn () => NutritionIngredient::query()->get(['id', 'name', 'calo_per_100g', 'refuse_rate'])
-        );
+        $cached = Cache::remember('nutrition_ingredients:all_for_allergy_match:v2', 600, $fetch);
+
+        return is_array($cached) ? $cached : $fetch();
     }
 }
