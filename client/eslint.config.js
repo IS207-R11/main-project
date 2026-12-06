@@ -24,6 +24,7 @@ export default defineConfig([
         { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" },
       ],
       // FE không được truy cập CSDL trực tiếp: mọi dữ liệu đi qua Laravel API (apiClient).
+      // [Thuyết trình slide 5] Cấm frontend import thư viện nghiệp vụ/CSDL (ranh giới FE/BE)
       "no-restricted-imports": [
         "error",
         {

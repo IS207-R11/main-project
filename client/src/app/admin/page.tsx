@@ -426,11 +426,12 @@ export default function AdminPage() {
                                       if (val) handleUserRoleChange(u.user_id, val as UserRole);
                                     }}
                                   >
-                                    <SelectTrigger size="sm" className="h-8.5 w-28 rounded-lg bg-background border-input text-xs font-semibold">
+                                    <SelectTrigger size="sm" className="h-8.5 w-32 rounded-lg bg-background border-input text-xs font-semibold">
                                       <SelectValue>{u.role}</SelectValue>
                                     </SelectTrigger>
                                     <SelectContent alignItemWithTrigger={false}>
                                       <SelectItem value="USER">USER</SelectItem>
+                                      <SelectItem value="MODERATOR">MODERATOR</SelectItem>
                                       <SelectItem value="ADMIN">ADMIN</SelectItem>
                                     </SelectContent>
                                   </Select>

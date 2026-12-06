@@ -56,6 +56,7 @@ class MiniGameController extends Controller
         tags: ['Mini games'],
         responses: [new OA\Response(response: 200, description: '{status, pack_type, card_count, data}')]
     )]
+    // [Thuyết trình slide 3] Mini-game Gacha: chọn ngẫu nhiên món theo bộ lọc
     public function gacha(MiniGameRequest $request): JsonResponse
     {
         $cardCount = (int) ($request->validated('dish_count') ?? 3);

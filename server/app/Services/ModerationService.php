@@ -39,6 +39,7 @@ class ModerationService
         private CloudinaryImageCleaner $imageCleaner,
     ) {}
 
+    // [Thuyết trình slide 3, 9, 11] Duyệt bài: PENDING → PUBLISHED, post_count +1, ghi POST_APPROVED
     public function approvePost(CommunityPost $post, User $moderator): CommunityPost
     {
         return $this->transitionPost($post, PostStatus::PUBLISHED, $moderator, 'POST_APPROVED');
@@ -47,6 +48,7 @@ class ModerationService
     /**
      * Từ chối bài đang chờ duyệt: xóa mềm (PENDING → DELETED) và giữ lý do để tác giả xem lại trong hồ sơ.
      */
+    // [Thuyết trình slide 9] Từ chối bài: xóa mềm (DELETED), lưu lý do, ghi POST_REJECTED
     public function rejectPost(CommunityPost $post, User $moderator, ?string $reason): CommunityPost
     {
         if ($post->status !== PostStatus::PENDING) {
@@ -109,6 +111,7 @@ class ModerationService
      *
      * @return array{report: ModerationReport, auto_hidden: bool}
      */
+    // [Thuyết trình slide 8, 9, 12] Gửi báo cáo: kiểm tra quy tắc, lưu báo cáo PENDING, tự ẩn khi ≥ 3 người báo cáo
     public function submitReport(User $reporter, ReportTargetType $targetType, int $targetId, string $reason, ?string $description): array
     {
         $target = $this->findVisibleTarget($targetType, $targetId);
@@ -177,6 +180,7 @@ class ModerationService
     /**
      * Xử lý một báo cáo đang chờ. Các báo cáo PENDING khác cùng nội dung được đóng theo.
      */
+    // [Thuyết trình slide 8, 9, 12] Xử lý báo cáo: bỏ qua, xóa nội dung hoặc khóa tài khoản; ghi nhật ký
     public function resolveReport(ModerationReport $report, User $moderator, ModerationAction $action): ModerationReport
     {
         if ($report->status !== ModerationReportStatus::PENDING) {
@@ -237,6 +241,7 @@ class ModerationService
     /**
      * @param  array<string, mixed>  $extra
      */
+    // [Thuyết trình slide 8, 10] Đổi trạng thái bài trong một transaction cùng ghi nhật ký
     private function transitionPost(CommunityPost $post, PostStatus $next, User $actor, string $auditAction, array $extra = []): CommunityPost
     {
         $current = $post->status;

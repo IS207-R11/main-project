@@ -13,6 +13,7 @@ class AuditLogger
     /**
      * @param  array<string, mixed>  $meta
      */
+    // [Thuyết trình slide 3, 8, 12, 15] Ghi nhật ký kiểm toán; mọi thao tác kiểm duyệt gọi hàm này trong cùng transaction
     public function log(?User $actor, string $action, string $targetType, ?int $targetId, array $meta = []): AuditLog
     {
         return AuditLog::create([

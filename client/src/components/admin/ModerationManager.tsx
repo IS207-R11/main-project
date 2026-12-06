@@ -277,6 +277,7 @@ export const ModerationManager: React.FC<ModerationManagerProps> = () => {
 
     try {
       setProcessingPostId(postId);
+      // [Thuyết trình slide 8, 9] Nút Duyệt / Từ chối của ADMIN trên trang kiểm duyệt
       const data = isApprove ? await moderationApi.approve(postId) : await moderationApi.reject(postId, reason);
       toast.success(data.message || (isApprove ? 'Đã duyệt món thành công' : 'Đã từ chối'));
       setPendingPosts((prev) => prev.filter((p) => p.id !== postId));

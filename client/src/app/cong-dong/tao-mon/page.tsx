@@ -146,6 +146,7 @@ export default function CreateRecipePage() {
     }
   };
 
+  // [Thuyết trình slide 8, 9] Form tạo công thức: kiểm tra sơ bộ, gửi lên API, chuyển sang trạng thái chờ duyệt
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {

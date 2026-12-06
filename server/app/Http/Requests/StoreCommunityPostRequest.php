@@ -7,6 +7,7 @@ class StoreCommunityPostRequest extends ApiFormRequest
     /**
      * @return array<string, mixed>
      */
+    // [Thuyết trình slide 6, 9, 11] Kiểm tra dữ liệu bài đăng: tiêu đề, nguyên liệu, bước; sai → 422
     public function rules(): array
     {
         return [

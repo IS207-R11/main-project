@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CheckRole
 {
+    // [Thuyết trình slide 11, 15] Phân quyền theo vai trò: không đủ quyền → 403
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();

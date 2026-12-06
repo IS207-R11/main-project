@@ -62,6 +62,7 @@ class AuthController extends Controller
         $user = User::where('email', $login)->first()
             ?? User::where('display_name', $login)->first();
 
+        // [Thuyết trình slide 15] Đăng nhập: so khớp mật khẩu bằng bcrypt
         if (! $user || ! Hash::check($validated['password'], $user->password_hash)) {
             return response()->json(['status' => 'error', 'message' => 'Email/tên đăng nhập hoặc mật khẩu không đúng.'], 401);
         }

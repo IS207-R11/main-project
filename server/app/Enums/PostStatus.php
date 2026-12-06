@@ -17,6 +17,7 @@ enum PostStatus: string
     case DELETED = 'DELETED';
 
     /** Các trạng thái được phép chuyển tới từ trạng thái hiện tại. */
+    // [Thuyết trình slide 6, 10, 14] Bảng chuyển trạng thái hợp lệ của bài viết
     public function allowedTransitions(): array
     {
         return match ($this) {
@@ -27,6 +28,7 @@ enum PostStatus: string
         };
     }
 
+    // [Thuyết trình slide 6, 10] Kiểm tra chuyển trạng thái; không hợp lệ → 409
     public function canTransitionTo(self $next): bool
     {
         return in_array($next, $this->allowedTransitions(), true);

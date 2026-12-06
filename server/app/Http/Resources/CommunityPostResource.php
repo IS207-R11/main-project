@@ -9,6 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin CommunityPost
  */
+// [Thuyết trình slide 6] Resource: trả JSON cho client, không lộ dữ liệu nhạy cảm
 class CommunityPostResource extends JsonResource
 {
     /**

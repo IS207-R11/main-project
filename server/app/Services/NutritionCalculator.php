@@ -10,6 +10,7 @@ namespace App\Services;
  */
 class NutritionCalculator
 {
+    // [Thuyết trình slide 14] Tính calo ở server từ khối lượng và tỷ lệ thải bỏ
     public function ingredientCalories(float $weightInGrams, float $refuseRatePercent, float $caloPer100g): float
     {
         return $weightInGrams * (1.0 - $refuseRatePercent / 100.0) * ($caloPer100g / 100.0);

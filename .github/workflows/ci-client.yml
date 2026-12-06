@@ -34,6 +34,7 @@ jobs:
         run: npm ci
 
       # FE không được truy cập CSDL trực tiếp: mọi dữ liệu phải đi qua API Laravel
+      # [Thuyết trình slide 5, 17] Kiểm tra kiến trúc: không có API route Next.js, không import driver CSDL
       - name: Guard - no Next.js API routes / DB driver
         id: guard
         continue-on-error: true

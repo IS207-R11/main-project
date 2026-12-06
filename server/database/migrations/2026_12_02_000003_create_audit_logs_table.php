@@ -14,6 +14,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasTable('audit_logs')) {
+            // [Thuyết trình slide 7] Bảng audit_logs: chỉ thêm, không sửa; actor_id NULL khi hệ thống tự làm
             Schema::create('audit_logs', function (Blueprint $table) {
                 $table->increments('id');
                 $this->userIdColumn($table, 'actor_id')->nullable();

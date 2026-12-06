@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\JwtService;
 use Illuminate\Support\Facades\Hash;
 
+// [Thuyết trình slide 16] Test: đăng ký với mật khẩu mạnh, nhận token
 test('a visitor can sign up with a strong password and receives tokens', function () {
     $response = $this->postJson('/api/auth/signup', [
         'username' => 'bep_nha_lan',

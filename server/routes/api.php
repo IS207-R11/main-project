@@ -61,9 +61,11 @@ Route::middleware('jwt.optional')->group(function () {
 });
 
 // ---------------------------------------------------------------- Người dùng đã đăng nhập
+// [Thuyết trình slide 4, 5] Nhóm route bắt buộc đăng nhập (jwt.auth); danh tính lấy từ token
 Route::middleware('jwt.auth')->group(function () {
     Route::post('/system-dishes/{dish}/interactions', [DishInteractionController::class, 'toggle']);
 
+    // [Thuyết trình slide 15] Giới hạn 20 request/phút cho ghi dữ liệu (đăng bài, báo cáo…)
     Route::middleware('throttle:20,1')->group(function () {
         Route::post('/community/topics', [CommunityTopicController::class, 'store']);
         Route::post('/community/posts', [CommunityPostController::class, 'store']);
@@ -94,10 +96,12 @@ Route::middleware('jwt.auth')->group(function () {
         Route::put('/{id}', [UserController::class, 'update'])->middleware('owner:ADMIN');
         Route::delete('/{id}', [UserController::class, 'destroy'])->middleware('owner:ADMIN');
         Route::put('/{id}/change-role', [UserController::class, 'changeRole'])->middleware('role:ADMIN');
+        // [Thuyết trình slide 4] Khóa/mở tài khoản: role:ADMIN, MODERATOR nhận 403
         Route::put('/{id}/change-status', [UserController::class, 'changeStatus'])->middleware('role:ADMIN');
     });
 
     // ------------------------------------------------------------ Kiểm duyệt (ADMIN, MODERATOR)
+    // [Thuyết trình slide 4] Route dành cho ADMIN và MODERATOR (kiểm duyệt, xem người dùng, dashboard)
     Route::middleware('role:ADMIN,MODERATOR')->group(function () {
         Route::get('/moderation/reports', [ModerationController::class, 'queue']);
         Route::post('/moderation/reports/{moderationReport}/resolve', [ModerationController::class, 'resolve'])->whereNumber('moderationReport');
@@ -112,6 +116,7 @@ Route::middleware('jwt.auth')->group(function () {
     });
 
     // ------------------------------------------------------------ Quản trị (ADMIN)
+    // [Thuyết trình slide 4] Route chỉ dành cho ADMIN (quản lý món hệ thống)
     Route::middleware('role:ADMIN')->group(function () {
         Route::post('/system-dishes', [SystemDishController::class, 'store']);
         Route::delete('/system-dishes/{dish}', [SystemDishController::class, 'destroy']);

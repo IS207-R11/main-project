@@ -36,6 +36,7 @@ return new class extends Migration
         }
 
         Schema::table('moderation_reports', function (Blueprint $table) {
+            // [Thuyết trình slide 7, 14] Ràng buộc unique: một người chỉ báo cáo một nội dung một lần, chặn ở CSDL
             $table->unique(['reporter_id', 'target_type', 'target_id'], self::INDEX);
         });
     }

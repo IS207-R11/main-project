@@ -15,6 +15,7 @@ class CommunityPostPolicy
      * Bài PUBLISHED công khai; bài chờ duyệt/bị ẩn chỉ tác giả và kiểm duyệt viên thấy;
      * bài đã xóa chỉ kiểm duyệt viên thấy.
      */
+    // [Thuyết trình slide 9, 15] Bài PENDING chỉ tác giả và staff xem được; người khác nhận 404
     public function view(?User $user, CommunityPost $post): bool
     {
         if ($post->status === PostStatus::PUBLISHED) {

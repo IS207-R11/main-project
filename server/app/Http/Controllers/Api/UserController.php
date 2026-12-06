@@ -164,6 +164,7 @@ class UserController extends Controller
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Đã đổi trạng thái'), new OA\Response(response: 403, description: 'Không đủ quyền')]
     )]
+    // [Thuyết trình slide 3, 12] Khóa/mở tài khoản: chỉ ADMIN; thu hồi refresh token khi khóa
     public function changeStatus(Request $request, int $id): JsonResponse
     {
         $user = User::findOrFail($id);

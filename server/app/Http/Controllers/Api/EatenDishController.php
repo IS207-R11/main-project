@@ -73,6 +73,7 @@ class EatenDishController extends Controller
             new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ'),
         ]
     )]
+    // [Thuyết trình slide 3] Nhật ký ăn uống: ghi món đã ăn
     public function store(EatenDishRequest $request): JsonResponse
     {
         $validated = $request->validated();

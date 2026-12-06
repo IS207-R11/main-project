@@ -10,6 +10,7 @@ class StoreModerationReportRequest extends ApiFormRequest
     /**
      * @return array<string, mixed>
      */
+    // [Thuyết trình slide 12] Kiểm tra dữ liệu báo cáo: lý do, mô tả
     public function rules(): array
     {
         return [

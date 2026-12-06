@@ -55,6 +55,7 @@ jobs:
       - name: Migrate & seed (SQLite)
         run: php artisan migrate --seed --force
 
+      # [Thuyết trình slide 16, 17] CI backend: Pint, migrate --seed, Pest
       - name: Lint (Pint)
         run: ./vendor/bin/pint --test
 

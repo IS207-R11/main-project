@@ -32,6 +32,7 @@ class MeController extends Controller
             new OA\Response(response: 401, description: 'Chưa đăng nhập'),
         ]
     )]
+    // [Thuyết trình slide 3, 15] Hồ sơ cá nhân: dị ứng, yêu thích, không thích; dữ liệu lấy từ token
     public function profile(Request $request): JsonResponse
     {
         /** @var User $user */

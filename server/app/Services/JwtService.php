@@ -33,6 +33,7 @@ class JwtService
 
         $this->secretKey = $secret;
         $this->accessTokenTtl = (int) config('services.jwt.access_ttl', 3600);
+        // [Thuyết trình slide 14] Refresh token lưu trong bảng cache, TTL 30 ngày
         $this->refreshTokenTtl = (int) config('services.jwt.refresh_ttl', 2592000);
     }
 
@@ -133,6 +134,7 @@ class JwtService
     /**
      * Thu hồi mọi refresh token của người dùng (khi bị khóa, đổi mật khẩu...).
      */
+    // [Thuyết trình slide 12, 14] Thu hồi mọi refresh token của người dùng (khóa, xóa, đổi mật khẩu)
     public function revokeAllRefreshTokens(User $user): void
     {
         foreach (Cache::get($this->userKey($user->id), []) as $token) {

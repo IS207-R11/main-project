@@ -59,6 +59,7 @@ class UploadController extends Controller
             new OA\Response(response: 422, description: 'File không hợp lệ hoặc kích thước vượt quá 5MB'),
         ]
     )]
+    // [Thuyết trình slide 15] Upload ảnh: chỉ định dạng ảnh, tối đa 5 MB, chặn SVG
     public function uploadImage(Request $request): JsonResponse
     {
         // 1. Xác thực người dùng

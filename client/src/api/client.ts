@@ -50,6 +50,7 @@ export const getRefreshToken = (): string | null =>
  * Access token chỉ được giữ trong bộ nhớ (không ghi localStorage) để mã độc chèn qua XSS
  * khó đọc được. Sau khi tải lại trang, phiên được khôi phục bằng refresh token.
  */
+// [Thuyết trình slide 5, 14, 15] Access token chỉ giữ trong bộ nhớ, không ghi localStorage (giảm rủi ro XSS)
 export const setAuthToken = (token: string | null) => {
   inMemoryToken = token;
   if (typeof window !== 'undefined') {
@@ -90,6 +91,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
+// [Thuyết trình slide 5, 15] Mọi lời gọi API gắn Bearer JWT; frontend không truy cập CSDL
 export async function apiClient<T>(
   endpoint: string,
   options: RequestOptions = {}

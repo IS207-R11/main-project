@@ -44,6 +44,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // [Thuyết trình slide 8, 9] Gửi báo cáo vi phạm từ giao diện
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {

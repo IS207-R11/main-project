@@ -1,6 +1,6 @@
 # NỘI DUNG SLIDE VÀ LỜI THOẠI — AnGi (Project chính)
 
-Tệp này là nội dung chi tiết của bộ slide `docs/AnGi-slides.pptx` (21 slide), viết theo dàn ý `docs/slides-outline.md` và số liệu trong `docs/main-project-report.md`. Mỗi slide có phần **nội dung hiển thị** và **lời thoại** (cũng nằm trong phần ghi chú của từng slide trong file .pptx). Thời lượng gợi ý: 15–18 phút, trong đó demo 6–7 phút.
+Tệp này là nội dung chi tiết của bộ slide `docs/AnGi-slides.pptx` (20 slide), viết theo dàn ý `docs/slides-outline.md` và số liệu trong `docs/main-project-report.md`. Nền chính màu trắng. Các slide kỹ thuật có dòng **Mã nguồn (dòng)** ở chân slide: tên file và số dòng. Phần ghi chú của từng slide liệt kê đường dẫn đầy đủ và mục tương ứng. Mỗi slide có phần **nội dung hiển thị** và **lời thoại** (cũng nằm trong phần ghi chú của từng slide trong file .pptx). Thời lượng gợi ý: 15–18 phút, trong đó demo 6–7 phút.
 
 Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
@@ -14,19 +14,7 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 2 — Từ mini project đến project chính
-
-**Hiển thị:**
-- *Giai đoạn 1 · Mini project (08/09 – 10/10/2026):* prototype Next.js 15, gacha, flashcard, Tinder; kho món dạng JSON tĩnh trong frontend; brand guideline, trang Tài liệu, virtual scroll.
-- *Giai đoạn 2 · Project chính (21/09 – 06/12/2026):* ba tầng Next.js · Laravel 13 API · MySQL 8.4; frontend không truy cập CSDL; cộng đồng có kiểm duyệt, quản trị, nhật ký kiểm toán; 2.540 món trong CSDL, triển khai trực tuyến.
-
-**Lời thoại:** Giai đoạn 1 chứng minh ý tưởng bằng giao diện và dữ liệu tĩnh. Giai đoạn 2 chuyển sang kiến trúc ba tầng, đưa toàn bộ nghiệp vụ vào backend, và bổ sung luồng kiểm duyệt cộng đồng — phần khó nhất của đề tài.
-
-*Nguồn:* báo cáo mục 3.4, 1.4.
-
----
-
-## Slide 3 — Bài toán & người dùng
+## Slide 2 — Bài toán & người dùng
 
 **Hiển thị:**
 - "Hôm nay ăn gì?" lặp lại mỗi ngày; phải tính khẩu vị, dị ứng, calo, thời gian, ngân sách.
@@ -39,7 +27,7 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 4 — Phạm vi
+## Slide 3 — Phạm vi
 
 **Hiển thị:**
 - *Khám phá & cá nhân hóa:* kho ~2.500 món, tìm có/không dấu, lọc; Gacha và Tinder; hồ sơ (yêu thích, không thích, dị ứng); nhật ký ăn uống và tổng calo.
@@ -53,7 +41,9 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 ---
 
-## Slide 5 — Sơ đồ use case
+*Mã nguồn (dòng):* `Services/DishQueryService.php:86 · Api/MiniGameController.php:60 · Api/MeController.php:36 · Api/EatenDishController.php:77 · Api/UserController.php:168 · Api/AdminStatsController.php:40 · Services/AuditLogger.php:17 · Services/ModerationService.php:43`
+
+## Slide 4 — Sơ đồ use case
 
 **Hiển thị:** Hình 2.1 (sơ đồ use case) bên trái; bốn thẻ quyền bên phải:
 - *Khách:* tìm kiếm, lọc món; Gacha, Tinder; xem bài viết công khai; đăng ký, đăng nhập.
@@ -65,9 +55,11 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 *Nguồn:* Hình 2.1, mục 2.2.
 
+*Mã nguồn (dòng):* `routes/api.php:65, 100, 105, 120`
+
 ---
 
-## Slide 6 — Kiến trúc
+## Slide 5 — Kiến trúc
 
 **Hiển thị:** Hình 2.2: Trình duyệt → Next.js 15 trên Vercel (chỉ giao diện) → Laravel 13 REST API trên Render/Docker (nghiệp vụ, JWT, phân quyền) → MySQL 8.4 trên Aiven (SSL) và Cloudinary (ảnh).
 - Ranh giới FE/BE được ép bằng ESLint và bước kiểm tra kiến trúc trong CI.
@@ -77,9 +69,11 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 *Nguồn:* Hình 2.2, mục 2.3.
 
+*Mã nguồn (dòng):* `routes/api.php:65 · api/client.ts:54, 95 · client/eslint.config.js:28 · workflows/ci-client.yml:38 · config/cors.php:26 · Middleware/JwtAuth.php:21 · Api/CommunityPostController.php:129`
+
 ---
 
-## Slide 7 — MVC + Service
+## Slide 6 — MVC + Service
 
 **Hiển thị:** Middleware (jwt.auth, role, throttle) → Form Request (sai → 422) → Controller → **Service** (ModerationService: máy trạng thái, transaction, audit) → Model (Eloquent) → Resource (không lộ `password_hash`).
 - Vì sao tách Service: luồng kiểm duyệt được gọi từ nhiều nơi; đặt quy tắc ở một chỗ.
@@ -89,9 +83,11 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 *Nguồn:* mục 2.7.
 
+*Mã nguồn (dòng):* `Middleware/JwtAuth.php:21 · Requests/StoreCommunityPostRequest.php:11 · Models/CommunityPost.php:17 · Resources/CommunityPostResource.php:13 · Enums/PostStatus.php:21, 32`
+
 ---
 
-## Slide 8 — ERD theo cơ sở dữ liệu thật
+## Slide 7 — ERD theo cơ sở dữ liệu thật
 
 **Hiển thị:** Hình 2.3 (ERD, ảnh `docs/charts/erd-diag.png`) bên trái; 13 bảng nghiệp vụ, nhóm theo: Người dùng (5), Cộng đồng (4), Món ăn (3), Nhật ký (1). Số liệu production ngày 05/12/2026: 2.540 món; 8.327 dòng định lượng; 135 người dùng; 37 bài viết (32 công khai); 12 báo cáo; 10 dòng audit log.
 
@@ -99,9 +95,11 @@ Phân công trình bày và kịch bản demo chi tiết: xem `docs/scripts.md`.
 
 *Nguồn:* Hình 2.3, mục 2.5.
 
+*Mã nguồn (dòng):* `migrations/2026_12_02_000003_create_audit_logs_table.php:18 · migrations/2026_10_19_000010_create_moderation_reports_table.php:13 · migrations/2026_12_05_000001_add_unique_reporter_target_to_moderation_reports_table.php:40`
+
 ---
 
-## Slide 9 — Luồng nghiệp vụ chính
+## Slide 8 — Luồng nghiệp vụ chính
 
 **Hiển thị:** Sáu bước chevron:
 1. **Gửi** — USER gửi công thức → PENDING
@@ -117,9 +115,11 @@ Quy tắc: trạng thái khai báo trong `PostStatus::allowedTransitions()`; bà
 
 *Nguồn:* mục 2.6 (bước 1–7).
 
+*Mã nguồn (dòng):* `Services/AuditLogger.php:17 · Api/CommunityPostController.php:129 · Services/ModerationService.php:115, 184, 245 · Api/ModerationController.php:46, 110, 224 · tao-mon/page.tsx:150 · community/ReportModal.tsx:48 · admin/ModerationManager.tsx:281`
+
 ---
 
-## Slide 10 — Activity diagram luồng chính
+## Slide 9 — Activity diagram luồng chính
 
 **Hiển thị:** Hình 2.4 (activity diagram, ba làn USER · Hệ thống · ADMIN) bên trái; ba thẻ bên phải:
 - *Ba điểm quyết định:* duyệt hay từ chối; ≥ 3 người báo cáo khác nhau?; bỏ qua, xóa nội dung hay khóa tài khoản.
@@ -130,9 +130,11 @@ Quy tắc: trạng thái khai báo trong `PostStatus::allowedTransitions()`; bà
 
 *Nguồn:* Hình 2.4, mục 2.6.
 
+*Mã nguồn (dòng):* `Policies/CommunityPostPolicy.php:19 · Requests/StoreCommunityPostRequest.php:11 · Api/CommunityPostController.php:129 · Services/ModerationService.php:43, 52, 115, 184 · tao-mon/page.tsx:150 · community/ReportModal.tsx:48 · admin/ModerationManager.tsx:281`
+
 ---
 
-## Slide 11 — Sơ đồ trạng thái
+## Slide 10 — Sơ đồ trạng thái
 
 **Hiển thị:** Hình 2.5 (trạng thái bài viết, `PostStatus::allowedTransitions()`) và Hình 2.6 (trạng thái báo cáo vi phạm) đặt cạnh nhau.
 
@@ -140,9 +142,11 @@ Quy tắc: trạng thái khai báo trong `PostStatus::allowedTransitions()`; bà
 
 *Nguồn:* Hình 2.5, 2.6.
 
+*Mã nguồn (dòng):* `Enums/PostStatus.php:21, 32 · Enums/ModerationReportStatus.php:7 · Services/ModerationService.php:245`
+
 ---
 
-## Slide 12 — Sơ đồ tuần tự (1/2): gửi và duyệt
+## Slide 11 — Sơ đồ tuần tự (1/2): gửi và duyệt
 
 **Hiển thị:** Hình 2.7 (sơ đồ tuần tự gửi công thức và duyệt). Dòng chú thích: JWT sai → 401 · dữ liệu sai → 422 · USER gọi duyệt → 403 · chuyển trạng thái sai → 409.
 
@@ -150,9 +154,11 @@ Quy tắc: trạng thái khai báo trong `PostStatus::allowedTransitions()`; bà
 
 *Nguồn:* Hình 2.7.
 
+*Mã nguồn (dòng):* `Middleware/JwtAuth.php:21 · Middleware/CheckRole.php:16 · Requests/StoreCommunityPostRequest.php:11 · Api/CommunityPostController.php:129 · Services/ModerationService.php:43 · Api/ModerationController.php:224`
+
 ---
 
-## Slide 13 — Sơ đồ tuần tự (2/2): báo cáo và xử lý
+## Slide 12 — Sơ đồ tuần tự (2/2): báo cáo và xử lý
 
 **Hiển thị:** Hình 2.8 (sơ đồ tuần tự báo cáo vi phạm, tự ẩn và khóa tài khoản). Dòng chú thích: đổi trạng thái và ghi nhật ký nằm trong một transaction, lỗi thì cả hai cùng bị hủy.
 
@@ -160,9 +166,11 @@ Quy tắc: trạng thái khai báo trong `PostStatus::allowedTransitions()`; bà
 
 *Nguồn:* Hình 2.8.
 
+*Mã nguồn (dòng):* `Api/UserController.php:168 · Services/AuditLogger.php:17 · Services/ModerationService.php:115, 184 · Api/ModerationController.php:46, 110 · Requests/StoreModerationReportRequest.php:14 · Services/JwtService.php:138`
+
 ---
 
-## Slide 14 — DEMO
+## Slide 13 — DEMO
 
 **Hiển thị:** Luồng nghiệp vụ chính trên hệ thống thật:
 1. USER gửi công thức → PENDING
@@ -178,7 +186,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 15 — Quyết định kỹ thuật
+## Slide 14 — Quyết định kỹ thuật
 
 **Hiển thị (bảng rút gọn từ mục 3.3):**
 
@@ -194,9 +202,11 @@ Dự phòng: chạy local và video demo.
 
 **Lời thoại:** Các quyết định đều có đánh đổi. Với D2, nhóm đã cân nhắc cookie HttpOnly và từ chối vì hai domain khác nhau khiến cookie bị coi là bên thứ ba.
 
+*Mã nguồn (dòng):* `api/client.ts:54 · Enums/PostStatus.php:21 · Services/JwtService.php:37, 138 · Services/NutritionCalculator.php:14 · Services/CloudinaryImageCleaner.php:21 · migrations/2026_12_05_000001_add_unique_reporter_target_to_moderation_reports_table.php:40`
+
 ---
 
-## Slide 16 — Bảo mật cơ bản
+## Slide 15 — Bảo mật cơ bản
 
 **Hiển thị (mười nhóm kiểm soát, bảng 4.5):**
 - **Xác thực:** bcrypt 12 vòng; mật khẩu mạnh; giới hạn đăng nhập.
@@ -212,9 +222,11 @@ Dự phòng: chạy local và video demo.
 
 **Lời thoại:** Mỗi nhóm có ít nhất một file code hoặc test để kiểm chứng, ví dụ `AuthTest`, `UserManagementTest`, `UploadImageTest`, `PostImageCleanupTest`.
 
+*Mã nguồn (dòng):* `Api/MeController.php:36 · Services/AuditLogger.php:17 · routes/api.php:69 · api/client.ts:54, 95 · config/cors.php:26 · Middleware/JwtAuth.php:21 · Middleware/CheckRole.php:16 · Policies/CommunityPostPolicy.php:19 · Api/UploadController.php:63 · Api/AuthController.php:66`
+
 ---
 
-## Slide 17 — Kiểm thử & chất lượng
+## Slide 16 — Kiểm thử & chất lượng
 
 **Hiển thị:**
 - **101** test backend pass (390 assertion, Pest) · **82** test frontend pass (16 tệp, Vitest) · **0** lỗi ESLint (36 cảnh báo) · **12** test case tiêu biểu (TC-01 đến TC-12).
@@ -225,9 +237,11 @@ Dự phòng: chạy local và video demo.
 
 *Ghi chú:* outline đề xuất thêm ảnh lần deploy thành công; hiện chưa có ảnh trong repo, cần bổ sung trước khi trình bày.
 
+*Mã nguồn (dòng):* `Feature/CommunityModerationTest.php:63, 114, 227 · Feature/AuthTest.php:11 · lib/validation.test.ts:6 · workflows/ci-server.yml:59`
+
 ---
 
-## Slide 18 — Triển khai & vận hành
+## Slide 17 — Triển khai & vận hành
 
 **Hiển thị:** Hình 4.1 (triển khai và CI/CD), kèm:
 - Pull Request → CI (Pint, Pest, lint, build).
@@ -238,9 +252,11 @@ Dự phòng: chạy local và video demo.
 
 **Lời thoại:** Frontend tự deploy khi push. Backend build Docker trên Render. Entrypoint không tự chạy migration, nên sau mỗi bản có migration phải chạy lệnh migrate thủ công. Sơ đồ là Hình 4.1 của báo cáo.
 
+*Mã nguồn (dòng):* `workflows/ci-client.yml:38 · workflows/ci-server.yml:59 · workflows/deploy-client.yml:2 · server/docker-entrypoint.sh:22 · server/Dockerfile:2`
+
 ---
 
-## Slide 19 — Quản lý dự án & AI
+## Slide 18 — Quản lý dự án & AI
 
 **Hiển thị:**
 - *Quản lý dự án:* GitHub Projects, 17 task `[n]`; quy trình nhánh `task/n` → commit → PR → review → hợp nhất. Bốn thành viên đóng góp như nhau (25% mỗi người); Bảo và Quân lập trình chính; Minh Anh và Giáng Trân giữ BA và kiểm thử.
@@ -248,9 +264,11 @@ Dự phòng: chạy local và video demo.
 
 **Lời thoại:** Số commit phản ánh cách phân vai, không phản ánh tỉ lệ đóng góp; công việc BA và kiểm thử nằm trên issue và tài liệu. Nhật ký đầy đủ: `docs/ai-development-log.md`.
 
+*Mã nguồn (dòng):* `docs/project-board.md · docs/ai-development-log.md · docs/test-evidence.md`
+
 ---
 
-## Slide 20 — Kết quả, hạn chế, bài học
+## Slide 19 — Kết quả, hạn chế, bài học
 
 **Hiển thị:**
 - *Mức đáp ứng:* công nghệ (PHP/Laravel, MySQL, MVC), xác thực và ba vai trò, luồng nghiệp vụ có audit, bảo mật cơ bản, kiểm thử tự động và thủ công, triển khai online với CI/CD — đều **Đạt**.
@@ -262,7 +280,7 @@ Dự phòng: chạy local và video demo.
 
 ---
 
-## Slide 21 — Cảm ơn & Hỏi đáp
+## Slide 20 — Cảm ơn & Hỏi đáp
 
 **Hiển thị:** Cảm ơn thầy/cô và các bạn! · Hỏi & đáp · Website, Project Hub · Nhóm 200 OK.
 

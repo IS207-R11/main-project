@@ -1,3 +1,4 @@
+# [Thuyết trình slide 17] Image Docker cho API Laravel trên Render (PHP 8.3, Apache)
 FROM php:8.3-apache
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \

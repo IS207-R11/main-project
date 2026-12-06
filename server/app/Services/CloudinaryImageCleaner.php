@@ -17,6 +17,7 @@ class CloudinaryImageCleaner
     public const ROOT_FOLDER = 'foods';
 
     /** Thư mục tải ảnh lên của một người dùng, ví dụ `foods/u12`. */
+    // [Thuyết trình slide 14] Ảnh lưu theo thư mục của chủ sở hữu; chỉ xóa được ảnh của đúng chủ
     public static function userFolder(int $userId): string
     {
         return self::ROOT_FOLDER.'/u'.$userId;

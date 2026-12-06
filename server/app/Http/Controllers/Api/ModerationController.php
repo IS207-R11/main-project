@@ -42,6 +42,7 @@ class ModerationController extends Controller
             new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ / tự báo cáo nội dung của mình'),
         ]
     )]
+    // [Thuyết trình slide 8, 12] Endpoint gửi báo cáo vi phạm
     public function report(StoreModerationReportRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -105,6 +106,7 @@ class ModerationController extends Controller
             new OA\Response(response: 409, description: 'Báo cáo đã được xử lý'),
         ]
     )]
+    // [Thuyết trình slide 8, 12] Endpoint xử lý báo cáo (chỉ ADMIN với BAN_USER)
     public function resolve(ResolveModerationReportRequest $request, ModerationReport $moderationReport): JsonResponse
     {
         $report = $this->moderation->resolveReport(
@@ -218,6 +220,7 @@ class ModerationController extends Controller
             new OA\Response(response: 409, description: 'Trạng thái hiện tại không cho phép duyệt'),
         ]
     )]
+    // [Thuyết trình slide 8, 11] Endpoint duyệt bài (role ADMIN/MODERATOR)
     public function approve(Request $request, CommunityPost $post): JsonResponse
     {
         $post = $this->moderation->approvePost($post, $request->user());

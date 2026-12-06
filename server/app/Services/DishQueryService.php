@@ -82,6 +82,7 @@ class DishQueryService
         return $query->withExists($flags);
     }
 
+    // [Thuyết trình slide 3] Tìm kiếm có/không dấu, khớp theo nguyên từ, tìm cả tên món và nguyên liệu
     public function search(Builder $query, ?string $term): Builder
     {
         $term = trim((string) $term);

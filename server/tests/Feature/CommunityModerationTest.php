@@ -59,6 +59,7 @@ test('a user submits a valid post which waits for review and is not listed publi
     expect(AuditLog::where('action', 'POST_SUBMITTED')->where('target_id', $post->id)->exists())->toBeTrue();
 });
 
+// [Thuyết trình slide 16] Test: author_id luôn lấy từ token, không lấy từ payload
 test('the author id is always taken from the token, never from the payload', function () {
     $other = User::factory()->create();
 
@@ -109,6 +110,7 @@ test('regular users cannot use moderation endpoints', function () {
 });
 
 // T5
+// [Thuyết trình slide 16] Test: moderator duyệt bài PENDING
 test('a moderator approves a pending post', function () {
     $post = CommunityPost::factory()->for($this->topic, 'topic')->create();
 
@@ -221,6 +223,7 @@ test('editing a post as a moderator is audited with the changed fields', functio
         ->and($log->meta['fields'] ?? null)->toBe(['title']);
 });
 
+// [Thuyết trình slide 16] Test: CSDL từ chối báo cáo trùng (unique index)
 test('the database rejects a duplicate report from the same user', function () {
     $post = CommunityPost::factory()->published()->create();
     $reporter = User::factory()->create();

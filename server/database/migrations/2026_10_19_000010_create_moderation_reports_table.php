@@ -9,6 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasTable('moderation_reports')) {
+            // [Thuyết trình slide 7] Bảng moderation_reports: quan hệ đa hình (POST/COMMENT), không có khóa ngoại cho target_id
             Schema::create('moderation_reports', function (Blueprint $table) {
                 $table->increments('id');
                 $table->unsignedInteger('reporter_id');

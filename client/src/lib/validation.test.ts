@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { validatePassword, getPasswordErrors, validateUsername, validateEmail } from './validation';
 
 describe('validation - validateUsername', () => {
+  // [Thuyết trình slide 16] Test frontend: kiểm tra dữ liệu đầu vào
   it('Bắt buộc: Báo lỗi khi username rỗng hoặc chỉ có khoảng trắng', () => {
     expect(validateUsername('')).toBe('Tên đăng nhập là bắt buộc.');
     expect(validateUsername('   ')).toBe('Tên đăng nhập là bắt buộc.');

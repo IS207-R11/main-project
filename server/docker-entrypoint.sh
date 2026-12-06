@@ -18,6 +18,7 @@ php artisan l5-swagger:generate
 # Bỏ comment nếu muốn tự migrate
 # php artisan migrate --force
 
+# [Thuyết trình slide 17] Khởi động container: sinh Swagger, cache cấu hình; không tự migrate
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

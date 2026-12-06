@@ -125,6 +125,7 @@ class CommunityPostController extends Controller
             new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ'),
         ]
     )]
+    // [Thuyết trình slide 5, 8, 9, 11] Tạo bài: author_id lấy từ token, status PENDING, ghi POST_SUBMITTED
     public function store(StoreCommunityPostRequest $request): JsonResponse
     {
         $validated = $request->validated();

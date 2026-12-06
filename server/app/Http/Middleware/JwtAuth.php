@@ -17,6 +17,7 @@ class JwtAuth
 {
     public function __construct(private JwtService $jwtService) {}
 
+    // [Thuyết trình slide 5, 6, 11, 15] Xác thực JWT: token sai hoặc tài khoản bị khóa → 401
     public function handle(Request $request, Closure $next): Response
     {
         $token = $request->bearerToken();

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property PostStatus $status
  */
+// [Thuyết trình slide 6] Model bài viết: $fillable không nhận author_id từ request
 class CommunityPost extends Model
 {
     use HasFactory;

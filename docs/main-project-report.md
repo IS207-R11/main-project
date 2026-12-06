@@ -205,7 +205,7 @@ Gồm có các actor sau:
 - **Khách:** chưa đăng nhập; xem, tìm kiếm món ăn và bài viết công khai, chơi mini-game.
 - **USER:** người dùng đã đăng nhập.
 - **ADMIN:** quản trị viên, thực hiện mọi thao tác kiểm duyệt và quản trị.
-- **MODERATOR:** vai trò kiểm duyệt do backend định nghĩa. MODERATOR được duyệt, từ chối, ẩn và sửa bài; xử lý báo cáo bằng Bỏ qua hoặc Xóa nội dung; xem danh sách người dùng, góp ý và dashboard. MODERATOR không được khóa/mở tài khoản (kể cả qua báo cáo), đổi vai trò, xóa tài khoản người khác, quản lý món, xử lý góp ý hay xem nhật ký kiểm toán. Hiện vai trò này bị ẩn khỏi giao diện đổi vai trò, và trên production chỉ có một tài khoản MODERATOR mẫu (`mod@angi.vn`) để minh họa phân quyền. Vì vậy trong vận hành thực tế, **ADMIN là người kiểm duyệt**.
+- **MODERATOR:** vai trò kiểm duyệt do backend định nghĩa. MODERATOR được duyệt, từ chối, ẩn và sửa bài; xử lý báo cáo bằng Bỏ qua hoặc Xóa nội dung; xem danh sách người dùng, góp ý và dashboard. MODERATOR không được khóa/mở tài khoản (kể cả qua báo cáo), đổi vai trò, xóa tài khoản người khác, quản lý món, xử lý góp ý hay xem nhật ký kiểm toán. ADMIN có thể gán vai trò này trong giao diện quản lý người dùng; hiện trên production chỉ có một tài khoản MODERATOR mẫu (`mod@angi.vn`) để minh họa phân quyền. Vì vậy trong vận hành thực tế, **ADMIN là người kiểm duyệt**.
 
 Sơ đồ use-case:
 

@@ -36,6 +36,7 @@ class AdminStatsController extends Controller
             new OA\Response(response: 403, description: 'Không đủ quyền'),
         ]
     )]
+    // [Thuyết trình slide 3] Dashboard thống kê theo ngày cho staff
     public function index(Request $request): JsonResponse
     {
         $request->validate(['days' => ['nullable', 'integer', 'min:7', 'max:90']], [], ['days' => 'số ngày']);
