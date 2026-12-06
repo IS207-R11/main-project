@@ -30,7 +30,7 @@ Các tài khoản này dùng được **trên bản triển khai** https://is207
 | Vai trò | Email | Mật khẩu | Dùng để thử |
 |---|---|---|---|
 | ADMIN | `admin@angi.vn` | `Admin@123` | Quản lý người dùng, món hệ thống, góp ý, nhật ký kiểm toán, khóa tác giả qua báo cáo |
-| MODERATOR | `mod@angi.vn` | `Mod@12345` | Vai trò được API hỗ trợ (duyệt bài, xử lý báo cáo, trừ khóa tài khoản); hiện ẩn trên giao diện quản trị |
+| MODERATOR | `mod@angi.vn` | `Mod@12345` | Kiểm duyệt viên: duyệt bài, xử lý báo cáo (trừ khóa tài khoản), xem danh sách người dùng, góp ý và thống kê |
 | USER | `user@angi.vn` | `User@12345` | Dị ứng, yêu thích, nhật ký ăn uống, đăng công thức, báo cáo |
 
 ## Chức năng chính

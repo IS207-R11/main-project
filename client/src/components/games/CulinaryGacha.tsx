@@ -239,7 +239,7 @@ export const CulinaryGacha: React.FC = () => {
         <RevealAnimation
           highestRarity={highestRarity}
           onFinish={handleRevealFinished}
-          foodName={cards[0]?.title}
+          foodName={cards.length === 1 ? cards[0]?.title : undefined}
         />
       )}
 

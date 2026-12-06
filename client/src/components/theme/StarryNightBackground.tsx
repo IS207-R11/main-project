@@ -38,7 +38,7 @@ export const StarryNightBackground: React.FC = () => {
     const shootingStars: ShootingStar[] = [];
 
     const createShootingStar = () => {
-      if (isDisposed || !canvas) return;
+      if (isDisposed || !canvas || shootingStars.length >= 4) return;
       const width = canvas.width || window.innerWidth;
       const height = canvas.height || window.innerHeight;
 
@@ -48,7 +48,7 @@ export const StarryNightBackground: React.FC = () => {
 
       // Trajectory angle: ~35 to ~48 degrees (streaking down-right)
       const angle = (35 + Math.random() * 14) * (Math.PI / 180);
-      const speed = 14 + Math.random() * 10;
+      const speed = 16 + Math.random() * 10;
       const maxDistance = 450 + Math.random() * 450;
       const length = 130 + Math.random() * 120;
       const size = 1.6 + Math.random() * 1.2;
@@ -77,22 +77,22 @@ export const StarryNightBackground: React.FC = () => {
       });
     };
 
-    // Schedule next shooting star ("lâu lâu có vài cái sao băng")
+    // Schedule next shooting star
     const scheduleNextShootingStar = (initialDelay = false) => {
       if (isDisposed) return;
 
-      // First one comes quick (1.5s), subsequent stars every 4s - 8s
-      const delay = initialDelay ? 1500 : 4000 + Math.random() * 4500;
+      // First one comes quickly (0.5s), subsequent stars every 1.4s - 3.2s
+      const delay = initialDelay ? 500 : 1400 + Math.random() * 1800;
 
       spawnTimer = setTimeout(() => {
         if (isDisposed) return;
         createShootingStar();
 
-        // 35% chance to spawn a "twin" meteor shortly after (300-700ms)
-        if (Math.random() < 0.35) {
+        // 50% chance to spawn a "twin" meteor shortly after (220-550ms)
+        if (Math.random() < 0.5) {
           twinTimer = setTimeout(() => {
             if (!isDisposed) createShootingStar();
-          }, 350 + Math.random() * 450);
+          }, 220 + Math.random() * 330);
         }
 
         // Keep the cycle going
