@@ -82,35 +82,216 @@ class DishQueryService
         return $query->withExists($flags);
     }
 
-    // [Thuyết trình slide 3] Tìm kiếm có/không dấu, khớp theo nguyên từ, tìm cả tên món và nguyên liệu
+    /** @var array<string, list<string>> */
+    private const ENGLISH_TO_VIETNAMESE = [
+        'chicken' => ['gà'],
+        'duck' => ['vịt'],
+        'beef' => ['bò'],
+        'pork' => ['heo', 'lợn', 'sườn', 'ba chỉ'],
+        'rib' => ['sườn'],
+        'ribs' => ['sườn'],
+        'fish' => ['cá'],
+        'salmon' => ['cá hồi'],
+        'tuna' => ['cá ngừ'],
+        'shrimp' => ['tôm'],
+        'prawn' => ['tôm'],
+        'crab' => ['cua', 'ghẹ'],
+        'squid' => ['mực'],
+        'octopus' => ['bạch tuộc'],
+        'clam' => ['ngao', 'nghêu'],
+        'oyster' => ['hàu'],
+        'snail' => ['ốc'],
+        'eel' => ['lươn'],
+        'frog' => ['ếch'],
+        'egg' => ['trứng'],
+        'eggs' => ['trứng'],
+        'tofu' => ['đậu hũ', 'đậu phụ'],
+        'sausage' => ['xúc xích', 'lạp xưởng'],
+        'bacon' => ['ba chỉ'],
+        'meat' => ['thịt'],
+        'seafood' => ['hải sản', 'tôm', 'cá', 'mực'],
+        'rice' => ['cơm', 'xôi'],
+        'noodle' => ['mì', 'bún', 'phở', 'miến', 'hủ tiếu'],
+        'noodles' => ['mì', 'bún', 'phở', 'miến', 'hủ tiếu'],
+        'soup' => ['canh', 'súp'],
+        'porridge' => ['cháo'],
+        'congee' => ['cháo'],
+        'hotpot' => ['lẩu'],
+        'hot pot' => ['lẩu'],
+        'salad' => ['salad', 'gỏi', 'nộm'],
+        'spring roll' => ['gỏi cuốn', 'chả giò', 'nem'],
+        'curry' => ['cà ri'],
+        'bread' => ['bánh mì'],
+        'cake' => ['bánh'],
+        'pancake' => ['bánh xèo', 'bánh'],
+        'dumpling' => ['há cảo', 'hoành thánh', 'bánh bao'],
+        'stew' => ['hầm', 'kho', 'ragu'],
+        'vegetable' => ['rau'],
+        'vegetables' => ['rau'],
+        'mushroom' => ['nấm'],
+        'mushrooms' => ['nấm'],
+        'potato' => ['khoai tây'],
+        'sweet potato' => ['khoai lang'],
+        'tomato' => ['cà chua'],
+        'pumpkin' => ['bí đỏ'],
+        'cabbage' => ['bắp cải', 'cải thảo'],
+        'spinach' => ['cải bó xôi', 'rau muống'],
+        'corn' => ['bắp', 'ngô'],
+        'bean' => ['đậu'],
+        'beans' => ['đậu'],
+        'lotus' => ['sen'],
+        'bamboo' => ['măng'],
+        'avocado' => ['bơ'],
+        'mango' => ['xoài'],
+        'pineapple' => ['thơm', 'dứa'],
+        'coconut' => ['dừa'],
+        'lemongrass' => ['sả'],
+        'ginger' => ['gừng'],
+        'garlic' => ['tỏi'],
+        'chili' => ['ớt'],
+        'pepper' => ['tiêu'],
+        'honey' => ['mật ong'],
+        'butter' => ['bơ'],
+        'cheese' => ['phô mai'],
+        'milk' => ['sữa'],
+        'tea' => ['trà'],
+        'coffee' => ['cà phê'],
+        'smoothie' => ['sinh tố'],
+        'fried' => ['chiên', 'rán'],
+        'grilled' => ['nướng'],
+        'roasted' => ['nướng', 'quay', 'rang'],
+        'steamed' => ['hấp'],
+        'boiled' => ['luộc'],
+        'braised' => ['kho', 'om', 'rim'],
+        'stir fry' => ['xào'],
+        'stir-fry' => ['xào'],
+        'stir fried' => ['xào'],
+        'sweet and sour' => ['chua ngọt'],
+        'spicy' => ['cay', 'sa tế'],
+        'sour' => ['chua'],
+        'vegetarian' => ['chay'],
+        'vegan' => ['chay'],
+    ];
+
+    /** @var array<string, string> */
+    private const VIETNAMESE_CHAR_GROUPS = [
+        'a' => '[aàáảãạăắằẳẵặâấầẩẫậ]',
+        'd' => '[dđ]',
+        'e' => '[eèéẻẽẹêếềểễệ]',
+        'i' => '[iìíỉĩị]',
+        'o' => '[oòóỏõọôốồổỗộơớờởỡợ]',
+        'u' => '[uùúủũụưứừửữự]',
+        'y' => '[yỳýỷỹỵ]',
+    ];
+
+    // [Thuyết trình slide 3] Tìm kiếm chuẩn theo tên món cho toàn bộ kho món:
+    // - Hỗ trợ tiếng Việt có dấu (khớp chính xác dấu của từng từ), không dấu (kể cả d/đ), và gõ lẫn có/không dấu.
+    // - Hỗ trợ từ khóa tiếng Anh đơn và ghép (vd: "chicken", "fried chicken", "beef soup").
+    // - Nhiều từ sẽ yêu cầu mọi từ đều xuất hiện trong tên món (vd: "gà mật ong" tìm ra "Gà nướng mật ong").
     public function search(Builder $query, ?string $term): Builder
     {
-        $term = trim((string) $term);
+        $term = trim((string) preg_replace('/\s+/u', ' ', (string) $term));
         if ($term === '') {
             return $query;
         }
 
         $driver = $query->getConnection()->getDriverName();
-        if ($driver === 'mysql' || $driver === 'mariadb') {
-            $escaped = preg_quote(mb_strtolower($term, 'UTF-8'), '/');
-            $pattern = '(^|[^\\p{L}\\p{N}])'.$escaped.'([^\\p{L}\\p{N}]|$)';
-            $hasDiacritics = preg_match('/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu', $term) === 1;
-            $collate = $hasDiacritics ? 'utf8mb4_0900_as_ci' : 'utf8mb4_0900_ai_ci';
+        $lower = mb_strtolower($term, 'UTF-8');
 
-            return $query->where(function (Builder $q) use ($pattern, $collate) {
-                $q->whereRaw("REGEXP_LIKE(LOWER(title) COLLATE {$collate}, ?, 'i')", [$pattern])
-                    ->orWhereHas('ingredients', function (Builder $ingQ) use ($pattern, $collate) {
-                        $ingQ->whereRaw("REGEXP_LIKE(LOWER(nutrition_ingredients.name) COLLATE {$collate}, ?, 'i')", [$pattern]);
-                    });
+        // 1. Khớp trực tiếp cụm tiếng Anh có sẵn trong từ điển (vd: "chicken", "spring roll", "sweet and sour")
+        if (isset(self::ENGLISH_TO_VIETNAMESE[$lower])) {
+            $candidates = array_values(array_unique([$lower, ...self::ENGLISH_TO_VIETNAMESE[$lower]]));
+
+            return $query->where(function (Builder $q) use ($candidates, $driver) {
+                foreach ($candidates as $candidate) {
+                    $q->orWhere(fn (Builder $sub) => $this->applyAllWordsMatch($sub, $candidate, $driver));
+                }
             });
         }
 
-        return $query->where(function (Builder $q) use ($term) {
-            $q->where('title', 'like', "%{$term}%")
-                ->orWhereHas('ingredients', function (Builder $ingQ) use ($term) {
-                    $ingQ->where('nutrition_ingredients.name', 'like', "%{$term}%");
+        // 2. Tách theo từng từ: mỗi từ phải khớp trong tên món (có mở rộng sang tiếng Việt nếu là từ tiếng Anh)
+        $words = explode(' ', $lower);
+
+        return $query->where(function (Builder $andQ) use ($words, $driver) {
+            foreach ($words as $word) {
+                if ($word === '') {
+                    continue;
+                }
+
+                $options = isset(self::ENGLISH_TO_VIETNAMESE[$word])
+                    ? array_values(array_unique([$word, ...self::ENGLISH_TO_VIETNAMESE[$word]]))
+                    : [$word];
+
+                $andQ->where(function (Builder $optQ) use ($options, $driver) {
+                    foreach ($options as $opt) {
+                        $optQ->orWhere(fn (Builder $sub) => $this->applyAllWordsMatch($sub, $opt, $driver));
+                    }
                 });
+            }
         });
+    }
+
+    /**
+     * Khớp tất cả các từ trong một cụm (vd: "đậu hũ" → phải chứa cả "đậu" và "hũ" trong title).
+     */
+    private function applyAllWordsMatch(Builder $query, string $phrase, string $driver): Builder
+    {
+        $words = array_values(array_filter(explode(' ', mb_strtolower(trim($phrase), 'UTF-8'))));
+
+        foreach ($words as $word) {
+            $this->applySingleWordMatch($query, $word, $driver);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Khớp đúng ranh giới 1 từ trên cột `title` (không dính nhầm kiểu "ga" → "gạo").
+     * Từ nào có dấu tiếng Việt thì khớp chính xác dấu; từ nào không dấu thì tự mở rộng dấu tiếng Việt (kể cả d/đ).
+     */
+    private function applySingleWordMatch(Builder $query, string $word, string $driver): Builder
+    {
+        $hasDiacritics = preg_match('/[àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]/iu', $word) === 1;
+
+        if ($driver === 'mysql' || $driver === 'mariadb') {
+            $body = $hasDiacritics
+                ? preg_quote($word, '/')
+                : $this->buildAccentFoldedRegex($word);
+            $pattern = '(^|[^\\p{L}\\p{N}])'.$body.'([^\\p{L}\\p{N}]|$)';
+
+            return $query->whereRaw("REGEXP_LIKE(LOWER(title), ?, 'i')", [$pattern]);
+        }
+
+        // SQLite (dùng cho test/local): dùng slug (ASCII thường phân tách bằng '-') khi từ không dấu
+        if (! $hasDiacritics) {
+            $slugWord = trim((string) preg_replace('/[^a-z0-9]+/', '-', $word), '-');
+            if ($slugWord !== '') {
+                return $query->where(function (Builder $q) use ($slugWord, $word) {
+                    $q->whereRaw("('-' || LOWER(slug) || '-') LIKE ?", ['%-'.$slugWord.'-%'])
+                        ->orWhereRaw('LOWER(title) LIKE ?', ['%'.$word.'%']);
+                });
+            }
+        }
+
+        // SQLite LOWER() không tự hạ chữ hoa có dấu tiếng Việt (vd: 'Đ' → 'đ'), nên kiểm tra thêm dạng viết hoa chữ đầu
+        $capitalized = mb_strtoupper(mb_substr($word, 0, 1, 'UTF-8'), 'UTF-8').mb_substr($word, 1, null, 'UTF-8');
+
+        return $query->where(function (Builder $q) use ($word, $capitalized) {
+            $q->whereRaw('LOWER(title) LIKE ?', ['%'.$word.'%'])
+                ->orWhere('title', 'like', '%'.$capitalized.'%');
+        });
+    }
+
+    private function buildAccentFoldedRegex(string $word): string
+    {
+        $chars = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $out = '';
+
+        foreach ($chars as $ch) {
+            $out .= self::VIETNAMESE_CHAR_GROUPS[$ch] ?? preg_quote($ch, '/');
+        }
+
+        return $out;
     }
 
     public function category(Builder $query, ?string $category): Builder

@@ -12,7 +12,7 @@ beforeEach(function () {
 });
 
 test('anyone can browse dishes with search and pagination limits', function () {
-    SystemDish::factory()->create(['title' => 'Canh chua cá lóc']);
+    SystemDish::factory()->create(['title' => 'Canh chua cá lóc', 'slug' => 'canh-chua-ca-loc']);
     SystemDish::factory()->count(3)->create();
 
     $this->getJson('/api/system-dishes?search=canh chua')
@@ -22,6 +22,65 @@ test('anyone can browse dishes with search and pagination limits', function () {
 
     $this->getJson('/api/system-dishes?limit=2')->assertOk()->assertJsonPath('total', 4)->assertJsonCount(2, 'data');
     $this->getJson('/api/system-dishes?limit=1000')->assertUnprocessable()->assertJsonValidationErrors(['limit']);
+});
+
+test('search matches dish titles accurately for Vietnamese (accented/unaccented/mixed) and English terms', function () {
+    $egg = NutritionIngredient::factory()->create(['name' => 'Trứng gà']);
+    $chicken = SystemDish::factory()->create(['title' => 'Gà chiên nước mắm', 'slug' => 'ga-chien-nuoc-mam']);
+    $mushroom = SystemDish::factory()->create(['title' => 'Nấm chiên giòn', 'slug' => 'nam-chien-gion']);
+    $mushroom->ingredients()->attach($egg->id, ['weight_in_grams' => 50, 'quantity_display' => '1 quả']);
+    $tofu = SystemDish::factory()->create(['title' => 'Đậu hũ hấp tôm', 'slug' => 'dau-hu-hap-tom']);
+    $duck = SystemDish::factory()->create(['title' => 'Vịt xào lá mắc mật', 'slug' => 'vit-xao-la-mac-mat']);
+    SystemDish::factory()->create(['title' => 'Gạo lứt muối mè', 'slug' => 'gao-lut-muoi-me']);
+
+    // Có dấu: chỉ khớp đúng tên món có "Gà", không khớp "Nấm chiên giòn" dù có nguyên liệu "Trứng gà"
+    $this->getJson('/api/system-dishes?search='.urlencode('Gà'))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $chicken->id);
+
+    // Không dấu (kể cả d/đ): "Ga" khớp "Gà", không dính "Gạo lứt"; "dau hu" khớp "Đậu hũ"
+    $this->getJson('/api/system-dishes?search=Ga')
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $chicken->id);
+
+    $this->getJson('/api/system-dishes?search='.urlencode('dau hu'))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $tofu->id);
+
+    // Gõ lẫn có dấu + không dấu hoặc bỏ bớt từ đệm ở giữa
+    $this->getJson('/api/system-dishes?search='.urlencode('gà chien'))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $chicken->id);
+
+    $this->getJson('/api/system-dishes?search='.urlencode('vit mac mat'))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $duck->id);
+
+    // Tiếng Anh cho nhiều loại món khác nhau
+    $this->getJson('/api/system-dishes?search=chicken')
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $chicken->id);
+
+    $this->getJson('/api/system-dishes?search='.urlencode('fried chicken'))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $chicken->id);
+
+    $this->getJson('/api/system-dishes?search=tofu')
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $tofu->id);
+
+    $this->getJson('/api/system-dishes?search=duck')
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $duck->id);
 });
 
 test('dish detail resolves by slug or id and returns 404 otherwise', function () {
