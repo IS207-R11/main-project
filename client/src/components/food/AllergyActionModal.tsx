@@ -41,12 +41,12 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
   dish,
   onConfirmSuccess,
 }) => {
-  const [selectedIngredientIds, setSelectedIngredientIds] = useState<number[]>([]);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
-      setSelectedIngredientIds([]);
+      setSelectedKeys([]);
     }
   }, [isOpen, dish?.id]);
 
@@ -57,23 +57,45 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
       ? dish.allergy_ingredients
       : dish.ingredients ?? [];
 
-  const selectableIngredients = sourceIngredients.filter(
-    (ing): ing is IngredientItem & { ingredient_id: number } => typeof ing.ingredient_id === 'number'
-  );
+  const selectableIngredients: (IngredientItem & { key: string })[] = [];
+  const seenKeys = new Set<string>();
+  for (const ing of sourceIngredients) {
+    const cleanName = (ing.name || '').trim();
+    if (!cleanName) continue;
+    const key = cleanName.toLowerCase();
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    selectableIngredients.push({ ...ing, name: cleanName, key });
+  }
 
-  const toggleIngredient = (id: number) => {
-    setSelectedIngredientIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const toggleIngredient = (key: string) => {
+    setSelectedKeys((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
     );
   };
 
   const handleConfirm = async () => {
     setIsSubmitting(true);
     try {
-      await systemDishesApi.toggleInteraction(dish.id, 'ALLERGY', selectedIngredientIds);
-      if (selectedIngredientIds.length > 0) {
+      const chosen = selectableIngredients.filter((ing) => selectedKeys.includes(ing.key));
+      const selectedIds = chosen
+        .filter((ing): ing is IngredientItem & { ingredient_id: number; key: string } => typeof ing.ingredient_id === 'number')
+        .map((ing) => ing.ingredient_id);
+      const selectedNames = chosen
+        .filter((ing) => typeof ing.ingredient_id !== 'number')
+        .map((ing) => ing.name);
+
+      await systemDishesApi.toggleInteraction(
+        dish.id,
+        'ALLERGY',
+        selectedIds.length > 0 ? selectedIds : undefined,
+        selectedNames.length > 0 ? selectedNames : undefined
+      );
+
+      const totalSelected = selectedIds.length + selectedNames.length;
+      if (totalSelected > 0) {
         toast.warning(
-          `Đã chặn món "${dish.title}" và lưu ${selectedIngredientIds.length} nguyên liệu vào Hồ sơ dị ứng!`
+          `Đã chặn món "${dish.title}" và lưu ${totalSelected} nguyên liệu vào Hồ sơ dị ứng!`
         );
       } else {
         toast.info(`Đã đưa món "${dish.title}" vào danh sách món dị ứng cá nhân.`);
@@ -109,9 +131,9 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
               <span className="text-xs font-semibold text-foreground">
                 Chọn nguyên liệu gây dị ứng (tùy chọn)
               </span>
-              {selectedIngredientIds.length > 0 && (
+              {selectedKeys.length > 0 && (
                 <span className="text-xs font-semibold text-primary tabular-nums">
-                  Đã chọn {selectedIngredientIds.length}
+                  Đã chọn {selectedKeys.length}
                 </span>
               )}
             </div>
@@ -121,12 +143,12 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
           </div>
 
           {selectableIngredients.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
               {selectableIngredients.map((ing) => {
-                const checked = selectedIngredientIds.includes(ing.ingredient_id);
+                const checked = selectedKeys.includes(ing.key);
                 return (
                   <label
-                    key={ing.ingredient_id}
+                    key={ing.key}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer select-none ${
                       checked
                         ? 'bg-primary/10 border-primary text-foreground font-semibold'
@@ -135,10 +157,10 @@ export const AllergyActionModal: React.FC<AllergyActionModalProps> = ({
                   >
                     <Checkbox
                       checked={checked}
-                      onCheckedChange={() => toggleIngredient(ing.ingredient_id)}
+                      onCheckedChange={() => toggleIngredient(ing.key)}
                       className="size-4 shrink-0"
                     />
-                    <span className="truncate">{ing.name}</span>
+                    <span className="truncate" title={ing.name}>{ing.name}</span>
                   </label>
                 );
               })}

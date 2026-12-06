@@ -77,6 +77,7 @@ Route::middleware('jwt.auth')->group(function () {
 
     Route::prefix('me')->group(function () {
         Route::get('/profile', [MeController::class, 'profile']);
+        Route::post('/allergies', [MeController::class, 'addAllergyByName']);
         Route::post('/allergies/{ingredient}', [MeController::class, 'addAllergy'])->whereNumber('ingredient');
         Route::delete('/allergies/{ingredient}', [MeController::class, 'removeAllergy'])->whereNumber('ingredient');
         Route::delete('/interactions/{dish}/{type}', [MeController::class, 'removeInteraction']);

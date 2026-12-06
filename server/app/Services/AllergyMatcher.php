@@ -119,6 +119,15 @@ class AllergyMatcher
     }
 
     /**
+     * Hậu tố sơ chế phổ biến cần bóc tách khi rút từ khóa lọc dị ứng từ tên nguyên liệu gốc
+     * (vd: "Hành tím thái lát" → "hành tím", "Gừng thái sợi" → "gừng", "Hạt sen tươi" → "hạt sen").
+     */
+    private const PREP_SUFFIX_PATTERN = '/\s+(?:thái\s+lát|thái\s+sợi|thái\s+hạt\s+lựu|thái\s+mỏng|thái\s+nhỏ|cắt\s+khúc|cắt\s+nhỏ|cắt\s+miếng|băm\s+nhuyễn|băm\s+nhỏ|băm|xay\s+nhuyễn|xay|đập\s+dập|bóc\s+vỏ|size\s*\d+(?:\s*-\s*\d+)?|đã\s+luộc|luộc\s+chín|tươi|khô|lớn|nhỏ)\b.*$/iu';
+
+    /** @var list<string> */
+    private const TOO_GENERIC_KEYWORDS = ['lá', 'củ', 'hạt', 'nước', 'bột', 'thịt', 'rau', 'trái', 'quả', 'xốt', 'sốt', 'dầu', 'màu'];
+
+    /**
      * Lấy danh sách từ khóa để kiểm tra món có chứa nguyên liệu dị ứng hay không.
      *
      * @return list<string>
@@ -134,14 +143,167 @@ class AllergyMatcher
             return self::KEYWORD_MAP[$lower];
         }
 
-        // Bỏ phần ghi chú trong ngoặc nếu có, vd: "Tôm (bóc vỏ)" → ["tôm (bóc vỏ)", "tôm"]
-        $withoutParens = trim((string) preg_replace('/\([^)]*\)/u', '', $lower));
         $keywords = [$lower];
+
+        // Bỏ phần ghi chú trong ngoặc nếu có, vd: "Bắp hạt vàng (đã luộc)" → "bắp hạt vàng"
+        $withoutParens = trim((string) preg_replace('/\([^)]*\)/u', '', $lower));
+        $withoutParens = trim((string) preg_replace('/\s+/u', ' ', $withoutParens));
         if ($withoutParens !== '' && $withoutParens !== $lower) {
             $keywords[] = $withoutParens;
         }
 
+        // Bỏ phần sơ chế phía sau, vd: "Hành tím thái lát" → "hành tím", "Gừng thái sợi" → "gừng"
+        $base = trim((string) preg_replace(self::PREP_SUFFIX_PATTERN, '', $withoutParens !== '' ? $withoutParens : $lower));
+        if (
+            $base !== ''
+            && mb_strlen($base, 'UTF-8') >= 2
+            && ! in_array($base, self::TOO_GENERIC_KEYWORDS, true)
+        ) {
+            $keywords[] = $base;
+        }
+
         return array_values(array_unique($keywords));
+    }
+
+    /**
+     * Tách một dòng nguyên liệu ghép nhiều món bằng dấu phẩy (ngoài ngoặc đơn) thành từng nguyên liệu riêng lẻ.
+     * Ví dụ: "Mè rang, tiêu, đường, nước mắm, dầu ăn" → ["Mè rang", "Tiêu", "Đường", "Nước mắm", "Dầu ăn"].
+     * Giữ nguyên dấu phẩy bên trong ngoặc đơn như "Rau thơm (ngò, húng, quế)".
+     *
+     * @return list<string>
+     */
+    public function splitCompoundIngredientName(string $raw): array
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return [];
+        }
+
+        // Tách theo dấu ',' hoặc ';' khi không nằm trong ngoặc đơn (...)
+        $parts = preg_split('/[,;](?![^(]*\))/u', $raw) ?: [$raw];
+        $items = [];
+
+        foreach ($parts as $part) {
+            $clean = trim((string) preg_replace('/\s+/u', ' ', $part));
+            $clean = trim((string) preg_replace('/\s*(?:vừa\s+đủ|tùy\s+thích|tùy\s+khẩu\s+vị)\s*$/iu', '', $clean));
+            $clean = trim($clean, " \t\n\r\0\x0B.,;:-");
+            if ($clean === '' || mb_strlen($clean, 'UTF-8') < 2) {
+                continue;
+            }
+
+            // Viết hoa chữ cái đầu cho đồng đều (vd: "tiêu" → "Tiêu")
+            $first = mb_strtoupper(mb_substr($clean, 0, 1, 'UTF-8'), 'UTF-8');
+            $rest = mb_substr($clean, 1, null, 'UTF-8');
+            $items[] = $first.$rest;
+        }
+
+        return $items;
+    }
+
+    /**
+     * Xây dựng danh sách nguyên liệu cho hộp thoại Báo dị ứng trùng khớp với "Nguyên liệu chuẩn bị" của món,
+     * đồng thời tự tách các dòng ghép nhiều nguyên liệu (vd: "Mè rang, tiêu, đường, nước mắm, dầu ăn").
+     * Nếu món không có nguyên liệu văn bản (món tạo thủ công từ Admin), giữ nguyên danh sách liên kết từ pivot.
+     *
+     * @param  list<array<string, mixed>>  $preparedIngredients
+     * @param  list<array<string, mixed>>  $linkedIngredients
+     * @return list<array<string, mixed>>
+     */
+    public function buildSelectableFromPreparedIngredients(array $preparedIngredients, array $linkedIngredients): array
+    {
+        if ($preparedIngredients === []) {
+            return array_values($linkedIngredients);
+        }
+
+        $existingByLowerName = [];
+        foreach ($this->cachedIngredients() as $ing) {
+            $existingByLowerName[mb_strtolower(trim($ing['name']), 'UTF-8')] = $ing;
+        }
+
+        $result = [];
+        $seen = [];
+
+        foreach ($preparedIngredients as $item) {
+            $rawName = trim((string) ($item['name'] ?? ''));
+            if ($rawName === '') {
+                continue;
+            }
+
+            foreach ($this->splitCompoundIngredientName($rawName) as $name) {
+                $key = mb_strtolower($name, 'UTF-8');
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+
+                // Khớp theo tên chính xác hoặc tên gốc sau khi bỏ hậu tố sơ chế (vd: "Hành tím thái lát" → "Hành tím")
+                $matched = $existingByLowerName[$key] ?? null;
+                if ($matched === null) {
+                    foreach ($this->keywordsFor($name) as $kw) {
+                        if (isset($existingByLowerName[$kw])) {
+                            $matched = $existingByLowerName[$kw];
+                            break;
+                        }
+                    }
+                }
+
+                $result[] = [
+                    'ingredient_id' => $matched ? (int) $matched['id'] : null,
+                    'name' => $name,
+                    'quantity_display' => $item['quantity_display'] ?? null,
+                    'weight_in_grams' => $item['weight_in_grams'] ?? null,
+                    'calo_per_100g' => $matched ? (float) $matched['calo_per_100g'] : (float) ($item['calo_per_100g'] ?? 80),
+                    'refuse_rate' => $matched ? (float) $matched['refuse_rate'] : (float) ($item['refuse_rate'] ?? 5),
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Tìm hoặc tự tạo bản ghi `nutrition_ingredients` theo tên nguyên liệu chuẩn bị mà người dùng chọn báo dị ứng.
+     *
+     * @param  list<string>  $names
+     * @return list<int>
+     */
+    public function findOrCreateIngredientIdsByNames(array $names, DishIngredientParser $parser): array
+    {
+        $ids = [];
+        $created = false;
+
+        foreach ($names as $rawName) {
+            $clean = trim((string) preg_replace('/\s+/u', ' ', (string) $rawName));
+            if ($clean === '') {
+                continue;
+            }
+
+            $lower = mb_strtolower($clean, 'UTF-8');
+            $existing = NutritionIngredient::query()
+                ->whereRaw('LOWER(name) = ?', [$lower])
+                ->first();
+
+            if ($existing) {
+                $ids[] = (int) $existing->id;
+
+                continue;
+            }
+
+            $parsed = $parser->inferIngredients(['ingredients' => [$clean]])['ingredients'][0] ?? null;
+            $ingredient = NutritionIngredient::create([
+                'name' => $clean,
+                'calo_per_100g' => (float) ($parsed['calo_per_100g'] ?? 80),
+                'refuse_rate' => (float) ($parsed['refuse_rate'] ?? 5),
+            ]);
+            $ids[] = (int) $ingredient->id;
+            $created = true;
+        }
+
+        if ($created) {
+            Cache::forget('nutrition_ingredients:all_for_allergy_match:v2');
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

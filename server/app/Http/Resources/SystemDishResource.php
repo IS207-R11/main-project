@@ -57,26 +57,22 @@ class SystemDishResource extends JsonResource
             $rawStrings = is_array($rawList)
                 ? array_values(array_filter($rawList, fn ($v) => is_string($v) && trim($v) !== ''))
                 : [];
-            $mainIngredientLines = $rawStrings;
+            $preparedIngredients = [];
 
             if ($rawStrings !== []) {
                 $inferred = $parser->inferIngredients($parsedInstructions);
-                // Chỉ lấy nguyên liệu chính (bỏ dòng "Ăn kèm: cơm, bún..." và "Gia vị") khi quét dị ứng
-                $mainIngredientLines = array_values(array_filter(
-                    array_map(fn (array $ing) => (string) ($ing['name'] ?? ''), $inferred['ingredients']),
-                    fn (string $line) => trim($line) !== '',
-                ));
+                $preparedIngredients = $inferred['ingredients'];
                 if ($this->estimateCalories) {
                     // Trang chi tiết hiển thị đầy đủ nguyên liệu gốc + tách ghi chú ăn kèm/gia vị, giữ nguyên total_calo đồng nhất với danh sách
-                    $ingredients = $inferred['ingredients'];
+                    $ingredients = $preparedIngredients;
                     $sideNotes = $inferred['side_notes'];
                 }
             }
 
-            $allergyIngredients = app(AllergyMatcher::class)->resolveAllergyIngredients(
+            // Hộp thoại Báo dị ứng hiển thị trùng khớp 100% danh sách Nguyên liệu chuẩn bị (đã loại trùng)
+            $allergyIngredients = app(AllergyMatcher::class)->buildSelectableFromPreparedIngredients(
+                $preparedIngredients,
                 $linkedIngredients,
-                (string) $this->title,
-                $mainIngredientLines,
             );
         }
 

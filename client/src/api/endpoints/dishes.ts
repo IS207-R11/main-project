@@ -32,10 +32,19 @@ export const systemDishesApi = {
     apiClient<{ status: 'success'; message: string }>(`/system-dishes/${id}`, { method: 'DELETE' }),
 
   /** POST /system-dishes/{slug|id}/interactions — bật/tắt yêu thích, không thích, dị ứng (cần đăng nhập). */
-  toggleInteraction: (dish: string | number, interactionType: InteractionType, allergyIngredientIds?: number[]) =>
+  toggleInteraction: (
+    dish: string | number,
+    interactionType: InteractionType,
+    allergyIngredientIds?: number[],
+    allergyIngredientNames?: string[]
+  ) =>
     apiClient<ToggleInteractionResponse>(`/system-dishes/${encodeURIComponent(String(dish))}/interactions`, {
       method: 'POST',
-      body: { interaction_type: interactionType, allergy_ingredient_ids: allergyIngredientIds },
+      body: {
+        interaction_type: interactionType,
+        allergy_ingredient_ids: allergyIngredientIds,
+        allergy_ingredient_names: allergyIngredientNames,
+      },
     }),
 };
 

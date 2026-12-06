@@ -83,21 +83,30 @@ test('search matches dish titles accurately for Vietnamese (accented/unaccented/
         ->assertJsonPath('data.0.id', $duck->id);
 });
 
-test('allergy ingredients are inferred from dish text and dishes containing user allergens are excluded even without pivot rows', function () {
-    $shrimp = NutritionIngredient::factory()->create(['name' => 'Tôm sú tươi']);
+test('allergy ingredients mirror prepared ingredients and selecting any prepared ingredient name saves and filters matching dishes', function () {
     $egg = NutritionIngredient::factory()->create(['name' => 'Trứng gà']);
-    $garlic = NutritionIngredient::factory()->create(['name' => 'Tỏi khô']);
 
     $dish = SystemDish::factory()->create([
-        'title' => 'Bánh quẩy nhồi chả tôm',
-        'slug' => 'banh-quay-nhoi-cha-tom',
+        'title' => 'Canh đậu hũ hạt sen',
+        'slug' => 'canh-dau-hu-hat-sen',
         'instructions' => json_encode([
             'ingredients' => [
-                'Tôm sú bóc vỏ size 30-40 250g',
-                'Lòng trắng trứng gà 1 quả',
-                'Hành tỏi băm 2M',
+                'Đậu hũ non 1 miếng',
+                'Hạt sen tươi 100g',
+                'Hành tím thái lát 20g',
+                'Hạt sen tươi 50g',
             ],
         ], JSON_UNESCAPED_UNICODE),
+    ]);
+    $otherLotusDish = SystemDish::factory()->create([
+        'title' => 'Chè hạt sen táo đỏ',
+        'slug' => 'che-hat-sen-tao-do',
+        'instructions' => json_encode(['ingredients' => ['Hạt sen 150g']], JSON_UNESCAPED_UNICODE),
+    ]);
+    $eggDish = SystemDish::factory()->create([
+        'title' => 'Bánh quẩy nhồi chả tôm',
+        'slug' => 'banh-quay-nhoi-cha-tom',
+        'instructions' => json_encode(['ingredients' => ['Lòng trắng trứng gà 1 quả']], JSON_UNESCAPED_UNICODE),
     ]);
     $safeDish = SystemDish::factory()->create([
         'title' => 'Canh rau cải xanh',
@@ -105,17 +114,25 @@ test('allergy ingredients are inferred from dish text and dishes containing user
         'instructions' => json_encode(['ingredients' => ['Rau cải xanh 200g']], JSON_UNESCAPED_UNICODE),
     ]);
 
-    // 1. Chi tiết món trả đủ các nguyên liệu dị ứng suy luận được (không chỉ mỗi Tôm hay rỗng)
-    $allergyIds = collect($this->getJson("/api/system-dishes/{$dish->slug}")
+    // 1. allergy_ingredients trùng đúng tên với Nguyên liệu chuẩn bị (và đã loại trùng)
+    $allergyNames = collect($this->getJson("/api/system-dishes/{$dish->slug}")
         ->assertOk()
         ->json('data.allergy_ingredients'))
-        ->pluck('ingredient_id')
+        ->pluck('name')
         ->all();
 
-    expect($allergyIds)->toContain($shrimp->id, $egg->id, $garlic->id);
+    expect($allergyNames)->toBe(['Đậu hũ non', 'Hạt sen tươi', 'Hành tím thái lát']);
 
-    // 2. User dị ứng Trứng gà → món có "Lòng trắng trứng gà" trong công thức bị loại dù không có dòng pivot
-    $this->user->allergyIngredients()->attach($egg->id);
+    // 2. Chọn báo dị ứng bằng tên nguyên liệu chuẩn bị chưa có sẵn trong DB → tự tạo + ẩn cả món khác chứa Hạt sen
+    $this->withHeaders(authHeaders($this->user))
+        ->postJson("/api/system-dishes/{$dish->id}/interactions", [
+            'interaction_type' => 'ALLERGY',
+            'allergy_ingredient_names' => ['Hạt sen tươi'],
+        ])
+        ->assertOk();
+
+    // 3. Đồng thời dị ứng Trứng gà qua ID → món có "Lòng trắng trứng gà" cũng bị ẩn dù không có pivot
+    $this->user->allergyIngredients()->syncWithoutDetaching([$egg->id]);
 
     $visibleIds = collect($this->withHeaders(authHeaders($this->user))
         ->getJson('/api/system-dishes')
@@ -124,7 +141,54 @@ test('allergy ingredients are inferred from dish text and dishes containing user
         ->pluck('id')
         ->all();
 
-    expect($visibleIds)->toContain($safeDish->id)->not->toContain($dish->id);
+    expect($visibleIds)
+        ->toContain($safeDish->id)
+        ->not->toContain($dish->id)
+        ->not->toContain($otherLotusDish->id)
+        ->not->toContain($eggDish->id);
+});
+
+test('compound comma-separated ingredient lines are split cleanly and users can add custom allergies by name', function () {
+    $dish = SystemDish::factory()->create([
+        'title' => 'Gỏi gà mè rang',
+        'slug' => 'goi-ga-me-rang',
+        'instructions' => json_encode([
+            'ingredients' => [
+                'Mè rang, tiêu, đường, nước mắm, dầu ăn Vừa đủ',
+                'Rau thơm (ngò, húng, quế) 20g',
+            ],
+        ], JSON_UNESCAPED_UNICODE),
+    ]);
+
+    $allergyNames = collect($this->getJson("/api/system-dishes/{$dish->slug}")
+        ->assertOk()
+        ->json('data.allergy_ingredients'))
+        ->pluck('name')
+        ->all();
+
+    expect($allergyNames)->toBe([
+        'Mè rang',
+        'Tiêu',
+        'Đường',
+        'Nước mắm',
+        'Dầu ăn',
+        'Rau thơm (ngò, húng, quế)',
+    ]);
+
+    // Thêm nguyên liệu tùy ý trực tiếp từ Hồ sơ cá nhân theo tên
+    $this->withHeaders(authHeaders($this->user))
+        ->postJson('/api/me/allergies', ['name' => 'Mè rang'])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Mè rang');
+
+    $visibleIds = collect($this->withHeaders(authHeaders($this->user))
+        ->getJson('/api/system-dishes')
+        ->assertOk()
+        ->json('data'))
+        ->pluck('id')
+        ->all();
+
+    expect($visibleIds)->not->toContain($dish->id);
 });
 
 test('dish detail resolves by slug or id and returns 404 otherwise', function () {

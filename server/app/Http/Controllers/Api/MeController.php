@@ -10,6 +10,8 @@ use App\Models\NutritionIngredient;
 use App\Models\SystemDish;
 use App\Models\User;
 use App\Models\UserDishInteraction;
+use App\Services\AllergyMatcher;
+use App\Services\DishIngredientParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -78,6 +80,35 @@ class MeController extends Controller
                 'allergic_dishes' => $dishesByType(InteractionType::ALLERGY),
                 'posts' => $posts,
             ],
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/me/allergies',
+        summary: 'Thêm nguyên liệu dị ứng theo tên (tự tạo trong nutrition_ingredients nếu chưa có)',
+        security: [['bearerAuth' => []]],
+        tags: ['Me'],
+        responses: [new OA\Response(response: 200, description: '{status, action: ADDED, data}')]
+    )]
+    public function addAllergyByName(
+        Request $request,
+        AllergyMatcher $allergyMatcher,
+        DishIngredientParser $parser,
+    ): JsonResponse {
+        $validated = $request->validate(
+            ['name' => ['required', 'string', 'min:2', 'max:255']],
+            [],
+            ['name' => 'tên nguyên liệu'],
+        );
+
+        $ids = $allergyMatcher->findOrCreateIngredientIdsByNames([$validated['name']], $parser);
+        $ingredient = NutritionIngredient::findOrFail($ids[0]);
+        $request->user()->allergyIngredients()->syncWithoutDetaching([$ingredient->id]);
+
+        return response()->json([
+            'status' => 'success',
+            'action' => 'ADDED',
+            'data' => new NutritionIngredientResource($ingredient),
         ]);
     }
 

@@ -8,6 +8,8 @@ use App\Http\Requests\ToggleDishInteractionRequest;
 use App\Models\SystemDish;
 use App\Models\User;
 use App\Models\UserDishInteraction;
+use App\Services\AllergyMatcher;
+use App\Services\DishIngredientParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -30,14 +32,19 @@ class DishInteractionController extends Controller
             new OA\Response(response: 422, description: 'Dữ liệu không hợp lệ'),
         ]
     )]
-    public function toggle(ToggleDishInteractionRequest $request, SystemDish $dish): JsonResponse
-    {
+    public function toggle(
+        ToggleDishInteractionRequest $request,
+        SystemDish $dish,
+        AllergyMatcher $allergyMatcher,
+        DishIngredientParser $parser,
+    ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
         $type = InteractionType::from($request->validated('interaction_type'));
         $allergyIngredientIds = $request->validated('allergy_ingredient_ids') ?? [];
+        $allergyIngredientNames = $request->validated('allergy_ingredient_names') ?? [];
 
-        $active = DB::transaction(function () use ($user, $dish, $type, $allergyIngredientIds) {
+        $active = DB::transaction(function () use ($user, $dish, $type, $allergyIngredientIds, $allergyIngredientNames, $allergyMatcher, $parser) {
             $existing = UserDishInteraction::query()
                 ->where('user_id', $user->id)
                 ->where('dish_id', $dish->id)
@@ -63,8 +70,14 @@ class DishInteractionController extends Controller
                 SystemDish::whereKey($dish->id)->increment('favourite_count');
             }
 
-            if ($type === InteractionType::ALLERGY && $allergyIngredientIds !== []) {
-                $user->allergyIngredients()->syncWithoutDetaching($allergyIngredientIds);
+            if ($type === InteractionType::ALLERGY && ($allergyIngredientIds !== [] || $allergyIngredientNames !== [])) {
+                $resolvedIds = $allergyIngredientNames !== []
+                    ? $allergyMatcher->findOrCreateIngredientIdsByNames($allergyIngredientNames, $parser)
+                    : [];
+                $mergedIds = array_values(array_unique(array_merge($allergyIngredientIds, $resolvedIds)));
+                if ($mergedIds !== []) {
+                    $user->allergyIngredients()->syncWithoutDetaching($mergedIds);
+                }
             }
 
             return true;

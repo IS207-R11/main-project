@@ -1,5 +1,5 @@
 import { apiClient } from '../client';
-import type { InteractionType } from '../types/dishes';
+import type { InteractionType, NutritionIngredient } from '../types/dishes';
 import type { EatenEntry, EatenListResponse, EatenRequest, ListEatenParams, MyProfile } from '../types/me';
 
 type Params = Record<string, string | number | undefined>;
@@ -8,6 +8,13 @@ type Params = Record<string, string | number | undefined>;
 export const meApi = {
   /** GET /me/profile */
   profile: () => apiClient<{ status: 'success'; data: MyProfile }>('/me/profile'),
+
+  /** POST /me/allergies — thêm nguyên liệu dị ứng theo tên (tự tạo nếu chưa có) */
+  addAllergyByName: (name: string) =>
+    apiClient<{ status: 'success'; action: 'ADDED'; data: NutritionIngredient }>('/me/allergies', {
+      method: 'POST',
+      body: { name },
+    }),
 
   /** POST /me/allergies/{ingredientId} */
   addAllergy: (ingredientId: number) =>

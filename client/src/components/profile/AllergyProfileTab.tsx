@@ -16,10 +16,19 @@ import {
   faXmark,
   faFire,
   faArrowRight,
+  faPlus,
 } from '@fortawesome/free-solid-svg-icons';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { meApi, nutritionIngredientsApi } from '@/api';
+
+const normalizeVi = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .trim();
 
 /** Hồ sơ dị ứng & sở thích món ăn của người đang đăng nhập. */
 export const AllergyProfileTab: React.FC = () => {
@@ -27,6 +36,7 @@ export const AllergyProfileTab: React.FC = () => {
   const [allIngredients, setAllIngredients] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchIngredient, setSearchIngredient] = useState('');
+  const [addingCustomAllergy, setAddingCustomAllergy] = useState(false);
   const [hiddenSubTab, setHiddenSubTab] = useState<'dislikes' | 'allergic'>('dislikes');
   const [pendingKeys, setPendingKeys] = useState<Record<string, boolean>>({});
 
@@ -82,6 +92,31 @@ export const AllergyProfileTab: React.FC = () => {
     }
   };
 
+  const handleAddCustomAllergy = async () => {
+    const clean = searchIngredient.trim();
+    if (clean.length < 2 || addingCustomAllergy) return;
+
+    setAddingCustomAllergy(true);
+    try {
+      const res = await meApi.addAllergyByName(clean);
+      const created = res.data;
+      setAllIngredients((prev) =>
+        prev.some((i: any) => i.id === created.id) ? prev : [...prev, created].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      );
+      setProfileData((prev: any) => {
+        if (!prev) return prev;
+        const already = (prev.allergies || []).some((a: any) => a.id === created.id);
+        return already ? prev : { ...prev, allergies: [...(prev.allergies || []), created] };
+      });
+      setSearchIngredient('');
+      toast.success(`Đã thêm "${created.name}" vào danh sách dị ứng!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể thêm nguyên liệu dị ứng.');
+    } finally {
+      setAddingCustomAllergy(false);
+    }
+  };
+
   const handleRemoveDishInteraction = async (dishId: number, type: 'FAVOURITE' | 'DISLIKE' | 'ALLERGY') => {
     const key = `${type}-${dishId}`;
     if (pendingKeys[key]) return;
@@ -134,9 +169,15 @@ export const AllergyProfileTab: React.FC = () => {
   const allergicDishes = profileData?.allergic_dishes || [];
   const hiddenTotal = dislikes.length + allergicDishes.length;
 
-  const filteredAvailableIngredients = allIngredients.filter((ing: any) =>
-    ing.name.toLowerCase().includes(searchIngredient.toLowerCase())
-  );
+  const normalizedSearch = normalizeVi(searchIngredient);
+  const filteredAvailableIngredients = allIngredients.filter((ing: any) => {
+    if (!normalizedSearch) return true;
+    return normalizeVi(ing.name || '').includes(normalizedSearch);
+  });
+
+  const hasExactMatchInCatalog =
+    normalizedSearch !== '' &&
+    allIngredients.some((ing: any) => normalizeVi(ing.name || '') === normalizedSearch);
 
   const activeHiddenList = hiddenSubTab === 'dislikes' ? dislikes : allergicDishes;
 
@@ -285,11 +326,52 @@ export const AllergyProfileTab: React.FC = () => {
               );
             })}
             {filteredAvailableIngredients.length === 0 && (
-              <p className="col-span-full text-xs text-muted-foreground py-4 text-center">
-                Không tìm thấy nguyên liệu phù hợp với “{searchIngredient}”.
-              </p>
+              <div className="col-span-full py-4 text-center space-y-2.5">
+                <p className="text-xs text-muted-foreground">
+                  Chưa có “{searchIngredient.trim()}” trong danh mục gợi ý sẵn.
+                </p>
+                {searchIngredient.trim().length >= 2 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={addingCustomAllergy}
+                    onClick={handleAddCustomAllergy}
+                    className="h-8 text-xs gap-1.5 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                  >
+                    <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                    <span>
+                      {addingCustomAllergy
+                        ? 'Đang thêm...'
+                        : `Thêm “${searchIngredient.trim()}” vào danh sách chặn dị ứng`}
+                    </span>
+                  </Button>
+                )}
+              </div>
             )}
           </div>
+
+          {searchIngredient.trim().length >= 2 &&
+            filteredAvailableIngredients.length > 0 &&
+            !hasExactMatchInCatalog && (
+              <div className="flex justify-end pt-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={addingCustomAllergy}
+                  onClick={handleAddCustomAllergy}
+                  className="h-7 px-2.5 text-xs gap-1.5 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                  <span>
+                    {addingCustomAllergy
+                      ? 'Đang thêm...'
+                      : `Chặn riêng “${searchIngredient.trim()}”`}
+                  </span>
+                </Button>
+              </div>
+            )}
         </div>
       </section>
 
