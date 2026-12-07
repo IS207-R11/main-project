@@ -199,6 +199,40 @@ test('dish detail resolves by slug or id and returns 404 otherwise', function ()
     $this->getJson('/api/system-dishes/khong-ton-tai')->assertNotFound();
 });
 
+test('dish detail returns ingredients, nutrition breakdown, and user flags without redundant dish query', function () {
+    $chicken = NutritionIngredient::factory()->create(['name' => 'Thịt gà ta', 'calo_per_100g' => 199, 'refuse_rate' => 25]);
+    $dish = SystemDish::factory()->create([
+        'title' => 'Gà nướng mật ong',
+        'slug' => 'ga-nuong-mat-ong',
+        'total_calo' => 320,
+        'instructions' => json_encode([
+            'servings' => '2 người',
+            'cook_time' => '25 phút',
+            'ingredients' => ['Thịt gà ta 200g'],
+            'steps' => ['Ướp gà và nướng chín.'],
+        ], JSON_UNESCAPED_UNICODE),
+    ]);
+    $dish->ingredients()->attach($chicken->id, ['quantity_display' => '200g', 'weight_in_grams' => 200]);
+
+    $guestRes = $this->getJson("/api/system-dishes/{$dish->slug}")->assertOk();
+    expect($guestRes->json('data.ingredients.0.name'))->toBe('Thịt gà ta')
+        ->and($guestRes->json('data.allergy_ingredients.0.name'))->toBe('Thịt gà ta')
+        ->and((float) $guestRes->json('data.total_calo'))->toBe(320.0)
+        ->and($guestRes->json('data'))->not->toHaveKey('is_favourited')
+        ->and($guestRes->json('data'))->not->toHaveKey('is_disliked')
+        ->and($guestRes->json('data'))->not->toHaveKey('is_allergic');
+
+    UserDishInteraction::create(['user_id' => $this->user->id, 'dish_id' => $dish->id, 'interaction_type' => 'FAVOURITE', 'created_at' => now()]);
+    UserDishInteraction::create(['user_id' => $this->user->id, 'dish_id' => $dish->id, 'interaction_type' => 'DISLIKE', 'created_at' => now()]);
+    UserDishInteraction::create(['user_id' => $this->user->id, 'dish_id' => $dish->id, 'interaction_type' => 'ALLERGY', 'created_at' => now()]);
+    $authRes = $this->withHeaders(authHeaders($this->user))
+        ->getJson("/api/system-dishes/{$dish->slug}")
+        ->assertOk();
+    expect($authRes->json('data.is_favourited'))->toBeTrue()
+        ->and($authRes->json('data.is_disliked'))->toBeTrue()
+        ->and($authRes->json('data.is_allergic'))->toBeTrue();
+});
+
 test('dishes containing a user allergy or marked disliked are hidden from that user only', function () {
     $peanut = NutritionIngredient::factory()->create(['name' => 'Đậu phộng']);
     $withPeanut = SystemDish::factory()->create();

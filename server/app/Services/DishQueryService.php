@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\InteractionType;
 use App\Models\SystemDish;
 use App\Models\User;
+use App\Models\UserDishInteraction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -117,6 +118,27 @@ class DishQueryService
         }
 
         return $query->withExists($flags);
+    }
+
+    /**
+     * Gắn trực tiếp các cờ tương tác lên model đã nạp từ route binding để tránh truy vấn lại `system_dishes`.
+     */
+    public function attachUserFlagsToDish(SystemDish $dish, ?User $user): void
+    {
+        if (! $user) {
+            return;
+        }
+
+        $types = UserDishInteraction::query()
+            ->where('user_id', $user->id)
+            ->where('dish_id', $dish->id)
+            ->pluck('interaction_type')
+            ->map(fn ($type): string => $type instanceof InteractionType ? $type->value : (string) $type)
+            ->all();
+
+        $dish->setAttribute('is_favourited', in_array(InteractionType::FAVOURITE->value, $types, true));
+        $dish->setAttribute('is_disliked', in_array(InteractionType::DISLIKE->value, $types, true));
+        $dish->setAttribute('is_allergic', in_array(InteractionType::ALLERGY->value, $types, true));
     }
 
     /** @var array<string, list<string>> */
