@@ -1,14 +1,5 @@
 # AI DEVELOPMENT LOG — AnGi (Project chính)
 
-Tài liệu đáp ứng sản phẩm nộp số 7 (Nhật ký sử dụng AI) của hướng dẫn đồ án. Theo hướng dẫn, nhật ký không ghi toàn bộ quá trình mà chỉ chọn **các tương tác tiêu biểu có ảnh hưởng đáng kể** đến thiết kế, cài đặt, sửa lỗi, kiểm thử hoặc quyết định kỹ thuật, kèm cách nhóm kiểm tra và xác minh kết quả.
-
-- Nhật ký giai đoạn 1 (Mini project): Chương III–IV của `docs/mini-project-report.pdf` (Task 5, 6, 7, 8, 11 và phần so sánh Antigravity với Codex).
-- Bảng dùng chung của nhóm: https://docs.google.com/spreadsheets/d/1_dhonxOWYwtZzrMul-CZLUVHF_ugS8mhjT0MyjV023Q (được nhắc trong issue [5] của mini-project).
-
-> Các dòng có `⟨cần bổ sung⟩` là tương tác mà nhóm cần tự điền từ bảng dùng chung. Repo chỉ cho thấy công cụ AI đã được cấu hình, không cho thấy nội dung các lần prompt.
-
----
-
 ## 1. Công cụ AI đã sử dụng
 
 | Công cụ | Dùng cho | Bằng chứng trong repo |
